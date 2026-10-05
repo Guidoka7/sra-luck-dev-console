@@ -8,7 +8,8 @@
     "check": "node scripts/validate.mjs && node scripts/security-check.mjs && node --test tests/*.test.js",
     "validate": "node scripts/validate.mjs",
     "security": "node scripts/security-check.mjs",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "security:repository": "node scripts/repository-security.cjs"
   },
   "engines": {
     "node": ">=20"

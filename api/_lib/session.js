@@ -32,12 +32,16 @@ function issueSession(profile) {
 }
 
 function verifyToken(token) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
-  const [encoded, signature] = token.split('.');
+  if (!token || typeof token !== 'string' || token.length > 8192) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, signature] = parts;
   if (!encoded || !signature || !safeEqual(sign(encoded), signature)) return null;
   try {
     const payload = JSON.parse(unb64(encoded));
-    if (payload.v !== 1 || !payload.sub || !payload.au || !payload.exp || payload.exp <= Math.floor(Date.now()/1000)) return null;
+    const now = Math.floor(Date.now()/1000);
+    if (payload.v !== 1 || typeof payload.sub !== 'string' || !payload.sub || typeof payload.au !== 'string' || !payload.au) return null;
+    if (!Number.isInteger(payload.iat) || !Number.isInteger(payload.exp) || payload.iat <= 0 || payload.iat > now + 300 || payload.exp <= now || payload.exp <= payload.iat || payload.exp - payload.iat > SESSION_SECONDS || now - payload.iat > SESSION_SECONDS) return null;
     return payload;
   } catch { return null; }
 }

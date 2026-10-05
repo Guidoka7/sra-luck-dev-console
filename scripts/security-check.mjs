@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ignored = new Set(['.git','node_modules','docs','supabase']);
 const ignoredFiles = new Set(['.env.example','BUILD-MANIFEST.json','FILE-INVENTORY.md']);
 const candidates=[];

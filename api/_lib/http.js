@@ -9,7 +9,11 @@ function json(res, status, data, headers = {}) {
 }
 
 async function body(req, maxBytes = 64 * 1024) {
-  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
+  if (req.body !== undefined && req.body !== null) {
+    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+    if (raw.length > maxBytes) throw Object.assign(new Error('PAYLOAD_TOO_LARGE'), { statusCode: 413 });
+    try { return JSON.parse(raw.toString('utf8')); } catch { throw Object.assign(new Error('INVALID_JSON'), { statusCode: 400 }); }
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -23,9 +27,11 @@ async function body(req, maxBytes = 64 * 1024) {
 }
 
 async function rawBody(req, maxBytes = 12 * 1024 * 1024) {
-  if (Buffer.isBuffer(req.body)) return req.body;
-  if (typeof req.body === 'string') return Buffer.from(req.body);
-  if (req.body && typeof req.body === 'object') return Buffer.from(JSON.stringify(req.body));
+  if (req.body !== undefined && req.body !== null) {
+    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+    if (raw.length > maxBytes) throw Object.assign(new Error('PAYLOAD_TOO_LARGE'), { statusCode: 413 });
+    return raw;
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -66,6 +72,7 @@ function clearCookie(res, name, req) {
 }
 
 function sameOrigin(req) {
+  if (req.headers['sec-fetch-site'] === 'cross-site') return false;
   const origin = req.headers.origin;
   if (!origin) return true;
   const proto = isHttps(req) ? 'https' : 'http';
