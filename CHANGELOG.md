@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 — Atividade e navegação enxuta
+
+- nova página **Atividade** (página inicial): duas colunas, *Problemas* e *Deu certo*, em frases simples ("Maria Souza tentou entrar no app e não conseguiu", "Maria Souza anexou o comprovante da parcela 4/12", "Maria Souza teve a agenda cirúrgica liberada antes do processo");
+- cada problema mostra o motivo exato (CPF não cadastrado, data de nascimento que não confere e qual parte está errada, arquivo grande demais, etc.); clique abre os detalhes técnicos (rota, HTTP, request ID) e "Ver tudo desta cliente";
+- resumo clicável (não conseguiram / fora da regra / deu certo / clientes com problema), "O que mais está dando errado", período 24h/7/30 dias, busca e filtro por área;
+- atualiza a cada 2 min só com a aba visível; lê `GET /api/admin/monitoramento-jornada` do Sra Luck (precisa da migration_127 e do PR da linha do tempo; sem eles, a página avisa);
+- barra lateral com 5 itens principais (Atividade, Central de Problemas, Admin Sra Luck, Integrações, Infraestrutura); o restante fica em "Mais ferramentas", recolhível, com um ponto vermelho quando há alerta lá dentro. Nenhuma página foi removida.
+
 ## 0.11.0 — CRM e Conta Azul nas Integrações
 
 - formulário de cada função gerado pela descrição de campos do catálogo do Sra Luck (seleção, múltipla escolha, mapeamento, grupo de opções), com listas lidas do provedor na hora (funis, etapas e campos do RD; contas financeiras e categorias da Conta Azul);

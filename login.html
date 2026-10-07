@@ -9,5 +9,5 @@
 </div><script src="assets/dev-auth.js"></script><script>
 lucide.createIcons();DevAuth.existing();
 const p=document.getElementById('password'),t=document.getElementById('togglePass');t.onclick=()=>{const show=p.type==='password';p.type=show?'text':'password';t.textContent=show?'ocultar':'mostrar'};
-document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const btn=document.getElementById('submit');DevAuth.loading(btn,true);const r=await DevAuth.call('/api/auth/login',{method:'POST',body:JSON.stringify({email:document.getElementById('email').value,password:p.value})});DevAuth.loading(btn,false);if(r.ok){DevAuth.state('Acesso validado. Abrindo console…');setTimeout(()=>location.replace('visao-geral.html'),250)}else DevAuth.state(r.data?.erro||'Não foi possível entrar.',true)};
+document.getElementById('loginForm').onsubmit=async e=>{e.preventDefault();const btn=document.getElementById('submit');DevAuth.loading(btn,true);const r=await DevAuth.call('/api/auth/login',{method:'POST',body:JSON.stringify({email:document.getElementById('email').value,password:p.value})});DevAuth.loading(btn,false);if(r.ok){DevAuth.state('Acesso validado. Abrindo console…');setTimeout(()=>location.replace('atividade.html'),250)}else DevAuth.state(r.data?.erro||'Não foi possível entrar.',true)};
 </script></body></html>
