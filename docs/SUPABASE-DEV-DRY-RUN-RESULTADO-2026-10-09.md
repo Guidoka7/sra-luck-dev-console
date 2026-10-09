@@ -29,7 +29,7 @@ As consultas não envolveram CPF, prontuários, boletos ou dados pessoais de cli
 | `dev_bi_oauth` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `dev_connector_secrets` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `dev_bi_oauth_states` | 0 | 0 | 0 | 0 | 0 | 0 |
-| **Total** | **752** | **936** | **752** | **0** | **184** | **9** |
+| **Total** | **896** | **1.080** | **896** | **0** | **184** | **9** |
 
 **Interpretação:** no instante da comparação, o conjunto de PKs da base dedicada está contido no conjunto de PKs da base operacional nas 14 tabelas. **Não** significa que os dados sejam cópia exata: há 9 registros com conteúdo diferente, e operações concorrentes poderiam modificar o resultado após a leitura. Não foi feito snapshot transacional distribuído entre os bancos.
 
