@@ -1,0 +1,75 @@
+# Backup e restauração de homologação — Sra. Luck / Dev Console
+
+**Diagnóstico em 09/10/2026. Não foi gerado nenhum backup nesta auditoria.** Este documento é um **runbook operacional**, não evidência de restauração bem-sucedida.
+
+## Bloqueador principal
+
+As duas organizações Supabase atualmente estão no plano **Free**. A documentação oficial do Supabase afirma que backups automáticos gerenciados são recursos dos planos Pro, Team e Enterprise; para projetos Free recomenda `supabase db dump` e armazenamento externo. Ver: https://supabase.com/docs/guides/platform/backups
+
+| Projeto | Ref | Plano | Tamanho do Postgres (aprox.) | Buckets | Objetos Storage | Auth identities | MFA factors |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Dev Console dedicado | `grjjatjnbcxksvftoqiv` | Free | 12 MB | 0 | 0 | 1 | 0 |
+| Sra. Luck Production | `xkoewdrblitvzxqpnvfk` | Free | 62 MB | 4 | 61 | 8 | 0 |
+
+Contagens referem-se ao momento da consulta; não são limites nem inventário permanente. O Postgres do projeto de produção contém dados operacionais, de clientes e de autenticação. **Nunca usar um dump completo dele como fixture pública de testes ou como artefato de GitHub.**
+
+## Ações necessárias antes de executar um backup
+
+1. Obter aprovação do responsável pela produção, destino cifrado seguro (fora do repositório), prazo de retenção e responsável pelo acesso.
+2. Usar uma máquina operacional segura, com Supabase CLI e Docker instalados e comando `supabase db dump --help` revisado. Não transmitir nem registrar URLs contendo senhas em chats, tickets ou histórico de shell.
+3. Obter em **Project → Connect** a URL de conexão **session pooler** de cada projeto; confirmar ref e host, não usar uma string de um projeto no outro. Validar versão do CLI, SSL, IP/IPv6 e permissões.
+4. Usar um diretório protegido **fora da pasta Git**. Arquivos `roles.sql`, `schema.sql` e `data.sql` são altamente sensíveis. Encriptar antes de subir a qualquer repositório de backup externo. Limitar permissões de sistema de arquivos.
+5. Usar cópias independentes para cada projeto e registrar data/hora UTC do início e término, ref do banco, versão da ferramenta, quantidade de objetos Storage, local externo cifrado e custódia.
+
+## Comandos de referência — somente exportação, sem escrita no banco
+
+A página oficial https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore lista três operações distintas. Os trechos abaixo são **modelos** para uma estação segura configurada pela pessoa responsável, e não um script já executado:
+
+```bash
+# Executar FORA da pasta de qualquer repositório Git e em pasta protegida.
+# Definir DB_URL de forma segura na sessão (NÃO colar credencial em terminal gravado ou logs).
+# Conferir manualmente que a conexão aponta ao projeto desejado ANTES dos comandos.
+supabase db dump --db-url "$DB_URL" -f roles.sql --role-only
+supabase db dump --db-url "$DB_URL" -f schema.sql
+supabase db dump --db-url "$DB_URL" -f data.sql --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+```
+
+O comando de schema padrão não substitui auditoria de objetos customizados em `auth`/`storage`, e o histórico `supabase_migrations` pode requerer exportação separada. O dump de banco contém **metadados de Storage, não os bytes dos arquivos enviados**. Fonte: https://supabase.com/docs/guides/platform/backups
+
+Para o projeto Sra. Luck Production, preservar **separadamente os 61 objetos em quatro buckets**, respeitando acesso privado, tamanho, versões, conteúdo e checksums. Não commitar arquivos de clientes. O banco dedicado não tinha objetos Storage na consulta de 09/10.
+
+### Validação física imediata (sem restaurar ainda)
+- Três arquivos de dump com tamanho maior que zero, execução sem erro, nome/ref corretos, timestamps e checksum SHA-256 de cada arquivo.
+- Guardar manifestos de hashes **fora do repositório** ao lado dos backups cifrados.
+- Conferir disponibilidade, permissão de leitura e restauração da chave do cofre externo; ao menos uma cópia em local distinto do servidor de origem.
+- Verificar a consistência temporal: operações sequenciais de dump **não** formam por si só snapshot atômico de todo o ecossistema. Planejar pausa coordenada de escritores no corte.
+
+## Restauração obrigatória em ambiente isolado (NUNCA na produção)
+
+1. Provisionar **instância descartável dedicada** / PostgreSQL de homologação compatível e completamente isolado. Em Supabase, novo projeto pode ter custo ou consumir quota; não criar automaticamente.
+2. Restaurar `roles.sql`, `schema.sql` e `data.sql` conforme documentação oficial, adaptando roles/extensões e verificando objetos customizados; a documentação exemplifica `psql --single-transaction --variable ON_ERROR_STOP=1`. **Nunca usar a URL da origem no comando de restore.**
+3. Executar verificação de schema, migrations, grants, RLS, tabela `auth.users`, FK `dev_users.auth_user_id`, 14 tabelas `dev_*`, 44 constraints, 29 índices e os logs técnicos.
+4. No backup de Sra. Luck Production, conferir também `clientes`, `boletos`, `agendamentos`, dados CRM e integridade dos objetos dos quatro buckets.
+5. Validar login/logout e RBAC com **conta de homologação**, renovação de sessão, acesso ao Console, leitura de incidentes/telemetria, cron e comportamento de erro.
+6. Guardar apenas **evidências agregadas e não sensíveis** da restauração (status, contagens, data, checksum de bundle, falhas sem dados pessoais).
+7. Descartar a instância de teste somente após aceite da evidência; backups cifrados devem seguir a política de retenção aprovada.
+
+## Antes de migrar dev_*
+
+- A comparação dos IDs, descrita em `SUPABASE-DEV-DRY-RUN-RESULTADO-2026-10-09.md`, mostra 184 registros técnicos somente na base operacional e 9 registros comuns alterados. Recalcular após bloqueio coordenado de escrita; esses totais são um retrato do passado.
+- Auth contém identidades de projetos separados; coincidência de ID não assegura que senhas, sessões ou tokens sejam intercambiáveis.
+- Como nenhum backup recuperável foi demonstrado, **o estado atual é BLOQUEADO PARA CORTE DE CONEXÃO E MIGRAÇÃO**.
+- Alteração de plano ou assinatura para backups gerenciados exige decisão do titular e checagem de preço atual: https://supabase.com/pricing .
+
+## Checklist de aceite de backup/restore
+
+- [ ] Exportação dos dois bancos com arquivos completos e checksums verificados
+- [ ] Exportação segura dos 61 objetos Storage do projeto de produção, com inventário por bucket e integridade
+- [ ] Armazenamento externo cifrado, segregação de acesso e retenção definida
+- [ ] Restauração para instância isolada executada sem erro
+- [ ] Integridade de schema, auth, RLS, FK, dados e Storage pós-restore verificada
+- [ ] Testes funcionais de login/Console e operações críticas com contas de QA
+- [ ] Plano de rollback aprovado e ensaiado, sem alteração na origem
+- [ ] Evidências técnicas arquivadas fora do repositório e aceite do responsável
+
+**Nenhuma dessas caixas está marcada como concluída com base apenas no diagnóstico.**
