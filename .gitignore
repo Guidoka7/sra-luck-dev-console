@@ -54,3 +54,8 @@ gitleaks-report.*
 /data.sql
 /history_schema.sql
 /history_data.sql
+
+# Inventários locais de arquivos e manifestos podem conter nomes sensíveis
+**/storage-inventory.json
+**/storage-backup-manifest.json
+**/backup-manifest.json
