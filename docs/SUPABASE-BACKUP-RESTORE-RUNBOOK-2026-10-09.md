@@ -38,6 +38,41 @@ O comando de schema padrão não substitui auditoria de objetos customizados em 
 
 Para o projeto Sra. Luck Production, preservar **separadamente os 61 objetos em quatro buckets**, respeitando acesso privado, tamanho, versões, conteúdo e checksums. Não commitar arquivos de clientes. O banco dedicado não tinha objetos Storage na consulta de 09/10.
 
+### Inventário e integridade de arquivos Storage (novidade do PR)
+
+Um inventário somente de metadados confirmou **4 buckets privados**, **61 objetos em 2 buckets** e **5.491.373 bytes** (soma do campo de tamanho no metadado). Esse número é uma referência de 09/10, **não a expectativa para o backup de uma data posterior**: realizar nova contagem e congelar escritores quando iniciar a captura.
+
+Na estação privada autorizada, exportar em JSON o resultado da seguinte consulta **somente leitura**, sem enviar o resultado ao GitHub ou aos chats:
+
+```sql
+select jsonb_build_object(
+  'projectRef', 'xkoewdrblitvzxqpnvfk',
+  'capturedAt', now(),
+  'buckets', coalesce((select jsonb_agg(id order by id) from storage.buckets), '[]'::jsonb),
+  'expectedObjectCount', (select count(*) from storage.objects),
+  'expectedBytes', coalesce((select sum((metadata->>'size')::bigint) from storage.objects), 0),
+  'objects', coalesce((
+    select jsonb_agg(
+      jsonb_build_object('bucket', bucket_id, 'key', name, 'bytes', (metadata->>'size')::bigint)
+      order by bucket_id, name
+    ) from storage.objects
+  ), '[]'::jsonb)
+);
+```
+
+Salvar o objeto retornado como `storage-inventory.json` **apenas no diretório privado de backup**. Esse arquivo pode conter nomes de arquivos das clientes, portanto tratá-lo como dado sensível. Exportar os bytes reais pelo mecanismo autenticado de Storage em `storage/<bucket-id>/<nome-exato-do-objeto>`, respeitando pastas. O banco do Console pode produzir inventário vazio (zero buckets, zero objetos), desde que confirmado por nova consulta.
+
+A cópia completa deverá ser validada localmente com:
+
+```bash
+node scripts/verify-supabase-storage-backup.cjs manifest "/caminho/privado/dump" xkoewdrblitvzxqpnvfk
+node scripts/verify-supabase-storage-backup.cjs verify "/caminho/privado/dump" xkoewdrblitvzxqpnvfk
+```
+
+O utilitário faz **validação offline**, sem consultar o banco: compara o inventário exportado com os arquivos presentes, recusa arquivos faltantes/extras, tamanho inesperado, referências incorretas e caminhos inseguros, e grava hashes SHA-256 em `storage-backup-manifest.json` (também privado). A verificação posterior detecta alteração de bytes mesmo sem alteração de tamanho. **Não gera exportação, não obtém inventário por conta própria, não certifica que o snapshot esteja completo e não comprova restauração.** A saída do programa não imprime nomes de arquivos.
+
+O conjunto restaurável precisa conter, no mesmo ponto de recuperação: **dumps SQL, inventário Storage, bytes completos de Storage, hashes de integridade e chave de descriptografia**. Verificar a restauração de arquivos privados e o acesso autorizado no ambiente isolado, além de conferir as tabelas.
+
 
 ### Verificador local de integridade implementado no PR #19
 
