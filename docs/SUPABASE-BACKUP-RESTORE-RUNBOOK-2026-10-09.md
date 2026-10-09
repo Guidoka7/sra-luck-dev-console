@@ -91,6 +91,14 @@ Para o outro banco, use a referência `xkoewdrblitvzxqpnvfk` e outro diretório.
 - Conferir disponibilidade, permissão de leitura e restauração da chave do cofre externo; ao menos uma cópia em local distinto do servidor de origem.
 - Verificar a consistência temporal: operações sequenciais de dump **não** formam por si só snapshot atômico de todo o ecossistema. Planejar pausa coordenada de escritores no corte.
 
+### Consulta de aceitação da restauração
+
+O arquivo versionado `qa/backup/verify-restored-supabase.sql` executa **somente SELECTs** e devolve indicadores agregados (14 tabelas técnicas, RLS, 44 constraints, 29 índices, grants diretos, chaves órfãs, contagens de incidentes, auditorias, usuários Auth e metadados Storage).
+
+Foi executado sem alterações nos **dois bancos atuais** em 09/10/2026, confirmando essas invariantes estruturais nos dois. É um **ensaio da consulta**, NÃO um teste de restauração.
+
+Após uma restauração isolada, executar por uma conexão restrita ao **clone descartável** e comparar a saída com uma linha de base retirada da **mesma origem no momento do backup**. Contagens publicadas em documentação antiga não substituem a linha de base sincronizada. Uma consulta sem erro é apenas condição necessária; não atesta integridade dos bytes do Storage, autenticação, nem comportamento em produção.
+
 ## Restauração obrigatória em ambiente isolado (NUNCA na produção)
 
 1. Provisionar **instância descartável dedicada** / PostgreSQL de homologação compatível e completamente isolado. Em Supabase, novo projeto pode ter custo ou consumir quota; não criar automaticamente.
