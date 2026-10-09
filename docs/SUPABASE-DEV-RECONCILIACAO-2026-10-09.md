@@ -60,7 +60,7 @@ Foram comparadas as 14 tabelas públicas `dev_*` nas duas bases:
 | `dev_metric_snapshots.observed_at` | 01/10/2026 | 09/10/2026 |
 | `dev_job_runs.started_at` | 01/10/2026 | 09/10/2026 |
 
-O banco operacional tem atividade mais recente. As contagens **não provam** que seja superconjunto da base exclusiva (pode haver diferenças e conflitos de identificadores). É necessária reconciliação por chaves/PK, sem divulgar IDs, e tratamento de linhas adicionais de cada origem.
+O banco operacional tem atividade mais recente. Posteriormente às contagens, o **dry-run por PK** documentado em `docs/SUPABASE-DEV-DRY-RUN-RESULTADO-2026-10-09.md` comprovou no instante da leitura que os **896 registros** da base exclusiva (14 tabelas `dev_*`) tinham identificadores presentes no operacional, onde havia **1.080 registros**, incluindo **184 exclusivos do operacional** e **9 registros comuns com conteúdo alterado**. A comparação de IDs não equivale a uma migração nem substitui um snapshot sincronizado. Os 9 registros alterados correspondem a datas de login/atualização e campos de status/atividade de incidentes; nenhum dado foi transferido.
 
 A tabela `dev_users` referencia `auth.users(id)` via FK; incidentes e auditorias dependem de `dev_users`. **Nunca copiar `auth.users` por INSERT ou substituir diretamente IDs de autenticação entre projetos.** Usar fluxo administrativo de identidade aprovado e mapeamento de FK, verificando proprietário e papéis.
 
