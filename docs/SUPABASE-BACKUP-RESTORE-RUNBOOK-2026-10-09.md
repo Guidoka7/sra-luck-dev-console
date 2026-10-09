@@ -38,6 +38,18 @@ O comando de schema padrão não substitui auditoria de objetos customizados em 
 
 Para o projeto Sra. Luck Production, preservar **separadamente os 61 objetos em quatro buckets**, respeitando acesso privado, tamanho, versões, conteúdo e checksums. Não commitar arquivos de clientes. O banco dedicado não tinha objetos Storage na consulta de 09/10.
 
+
+### Verificador local de integridade implementado no PR #19
+
+Depois de produzir os três dumps no diretório cifrado/protegido **fora do Git**, é possível gerar e verificar checksums SHA-256 e o ref esperado usando apenas Node.js. O utilitário nunca acessa banco, não imprime dados dos dumps e não substitui restauração:
+
+```bash
+node scripts/verify-supabase-backup.cjs manifest "/caminho/privado/dump" grjjatjnbcxksvftoqiv
+node scripts/verify-supabase-backup.cjs verify "/caminho/privado/dump" grjjatjnbcxksvftoqiv
+```
+
+Para o outro banco, use a referência `xkoewdrblitvzxqpnvfk` e outro diretório. O programa se recusa a substituir manifesto preexistente e a validar arquivos vazios, links simbólicos ou hashes diferentes. Mantenha `backup-manifest.json` **fora do Git**; o manifesto não é criptografia nem comprovação de restauração. O programa só verifica os arquivos `roles.sql`, `schema.sql` e `data.sql`; a exportação do Storage continua fora do seu escopo.
+
 ### Validação física imediata (sem restaurar ainda)
 - Três arquivos de dump com tamanho maior que zero, execução sem erro, nome/ref corretos, timestamps e checksum SHA-256 de cada arquivo.
 - Guardar manifestos de hashes **fora do repositório** ao lado dos backups cifrados.
