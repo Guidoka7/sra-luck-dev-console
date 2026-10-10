@@ -156,10 +156,14 @@ async function inspectNode(nodeId,actor){
   capabilities:[
    {name:'Diagnosticar',available:checks.some(x=>x.level!=='manual'&&x.state!=='excluded'),type:'read_only',
     detail:'Consulta GET de fonte previamente autorizada; retorno sem dados pessoais.'},
+   {name:'Retestar fonte específica',available:def.scope!=='excluded'&&Boolean(def.probe)&&PROBES.has(def.probe),
+    type:'controlled_retest',detail:'Usa o reteste existente da Central de Problemas. Somente GET no aplicativo; registra latência no banco técnico.'},
    {name:'Abrir controles do módulo',available:localLinks(def).length>0,type:'existing_ui',
     detail:'Ações de alteração permanecem na tela original, sujeitas às permissões e confirmações já existentes.'},
    {name:'Correção automática',available:false,type:'blocked',
     detail:'Não habilitada por padrão; requer ação real, revisão de risco e reteste comprovado.'}
-  ],links:localLinks(def)};
+  ],testAction:def.scope!=='excluded'&&def.probe&&PROBES.has(def.probe)?
+   {id:def.probe,label:'Retestar endpoint '+PROBES.get(def.probe).label,scope:'connectivity_only'}:null,
+   links:localLinks(def)};
 }
 module.exports={REGISTRY,inspectNode};
