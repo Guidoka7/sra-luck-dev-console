@@ -1,14 +1,68 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Sra Luck · Dev Console · Integrações</title><script src="assets/dev-console-icons.js"></script><link href="assets/dev-console.css?v=4" rel="stylesheet"/></head><body>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Sra Luck · Dev Console · Integrações</title><script src="assets/dev-console-icons.js"></script><link href="assets/dev-console.css?v=5" rel="stylesheet"/></head><body>
 <div class="dc-app"><aside class="dc-side"><div class="dc-brand"><div class="dc-brandmark"><i data-lucide="wrench"></i></div><div><div class="dc-brand-title">Sra Luck</div><div class="dc-brand-sub">Dev Console</div></div></div><nav class="dc-nav" aria-label="Navegação principal"><a href="atividade.html"><i data-lucide="activity"></i>Atividade<span class="nav-badge" id="navBadge-atividade" style="display:none"></span></a><a href="problemas.html"><i data-lucide="wrench"></i>Central de Problemas<span class="nav-badge" id="navBadge-problemas" style="display:none"></span></a><a href="sistema.html"><i data-lucide="heart-pulse"></i>Admin Sra Luck<span class="nav-badge" id="navBadge-sistema" style="display:none"></span></a><a class="active" href="integracoes.html"><i data-lucide="workflow"></i>Integrações<span class="nav-badge" id="navBadge-integracoes" style="display:none"></span></a><a href="infraestrutura.html"><i data-lucide="server"></i>Infraestrutura<span class="nav-badge" id="navBadge-infraestrutura" style="display:none"></span></a><details class="dc-nav-more"><summary><i data-lucide="layers"></i>Mais ferramentas<span class="dc-nav-more-dot"></span></summary><a href="visao-geral.html"><i data-lucide="layout-dashboard"></i>Visão Geral<span class="nav-badge" id="navBadge-visao-geral" style="display:none"></span></a><a href="incidentes.html"><i data-lucide="siren"></i>Central de Incidentes<span class="nav-badge" id="navBadge-incidentes" style="display:none"></span></a><a href="notificacoes.html"><i data-lucide="bell"></i>Notificações<span class="nav-badge" id="navBadge-notificacoes" style="display:none"></span></a><a href="pendencias.html"><i data-lucide="inbox"></i>Pendências de integração<span class="nav-badge" id="navBadge-pendencias" style="display:none"></span></a><a href="agentes.html"><i data-lucide="bot"></i>Agentes<span class="nav-badge" id="navBadge-agentes" style="display:none"></span></a><a href="engenharia.html"><i data-lucide="git-branch"></i>Engenharia<span class="nav-badge" id="navBadge-engenharia" style="display:none"></span></a><a href="dev-acessos.html"><i data-lucide="shield-check"></i>Acessos<span class="nav-badge" id="navBadge-dev-acessos" style="display:none"></span></a><a href="conexoes.html"><i data-lucide="plug-zap"></i>Conexões<span class="nav-badge" id="navBadge-conexoes" style="display:none"></span></a><a href="bi.html"><i data-lucide="bar-chart-3"></i>Power BI<span class="nav-badge" id="navBadge-bi" style="display:none"></span></a></details></nav><div class="dc-env"><div class="dc-env-row"><span class="dc-dot"></span><div><small>Objetivo</small><strong>Manutenção</strong></div></div><div class="dc-env-foot">Monitorar · diagnosticar · corrigir<br/>Detalhes técnicos só quando necessários.</div></div></aside>
 <main class="dc-main"><header class="dc-top"><div class="dc-search"><i data-lucide="search"></i><input id="dcSearch" placeholder="Buscar módulo, incidente ou ferramenta…"/><span class="dc-kbd">⌘ K</span></div><div class="dc-user"><button class="dc-icon-btn" id="dcHelp" title="Ajuda"><i data-lucide="circle-help"></i></button><button class="dc-icon-btn" onclick="DC.openApiInspector()" title="Inspector de API"><i data-lucide="network"></i></button><button class="dc-btn" id="dcLogin"><i data-lucide="log-out"></i> Sair</button><div class="dc-avatar" id="dcAvatar">DV</div><div class="dc-usercopy"><b id="dcUserName">Dev Console</b><br/><span id="dcUserRole">validando sessão…</span></div></div></header>
-<div class="dc-content"><div class="dc-alertbar" id="dcBanner"></div><div class="dc-head"><div><h1>Integrações</h1><p>Serviços externos do Sra Luck com credenciais, funções, testes, estado e histórico administrados pelo Dev.</p></div><div class="dc-head-meta"><span id="dcNow"></span><br/><span class="dc-live" id="dcTopStatus">Carregando…</span></div></div>
-<div class="dc-summarybar"><div class="dc-summaryitem primary"><div class="ico"><i data-lucide="plug-zap"></i></div><div><small>Ativas validadas</small><b id="inLive">—</b><div class="sub">conexão verificada</div></div></div><div class="dc-summaryitem"><div class="ico"><i data-lucide="key-round"></i></div><div><small>Com credenciais</small><b id="inCred">—</b></div></div><div class="dc-summaryitem"><div class="ico"><i data-lucide="circle-alert"></i></div><div><small>Precisam de atenção</small><b id="inAttention">—</b></div></div><div class="dc-summaryitem"><div class="ico"><i data-lucide="globe"></i></div><div><small>APIs personalizadas</small><b id="inCustom">—</b><div class="sub" id="inCustomSub">—</div></div></div></div>
-<div id="inNotice"></div>
-<section class="dc-card dc-section"><div class="dc-tabs" id="inTabs"><button class="active" data-tab="services">Serviços do Sra Luck</button><button data-tab="custom">APIs personalizadas</button><button data-tab="history">Histórico</button></div>
-<div id="tab-services"><div class="dc-section-head" style="margin-bottom:10px"><div class="dc-filter-chips" id="inGroups"></div><div class="dc-toolbar"><input class="dc-input" id="inSearch" placeholder="Buscar integração" aria-label="Buscar integração"/><button class="dc-btn" id="refreshBtn">Atualizar</button></div></div><div class="dc-int-grid" id="inServices"><div class="dc-empty">Carregando integrações…</div></div></div>
-<div id="tab-custom" style="display:none"><div class="dc-section-head" style="margin-bottom:10px"><div class="dc-note" style="flex:1">Monitore qualquer API HTTPS: o console testa a rota de saúde, mostra latência e abre problema na Central quando ela cai. Segredos não ficam salvos aqui: use uma variável <span class="dc-mono">CUSTOM_API_*</span> na Vercel.</div><div class="dc-toolbar"><button class="dc-btn" id="customCheck">Testar todas</button><button class="dc-btn primary" id="customNew">Nova API</button></div></div><div class="dc-int-grid" id="inCustomList"><div class="dc-empty">Carregando…</div></div></div>
-<div id="tab-history" style="display:none"><div id="inHistory"></div></div>
-</section>
+
+<div class="dc-content dc-integrations-page">
+  <div class="dc-alertbar" id="dcBanner"></div>
+  <div class="dc-int-page-heading">
+    <div class="dc-int-heading-copy">
+      <div class="dc-int-eyebrow"><span class="dc-int-led"></span> SRA. LUCK <span class="dc-int-slash">/</span> DEVELOPER WORKSPACE <span class="dc-int-slash">/</span> CONNECTORS</div>
+      <h1>Integrações<span class="dc-int-title-accent">.</span></h1>
+      <p>Conexões externas, autenticação e fluxos de dados. Um único lugar para configurar, validar e acompanhar os serviços do sistema.</p>
+    </div>
+    <div class="dc-int-heading-meta">
+      <div class="dc-int-runtime"><span class="dc-int-runtime-signal"></span><span id="dcTopStatus" class="dc-live">Carregando…</span></div>
+      <span id="dcNow" class="dc-int-time"></span>
+    </div>
+  </div>
+  <div class="dc-int-metrics" aria-label="Resumo operacional das integrações">
+    <div class="dc-int-metric is-primary"><span class="dc-int-metric-icon"><i data-lucide="check-check"></i></span><div class="dc-int-metric-label">Conexões validadas</div><div class="dc-int-metric-value" id="inLive">—</div><span class="dc-int-metric-detail">ativas e verificadas</span></div>
+    <div class="dc-int-metric"><span class="dc-int-metric-icon"><i data-lucide="key-round"></i></span><div class="dc-int-metric-label">Credenciais</div><div class="dc-int-metric-value" id="inCred">—</div><span class="dc-int-metric-detail">serviços configurados</span></div>
+    <div class="dc-int-metric is-warning"><span class="dc-int-metric-icon"><i data-lucide="shield-alert"></i></span><div class="dc-int-metric-label">Exigem atenção</div><div class="dc-int-metric-value" id="inAttention">—</div><span class="dc-int-metric-detail">pendências de validação</span></div>
+    <div class="dc-int-metric"><span class="dc-int-metric-icon"><i data-lucide="waypoints"></i></span><div class="dc-int-metric-label">APIs monitoradas</div><div class="dc-int-metric-value" id="inCustom">—</div><span class="dc-int-metric-detail" id="inCustomSub">—</span></div>
+  </div>
+  <div id="inNotice"></div>
+  <section class="dc-int-workbench" aria-label="Área de trabalho de integrações">
+    <div class="dc-int-workbench-top">
+      <div class="dc-int-workbench-label"><span class="dc-int-workbench-kicker">CONTROL PLANE</span><strong>Gerenciador de conexões</strong><small id="inWorkbenchSub">Provedores e integrações do Sra. Luck</small></div>
+      <div class="dc-int-workbench-meta"><span class="dc-int-pulse-dot"></span><span>Monitoramento de integrações</span></div>
+    </div>
+    <div class="dc-tabs dc-int-main-tabs" id="inTabs" role="tablist" aria-label="Seções de integrações">
+      <button class="active" data-tab="services" role="tab" aria-selected="true"><i data-lucide="blocks"></i> Serviços <span class="dc-int-tab-count" id="inTabServicesCount">—</span></button>
+      <button data-tab="custom" role="tab" aria-selected="false"><i data-lucide="code-2"></i> APIs personalizadas <span class="dc-int-tab-count" id="inTabCustomCount">—</span></button>
+      <button data-tab="history" role="tab" aria-selected="false"><i data-lucide="history"></i> Auditoria <span class="dc-int-tab-count" id="inTabHistoryCount">—</span></button>
+    </div>
+    <div id="tab-services" class="dc-int-main-panel" role="tabpanel">
+      <div class="dc-int-panel-intro"><div><h2>Catálogo de provedores</h2><p>Configurações, testes de conectividade e estado real de cada serviço.</p></div><span class="dc-int-caption" id="inResultsCount">—</span></div>
+      <div class="dc-int-tools">
+        <div class="dc-filter-chips dc-int-category-chips" id="inGroups" aria-label="Filtrar provedores por categoria"></div>
+        <div class="dc-int-search-row">
+          <label class="dc-int-provider-search"><i data-lucide="search"></i><input class="dc-input" id="inSearch" type="search" placeholder="Buscar serviço ou integração…" aria-label="Buscar integração" autocomplete="off"/><kbd>/</kbd></label>
+          <div class="dc-int-health-filter" aria-label="Filtrar por estado">
+            <button type="button" class="active" data-health="all" aria-pressed="true">Todos</button>
+            <button type="button" data-health="valid" aria-pressed="false">Validados</button>
+            <button type="button" data-health="attention" aria-pressed="false">Pendentes</button>
+          </div>
+          <div class="dc-int-view-switch" aria-label="Layout do catálogo">
+            <button type="button" data-layout="grid" class="active" aria-label="Exibir grade" title="Grade" aria-pressed="true"><i data-lucide="layout-grid"></i></button>
+            <button type="button" data-layout="list" aria-label="Exibir lista compacta" title="Lista compacta" aria-pressed="false"><i data-lucide="list"></i></button>
+          </div>
+          <button class="dc-btn dc-int-refresh-btn" id="refreshBtn"><i data-lucide="refresh-cw"></i> Atualizar</button>
+        </div>
+      </div>
+      <div class="dc-int-grid" id="inServices" aria-live="polite"><div class="dc-empty">Carregando integrações…</div></div>
+      <div class="dc-int-panel-foot"><i data-lucide="shield-check"></i> Credenciais sensíveis permanecem mascaradas. Testes e autorizações usam as rotas originais do Console.</div>
+    </div>
+    <div id="tab-custom" class="dc-int-main-panel" role="tabpanel" hidden>
+      <div class="dc-int-panel-intro"><div><h2>APIs personalizadas</h2><p>Monitoramento HTTPS, verificação de disponibilidade e latência de endpoints.</p></div><div class="dc-toolbar"><button class="dc-btn" id="customCheck"><i data-lucide="activity"></i> Testar todas</button><button class="dc-btn primary" id="customNew"><i data-lucide="plus"></i> Nova API</button></div></div>
+      <div class="dc-int-help-line"><i data-lucide="lock-keyhole"></i> Segredos não são armazenados aqui. Configure uma variável <code>CUSTOM_API_*</code> na Vercel e vincule-a à API.</div>
+      <div class="dc-int-grid" id="inCustomList" aria-live="polite"><div class="dc-empty">Carregando APIs…</div></div>
+    </div>
+    <div id="tab-history" class="dc-int-main-panel" role="tabpanel" hidden>
+      <div class="dc-int-panel-intro"><div><h2>Registro de atividades</h2><p>Histórico de testes, autenticação, mudanças e sincronizações.</p></div><span class="dc-int-caption">Eventos recentes</span></div>
+      <div class="dc-int-audit-list" id="inHistory"></div>
+    </div>
+  </section>
 </div></main></div>
 <script src="assets/dev-console-core.js"></script><script src="assets/dev-console-crm-campos.js?v=2"></script>
   <script src="assets/dev-console-integracoes.js?v=13"></script><script>
