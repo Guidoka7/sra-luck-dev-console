@@ -3,8 +3,8 @@
  const button=document.querySelector('#homologateAll');
  if(!button||!window.DC)return;
  const label={observed:'Consulta confirmada',stale:'Dados desatualizados',not_configured:'Configuração pendente',
- unverified:'Não verificado',configured_unverified:'Chave cadastrada, sem teste',not_tested:'Teste específico pendente',excluded:'Fora do escopo'};
- const classOf=x=>x==='observed'?'ok':x==='stale'?'warn':'unknown';
+ unverified:'Não verificado',configured_unverified:'Chave cadastrada, sem teste',not_tested:'Teste específico pendente',excluded:'Fora do escopo',failed:'Falha específica comprovada'};
+ const classOf=x=>x==='observed'?'ok':x==='failed'?'bad':x==='stale'?'warn':'unknown';
  const e=(tag,cl,value)=>{const d=document.createElement(tag);if(cl)d.className=cl;if(value!=null)d.textContent=value;return d};
  function render(out,report){
   out.replaceChildren();
@@ -15,7 +15,7 @@
    ' · '+report.durationMs+' ms · verificações técnicas: '+report.items.length+' (o mapa tem 66 nós; testes pendentes permanecem cinza)');
   out.append(info);
   const counts=e('div','qa-counts');
-  for(const [state,title] of [['observed','Fontes respondendo'],['stale','Desatualizados'],
+  for(const [state,title] of [['observed','Fontes respondendo'],['stale','Desatualizados'],['failed','Falhas verificadas'],
    ['notConfigured','Sem configuração'],['unverified','Sem prova'],['notTested','QA específico pendente']]){
    const div=e('div','qa-count');
    div.append(e('strong','',String(report.counts?.[state]||0)),e('small','',title));counts.append(div);
