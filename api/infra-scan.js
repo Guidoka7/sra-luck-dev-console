@@ -212,6 +212,18 @@ module.exports=async function handler(req,res){
   return methodNotAllowed(res,['GET','POST']);
  }
 
+ if(mode==='mobile-cloud-control'){
+  if(req.method!=='POST')return methodNotAllowed(res,['POST']);
+  if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});
+  const actor=await requireSession(req,res,'releases.manage');if(!actor)return;
+  let input;try{input=await body(req,4096)}catch{return json(res,400,{ok:false,erro:'Payload inválido.'})}
+  const {control}=require('./_lib/mobile-cloud-control');
+  const action=String(input?.action||'');
+  const out=await control(action,String(input?.confirmation||''));
+  await audit({actor_user_id:actor.id,action:'mobile.cloudbuild.'+action.slice(0,20),resource:'mobile_cloudbuild',
+     resource_id:'configured_trigger',details:{ok:out.ok===true,changed:out.changed===true,httpStatus:out.httpStatus||null}});
+  return json(res,out.status||503,out);
+ }
  if(mode==='mobile-fcm-validate'){
   if(req.method!=='POST')return methodNotAllowed(res,['POST']);
   if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});
