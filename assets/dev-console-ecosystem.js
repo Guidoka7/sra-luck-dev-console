@@ -372,12 +372,19 @@ const moduleProbes={
     payments:['fin-ca'],
     webpush:['mob-push'],
     stores:['mob-android','mob-ios'],
-    cloud:['mob-update']
+    cloud:['mob-update'],
+    'integration:rd_station':['int-rd'],
+    'integration:conta_azul':['int-ca','fin-ca'],
+    'integration:web_push':['mob-push','cliente-notificacoes'],
+    'integration:gemini':['int-gemini'],
+    'integration:meta_ads':['int-meta'],
+    'integration:google_calendar':['int-google']
   };
   for(const result of report.items){
    const ids=mapping[result.id]||[];
    let state='unknown';
    if(result.status==='observed')state='ok';
+   else if(result.status==='failed')state='bad';
    else if(result.status==='stale')state='warn';
    else if(result.status==='unverified'||result.status==='configured_unverified')state='warn';
    // Sem chave / teste específico pendente continua cinza.
