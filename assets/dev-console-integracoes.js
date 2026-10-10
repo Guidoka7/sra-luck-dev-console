@@ -726,8 +726,8 @@
     const prefixo = 'dc-int-' + String(id).replace(/[^a-z0-9_-]/gi, '-').toLowerCase() + '-';
     const indice = new Map(abas.map((aba) => [aba[0], aba]));
     const grupos = [
-      ['CONFIGURAÇÃO', ['visao', 'funcoes', 'dados']],
-      ['OPERAÇÃO', ['central', 'operacao', 'origens', 'importacoes', 'sync', 'webhooks']],
+      ['CONFIGURAÇÃO', ['visao', 'credenciais', 'funcoes', 'dados']],
+      ['OPERAÇÃO', ['mensagem', 'central', 'operacao', 'origens', 'importacoes', 'sync', 'webhooks']],
       ['AUDITORIA', ['historico', 'regras']]
     ];
     const nav = grupos.map(([titulo, chaves]) => {
@@ -758,6 +758,48 @@
       '</h3></header>' + paineis + '</main></div>';
   }
 
+
+  // Drawers sem catálogo (ou específicos, como Gemini) usam o mesmo sistema visual
+  // e mantêm as ações previamente existentes, sem depender dos metadados do backend.
+  function abrirLivre(id, titulo, abas, rodape = '') {
+    if (!Array.isArray(abas) || !abas.length) return null;
+    const ativa = S.aba?.id === id && abas.some(([key]) => key === S.aba.aba)
+      ? S.aba.aba : abas[0][0];
+    S.aba = { id, aba: ativa };
+    const ov = DC.openDrawer(titulo, montarDrawer(abas, ativa, id), { footer: rodape });
+    ov.querySelector('.dc-drawer')?.classList.add('wide', 'dc-integration-drawer');
+    function selecionar(chave) {
+      if (!abas.some(([key]) => key === chave)) return;
+      S.aba = { id, aba: chave };
+      ov.querySelectorAll('.dc-int-drawer-nav [data-aba]').forEach((tab) => {
+        const ativo = tab.dataset.aba === chave;
+        tab.classList.toggle('active', ativo);
+        tab.setAttribute('aria-selected', String(ativo));
+        tab.tabIndex = ativo ? 0 : -1;
+      });
+      ov.querySelectorAll('[data-painel]').forEach((painel) => { painel.hidden = painel.dataset.painel !== chave; });
+      const tituloAtual = ov.querySelector('[data-current-tab]');
+      if (tituloAtual) tituloAtual.textContent = abas.find(([key]) => key === chave)?.[1] || '';
+      ov.querySelector('.dc-drawer-body')?.scrollTo(0, 0);
+    }
+    ov.addEventListener('click', (e) => {
+      const aba = e.target.closest?.('.dc-int-drawer-nav [data-aba]');
+      if (aba) selecionar(aba.dataset.aba);
+    });
+    ov.addEventListener('keydown', (e) => {
+      const aba = e.target.closest?.('.dc-int-drawer-nav [data-aba]');
+      if (!aba || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      const itens = Array.from(ov.querySelectorAll('.dc-int-drawer-nav [data-aba]'));
+      const index = itens.indexOf(aba);
+      const dir = ['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : -1;
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? itens.length - 1 : (index + dir + itens.length) % itens.length;
+      e.preventDefault();
+      itens[next]?.focus();
+      itens[next]?.click();
+    });
+    return ov;
+  }
+
   // ------------------------------------------------------------------ drawer
 
   /** Drawer do padrão. partes: { topo, credenciais, eventos, extras, rodape } em HTML já montado pela página. */
@@ -769,7 +811,7 @@
     const resumoFuncoes = `${disp} de ${i.funcoes.length} funções disponíveis · ${i.funcoes.filter((f) => f.situacao === 'api_permite').length} que a API permite e ainda não foram feitas · ${i.funcoes.filter((f) => f.situacao === 'api_nao_permite').length} que a API não permite.`;
     const visaoHtml = id === 'rd_station'
       ? `${partes.topo}${partes.extras || ''}${partes.credenciais}<details class="dc-rd-overview-details dc-rd-tech-summary"><summary><span><b>Resumo técnico</b><small>Capacidades disponíveis nesta integração</small></span><span>${disp}/${i.funcoes.length} funções</span></summary><p class="dc-ov-p">${resumoFuncoes}</p></details>`
-      : `${partes.topo}${partes.extras || ''}<h3 class="dc-nc-h">Credenciais</h3>${partes.credenciais}<div class="dc-note" style="margin-top:6px">Segredos ficam no cofre cifrado do Sra Luck. O Dev Console grava novos valores, mas nunca recebe o segredo atual em texto puro.</div><h3 class="dc-nc-h">Resumo</h3><p class="dc-ov-p">${resumoFuncoes}</p>`;
+      : `${partes.topo}${partes.extras || ''}${partes.credenciais}<details class="dc-rd-overview-details dc-rd-tech-summary"><summary><span><b>Resumo técnico</b><small>Capacidades disponíveis nesta integração</small></span><span>${disp}/${i.funcoes.length} funções</span></summary><p class="dc-ov-p">${resumoFuncoes}</p></details>`;
     const abas = [
       ['visao', 'Visão', visaoHtml],
       ['funcoes', `Funções (${i.funcoes.length})`, abaFuncoes(i)],
@@ -931,5 +973,5 @@
     return true;
   }
 
-  window.DCIntegracoes = { carregar, integracao, abrir, erro: () => S.erro, catalogo: () => S.catalogo };
+  window.DCIntegracoes = { carregar, integracao, abrir, abrirLivre, erro: () => S.erro, catalogo: () => S.catalogo };
 })();
