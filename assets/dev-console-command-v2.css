@@ -38,3 +38,24 @@ body.dc-v2 :is(.dc-nav a,.dc-btn,.dc-v2-submenu summary):focus-visible{outline:2
 @media(max-width:760px){body.dc-v2 .dc-side{width:100%;position:relative;inset:auto;max-height:none;padding:12px}body.dc-v2 .dc-main{margin-left:0}body.dc-v2 .dc-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}body.dc-v2 .dc-v2-section{border-bottom:0}body.dc-v2 .dc-v2-submenu{padding-left:0}body.dc-v2 .dc-v2-category{font-size:7px}body.dc-v2 .dc-side .dc-env{display:none}body.dc-v2 .dc-app{display:block}}
 @media(max-width:480px){body.dc-v2 .dc-nav{grid-template-columns:repeat(2,minmax(0,1fr))}body.dc-v2 .dc-nav a.dc-v2-main-link{font-size:9px}body.dc-v2 .dc-top{height:auto;min-height:52px;padding:8px 10px}body.dc-v2 .dc-content{padding:13px 12px}}
 @media(prefers-reduced-motion:reduce){body.dc-v2 *,body.dc-v2 *:before,body.dc-v2 *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Live freshness: explicitly labels the age of source evidence, never service health. */
+body.dc-v2 .dc-v2-freshness{margin:0 0 16px;padding:15px 16px;border:1px solid #355366;border-radius:12px;background:radial-gradient(ellipse at 95% 0,#8346611b,transparent 55%),linear-gradient(150deg,#112c3b,#0c1e2c)}
+body.dc-v2 .dc-v2-freshness-head{display:flex;align-items:center;justify-content:space-between;gap:13px;margin-bottom:11px}
+body.dc-v2 .dc-v2-freshness-head span{font:750 8px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;color:#8ddac3}
+body.dc-v2 .dc-v2-freshness-head h2{font-size:13px;letter-spacing:-.01em;margin:5px 0;color:#edf4f8}
+body.dc-v2 .dc-v2-freshness-head p{color:#90adbb;font-size:9.5px;line-height:1.55;margin:0}
+body.dc-v2 .dc-v2-freshness-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+body.dc-v2 .dc-v2-source{padding:11px;border:1px solid #304a58;border-radius:8px;background:#091b28}
+body.dc-v2 .dc-v2-source-top{display:flex;align-items:flex-start;justify-content:space-between;gap:7px}
+body.dc-v2 .dc-v2-source-top strong{font-size:9.5px;color:#deedf2;line-height:1.35}
+body.dc-v2 .dc-v2-source-state{font-size:8px;font-weight:760;white-space:nowrap;border-radius:5px;padding:4px 6px;background:#243642;color:#a3b7c3}
+body.dc-v2 .dc-v2-source.recent .dc-v2-source-state{background:#18392e;color:#86e5c0}
+body.dc-v2 .dc-v2-source.stale .dc-v2-source-state{background:#423025;color:#ffcd96}
+body.dc-v2 .dc-v2-source.unavailable .dc-v2-source-state{background:#452b39;color:#f6a7b5}
+body.dc-v2 .dc-v2-source-stamp{font-size:9px;color:#acc9d1;margin:10px 0 5px}
+body.dc-v2 .dc-v2-source-note{color:#7f9eae;font-size:8.5px;line-height:1.45;display:block}
+body.dc-v2 .dc-v2-freshness-stamp{font-size:8.5px;color:#81a0af;margin:10px 0 0}
+body.dc-v2 .dc-v2-freshness-empty{grid-column:1/-1;color:#a1b7c4;font-size:10px;padding:12px}
+@media(max-width:1200px){body.dc-v2 .dc-v2-freshness-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){body.dc-v2 .dc-v2-freshness-grid{grid-template-columns:1fr}body.dc-v2 .dc-v2-freshness-head{align-items:flex-start;flex-direction:column}body.dc-v2 .dc-v2-freshness-head .dc-btn{align-self:flex-start}}
