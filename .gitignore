@@ -42,3 +42,20 @@ dist/
 credentials.json
 service-account*.json
 gitleaks-report.*
+
+# Supabase recovery artifacts — NEVER commit database dumps, user data or storage exports
+/backups/
+/backup-exports/
+/supabase-backups/
+*.dump
+*.backup
+/roles.sql
+/schema.sql
+/data.sql
+/history_schema.sql
+/history_data.sql
+
+# Inventários locais de arquivos e manifestos podem conter nomes sensíveis
+**/storage-inventory.json
+**/storage-backup-manifest.json
+**/backup-manifest.json
