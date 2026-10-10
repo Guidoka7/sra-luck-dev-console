@@ -7,7 +7,7 @@ test('mapa mantém os 11 eixos do HTML original do usuário',()=>{
  const data=JSON.parse(m[1]);
  assert.equal(data.branches.length,11);
  assert.equal(data.branches.find(n=>n.id==='cliente').children.find(n=>n.id==='cliente-login').title,'Login e perfil');
- assert.match(html,/mapa-ecossistema/i);
+ assert.match(html,/Mapa do Ecossistema/i);
 });
 test('mapa não considera saudável um módulo sem prova',()=>{
  assert.match(js,/Sem evidência/);
