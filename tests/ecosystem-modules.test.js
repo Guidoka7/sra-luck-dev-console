@@ -60,11 +60,13 @@ test('API requer infraestrutura.view e rejeita IDs desconhecidos',()=>{
  assert.match(src,/if\(req\.method!=='GET'\)return methodNotAllowed/);
  assert.match(src,/Módulo não reconhecido/);
 });
-test('não existe botão de corrigir falsamente no inspector',()=>{
+test('inspector usa somente reteste específico e nunca correção automática',()=>{
  const src=read('assets/dev-console-ecosystem-diagnostics.js');
  assert.match(src,/Reconsultar evidências/);
  assert.match(src,/DC\.api\(api\+encodeURIComponent\(id\)/);
- assert.ok(!src.includes("method:'POST'"));
+ assert.match(src,/DC\.api\('\/api\/problemas',\{method:'POST',body:\{teste:report\.testAction\.id\}/);
+ assert.ok(!src.includes('autoResolve'));
+ assert.ok(!src.includes('action:save'));
  assert.ok(!src.includes('setInterval'));
  assert.match(src,/state==='observed'|s\.css|labels|status\[/);
 });
