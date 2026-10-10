@@ -52,6 +52,29 @@
    body.append(make('strong','',cap.name),make('p','',cap.detail));
    x.append(body);abilities.append(x);
   }root.append(abilities);
+  if(report.testAction?.id&&/^[a-zA-Z][a-zA-Z0-9]{0,59}$/.test(report.testAction.id)){
+   const retest=make('section','eco-module-retest');
+   const b=make('button','dc-btn','↻ '+(report.testAction.label||'Retestar endpoint'));
+   b.type='button';const msg=make('p','eco-module-retest-evidence',
+    'Esse teste executa GET no endpoint específico e tenta registrar a latência na auditoria técnica; não corrige a aplicação.');
+   msg.setAttribute('role','status');
+   b.addEventListener('click',async()=>{
+    b.disabled=true;msg.textContent='Retestando fonte autorizada…';
+    try{
+     const response=await DC.api('/api/problemas',{method:'POST',body:{teste:report.testAction.id},timeout:20000});
+     const data=response.data?.fonte;
+     if(!response.ok||!data){msg.textContent='Reteste indisponível: '+(response.error||'HTTP '+response.status);return}
+     const observed=data.testadoEm?fmtDate(data.testadoEm):'Sem horário retornado';
+     const state=data.naoConfigurado?'Conector não configurado':data.ok?'API respondeu':'Falha no endpoint';
+     msg.textContent=state+' · HTTP '+(data.status||'rede')+' · '+
+      (Number.isFinite(data.ms)?data.ms+' ms':'latência indisponível')+
+      ' · Histórico '+(data.gravado===true?'registrado':data.gravado===false?'NÃO persistido':'não confirmado')+
+      ' · '+observed+'. Isso não comprova a função ponta a ponta.';
+    }catch{msg.textContent='Reteste falhou. Nenhuma recuperação foi comprovada.'}
+    finally{b.disabled=false}
+   });
+   retest.append(b,msg);root.append(retest);
+  }
   root.append(make('h3','eco-module-section','Como finalizar a homologação'));
   root.append(make('p','eco-module-next',report.next||'Registrar evidência real de teste.'));
   const links=make('nav','eco-module-links');
