@@ -5,12 +5,17 @@ const CATALOG=[
  {key:'infra',label:'Varreduras de infraestrutura',table:'dev_infra_scans',date:'observed_at',hours:1},
  {key:'metrics',label:'Métricas técnicas',table:'dev_metric_snapshots',date:'observed_at',hours:1},
  {key:'jobs',label:'Execuções de rotinas',table:'dev_job_runs',date:'started_at',hours:24},
- {key:'incidents',label:'Registros de incidentes',table:'dev_incidents',date:'updated_at',hours:24}
+ {key:'incidents',label:'Registros de incidentes',table:'dev_incidents',date:'updated_at',hours:24,eventDriven:true}
 ];
 async function snapshot(entry,now){
  try{
   const rows=await rest(entry.table+'?select='+entry.date+'&order='+entry.date+'.desc&limit=1',{method:'GET'});
   const value=rows?.[0]?.[entry.date]||null,t=value?Date.parse(value):NaN;
+  // Incident tables are event-driven, NOT a scheduled health collector.
+  // Last incident 10 days ago can be normal; do not invent a stale alarm.
+  if(entry.eventDriven)return {key:entry.key,label:entry.label,state:'historical',
+   lastAt:Number.isFinite(t)?new Date(t).toISOString():null,ageMinutes:null,
+   expectedWithinMinutes:null,explanation:'Registro por evento: ausência de incidentes novos não significa coletor parado nem sistema saudável.'};
   if(!Number.isFinite(t))return{key:entry.key,label:entry.label,state:'missing',lastAt:null,ageMinutes:null,expectedWithinMinutes:entry.hours*60,explanation:'Não há leitura persistida disponível.'};
   const age=Math.max(0,Math.round((now-t)/60000));
   return{key:entry.key,label:entry.label,state:age<=entry.hours*60?'recent':'stale',
