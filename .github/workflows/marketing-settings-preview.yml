@@ -1,0 +1,57 @@
+name: Dev Console · Marketing Password Screenshots
+on:
+  push:
+    branches: [feat/marketing-password-settings-20261010]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save --ignore-scripts playwright
+      - name: Create Playwright captures of REAL Dev Console settings page
+        shell: bash
+        run: |
+          cat > __marketing_settings_capture.mjs <<'JS'
+          import {chromium} from "playwright";
+          import fs from "node:fs";
+          const browser=await chromium.launch({channel:"chrome",headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
+          fs.mkdirSync("marketing-settings-previews",{recursive:true});
+          try{
+           for(const [name,width,height] of [["01-dev-configuracao-desktop",1440,900],["02-dev-configuracao-mobile",390,844]]){
+            const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+            const errs=[];page.on("pageerror",e=>errs.push(e.message));
+            await page.addInitScript(()=>{
+             const original=window.fetch.bind(window);
+             window.fetch=(input,init)=>{
+              const url=typeof input==="string"?input:String(input);
+              if(url.startsWith("/api/auth/session"))return Promise.resolve(new Response(JSON.stringify({autenticado:true,user:{id:"dev-qa",name:"Desenvolvedor",role:"developer"}}),{status:200,headers:{"Content-Type":"application/json"}}));
+              if(url.includes("/api/sra-proxy?path="))return Promise.resolve(new Response(JSON.stringify({configurada:true,atualizadaEm:"2026-10-10T12:00:00Z",revision:2}),{status:200,headers:{"Content-Type":"application/json"}}));
+              return original(input,init);
+             };
+            });
+            await page.goto("http://127.0.0.1:8181/marketing-senha.html",{waitUntil:"networkidle"});
+            await page.getByText("Proteção configurada").waitFor({timeout:20000});
+            await page.screenshot({path:"marketing-settings-previews/"+name+".png",fullPage:true,animations:"disabled"});
+            if(errs.length)throw new Error(errs.join("; "));
+            await page.close();
+           }
+          }finally{await browser.close()}
+          JS
+      - name: Serve local files and render
+        shell: bash
+        run: |
+          python3 -m http.server 8181 --bind 127.0.0.1 > /tmp/marketing-settings-qa.log 2>&1 &
+          for i in $(seq 1 30); do if curl -fsS http://127.0.0.1:8181/marketing-senha.html >/dev/null; then break; fi; sleep 1; done
+          node __marketing_settings_capture.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marketing-settings-previews
+          path: marketing-settings-previews/*.png
+          retention-days: 10
