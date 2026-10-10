@@ -36,6 +36,35 @@ function provider(name,p,root){
   for(const build of p?.builds||[]){
    row(section,'Build '+(build.id||'').slice(0,10),build.status||'SEM ESTADO');
   }
+  const t=p?.trigger;
+  if(t?.configured && t?.state==='observed'&&t.trigger){
+   row(section,'Trigger',t.trigger.name||t.trigger.id||'Sem nome');
+   row(section,'Execução automática',t.trigger.autoEvent?(t.trigger.disabled?'Pausada':'Habilitada'):'Sem evento automático');
+   row(section,'Aprovação do Cloud Build',t.trigger.approvalRequired?'Exigida pelo trigger':'Não exigida pelo trigger');
+   row(section,'Branch de build manual',t.branch||'Não informada');
+   const controls=el('div','ops-mobile-cloud-controls');
+   controls.append(el('p','ops-subtle','Esses controles alteram SOMENTE o trigger configurado no Google Cloud Build. A atualização das lojas exige pipelines e aprovações independentes.'));
+   const actions=[['run','Executar build manual','EXECUTAR BUILD']];
+   if(t.trigger.autoEvent)actions.push(t.trigger.disabled?['enable','Ativar build automático','ATIVAR AUTOMATICO']:['disable','Pausar build automático','PAUSAR AUTOMATICO']);
+   const feedback=el('p','ops-mobile-secret-feedback','');feedback.setAttribute('role','status');
+   for(const [action,title,confirmText] of actions){
+    const button=el('button','dc-btn',title);button.type='button';
+    button.addEventListener('click',async()=>{
+      const typed=window.prompt('Confirme a ação digitando '+confirmText+' (projeto '+t.projectId+', trigger '+t.trigger.id+').');
+      if(typed!==confirmText){feedback.textContent='Ação não autorizada: confirmação não corresponde.';return}
+      button.disabled=true;feedback.textContent='Aguardando confirmação da Google Cloud…';
+      try{
+       const response=await DC.api('/api/infra-scan?mode=mobile-cloud-control',{method:'POST',body:{action,confirmation:typed},timeout:27000});
+       feedback.textContent=response.data?.reason||response.error||'Google Cloud não confirmou a operação.';
+       if(response.ok){const data=await DC.api('/api/infra-scan?mode=module-ops&module=stores',{timeout:29000});
+        if(data.ok&&root.isConnected)window.renderMobileOps(data.data,root);}
+      }finally{button.disabled=false}
+    });controls.append(button);
+   }
+   controls.append(feedback);section.append(controls);
+  }else{
+   row(section,'Trigger controlável',t?.reason||'Sem trigger configurado/homologado');
+  }
  }
  const detail=document.createElement('details');detail.className='ops-mobile-config';
  const summary=el('summary','','Configurações técnicas do provedor');detail.append(summary);
