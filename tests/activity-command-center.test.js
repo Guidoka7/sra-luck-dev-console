@@ -29,7 +29,7 @@ test('guided triage is read-only and evidence based',()=>{
 });
 
 test('operational filters and triage links preserve existing user actions',()=>{
- for(const marker of ["function passar","function passa","data-at=\"copia\"","data-at=\"atualizar\"","data-at=\"cliente\"","data-at=\"rid\"",
+ for(const marker of ["const passa=it=>","data-at=\"copia\"","data-at=\"atualizar\"","data-at=\"cliente\"","data-at=\"rid\"",
  "data-dias=\"1\"","data-dias=\"7\"","data-dias=\"30\""]){
   if(marker==="function passar")continue;
   assert.ok(js.includes(marker)||page.includes(marker),'missing '+marker);
