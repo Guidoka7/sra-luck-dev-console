@@ -47,7 +47,7 @@ async function runHomologation(){
   (async()=>{await rest('dev_metric_snapshots?select=observed_at&limit=1',{method:'GET'});
    return entry('dev_database','Supabase · banco do Dev','observed','REST autenticado respondeu nesta consulta. Não demonstra saturação, backups ou RLS.','Checar métricas de conexões, CPU e backups.','Supabase Dev')})(),
   (async()=>{const data=await telemetryFreshness(),rows=data.sources||[];
-   const bad=rows.filter(x=>x.state!=='recent');
+   const bad=rows.filter(x=>['stale','missing','unavailable'].includes(x.state));
    return entry('collectors','Guardian · frescor da telemetria',
     bad.length?'stale':'observed',rows.map(x=>x.key+': '+x.state+' (última: '+(x.lastAt||'sem leitura')+')').join(' · '),
     bad.length?'Corrigir agendador e confirmar novos snapshots no banco, não apenas CI verde.':'Continuar monitorando frescor a cada varredura.','Supabase Dev')})(),
