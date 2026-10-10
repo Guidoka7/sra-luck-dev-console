@@ -857,3 +857,88 @@ button.dc-at-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px
   .dc-integration-drawer,.dc-int-tab-panel:not([hidden]){animation:none!important}
   .dc-int-nav-group [data-aba]{transition:none!important}
 }
+
+
+/* Integrações — mesmo acabamento em todos os provedores (catálogo ou fallback). */
+.dc-int-universal-hero .dc-rd-overview-brand{min-width:0}
+.dc-int-universal-hero .dc-rd-overview-brand strong{
+  font-size:12px;letter-spacing:.01em;overflow-wrap:anywhere
+}
+.dc-int-universal-hero .dc-rd-overview-badges{
+  max-width:245px;align-self:center
+}
+.dc-int-universal-hero .dc-rd-overview-brand .dc-logo-tile{
+  width:38px;height:38px;border-radius:10px;box-shadow:0 0 0 1px rgba(172,212,230,.08)
+}
+.dc-int-universal-hero .dc-rd-overview-brand{grid-template-columns:38px minmax(0,1fr)}
+.dc-int-provider-stack .dc-rd-overview-state{background:#0b202a}
+.dc-int-provider-stack .dc-rd-overview-state .dc-switch{flex:none}
+.dc-int-provider-stack .dc-rd-overview-details>summary{min-height:42px}
+.dc-int-provider-stack .dc-rd-overview-details[open]>summary,
+.dc-int-vapid-stack details[open]>summary{background:#102534}
+.dc-int-provider-stack .dc-rd-credential-grid{gap:6px}
+.dc-int-provider-stack .dc-rd-credential-grid>.dc-empty{grid-column:1/-1}
+.dc-int-provider-stack .dc-int-secret>summary{min-height:45px}
+.dc-int-provider-stack .dc-int-secret>summary>span:first-child{min-width:0}
+.dc-int-provider-stack .dc-int-secret>summary>span:last-child{
+  color:#75c9bb;font:700 8px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace
+}
+.dc-int-provider-stack .dc-int-secret[open]>summary{background:#0f2736}
+.dc-int-provider-stack .dc-int-secret .dc-chip{font-size:8px}
+.dc-int-provider-stack .dc-int-prereqs .dc-rd-prereq-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dc-int-vapid-stack{display:grid;gap:8px;min-width:0}
+.dc-int-vapid-stack>.dc-note{margin:0}
+.dc-int-vapid-status{
+  display:flex;align-items:center;gap:9px;padding:7px 9px;
+  border-radius:8px;border:1px solid rgba(87,218,185,.18);
+  background:#0b222b;color:#afcdd7;font-size:9px
+}
+.dc-int-vapid-stack .dc-ip-kpis{margin-top:0!important}
+.dc-int-vapid-stack .dc-field{margin-top:0!important}
+.dc-int-vapid-stack .dc-toolbar{margin-top:0!important}
+.dc-int-vapid-stack>details{
+  margin-top:1px!important;border:1px solid var(--int-line);
+  border-radius:9px;background:#091725;overflow:hidden
+}
+.dc-int-vapid-stack>details>summary{
+  list-style:none;padding:10px 12px;cursor:pointer;
+  color:#dcebf3;font-size:10px;font-weight:650
+}
+.dc-int-vapid-stack>details>summary::-webkit-details-marker{display:none}
+.dc-int-vapid-stack>details>summary:after{
+  content:"+";float:right;color:#70cdb3;font-size:14px;font-weight:500
+}
+.dc-int-vapid-stack>details[open]>summary:after{content:"−"}
+.dc-int-vapid-stack>details[open]>.dc-field,
+.dc-int-vapid-stack>details[open]>.dc-toolbar{margin:8px 10px!important}
+.dc-int-vapid-stack .dc-mono{word-break:break-all}
+.dc-drawer.wide.dc-integration-drawer.dc-gemini-drawer{width:min(760px,96vw)}
+.dc-gemini-drawer .dc-int-drawer-layout{grid-template-columns:160px minmax(0,1fr)}
+.dc-gemini-drawer .dc-int-drawer-nav{padding-top:17px}
+.dc-gemini-drawer .dc-int-drawer-main{padding:14px 16px 20px}
+.dc-gemini-drawer .dc-inspect-field{
+  background:#0b1d2c;border:1px solid var(--int-line);
+  padding:10px;border-radius:10px;margin:8px 0
+}
+.dc-gemini-drawer .dc-inspect-field>small{display:block;margin:0 0 7px;color:#a0c3d3}
+.dc-gemini-drawer .dc-inspect-field .dc-input{min-width:0}
+.dc-int-gemini-events{display:grid;gap:6px;margin-top:10px}
+.dc-int-gemini-event{
+  display:grid;grid-template-columns:88px minmax(0,1fr) auto;
+  gap:9px;align-items:center;border:1px solid var(--int-line);
+  border-radius:8px;background:#0c1c2c;padding:9px 10px;
+  font-size:9.5px;line-height:1.4
+}
+.dc-int-gemini-event>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.dc-gemini-drawer .dc-drawer-foot{flex-wrap:wrap}
+@media(max-width:780px){
+  .dc-gemini-drawer .dc-int-drawer-layout{grid-template-columns:minmax(0,1fr)}
+  .dc-int-universal-hero .dc-rd-overview-badges{max-width:none;justify-content:flex-start}
+}
+@media(max-width:470px){
+  .dc-drawer.wide.dc-integration-drawer.dc-gemini-drawer{width:100vw}
+  .dc-int-provider-stack .dc-int-prereqs .dc-rd-prereq-grid{grid-template-columns:1fr}
+  .dc-int-gemini-event{grid-template-columns:minmax(0,1fr) auto}
+  .dc-int-gemini-event>span:first-child{grid-column:1/-1}
+  .dc-int-universal-hero .dc-rd-overview-brand{grid-template-columns:36px minmax(0,1fr)}
+}
