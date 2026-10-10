@@ -21,7 +21,7 @@ function renderGauge(g,container){
  const value=safeNumber(g.value)?Math.max(0,Math.min(100,g.value)):null;
  const state=tone[g.state]?g.state:'unknown';
  const ring=document.createElement('span');ring.className='ops-ring';ring.setAttribute('aria-hidden','true');
- ring.style.setProperty('--val',String(value==null?0:value));ring.style.setProperty('--tint',tone[state]);
+ ring.style.setProperty('--slice',(value==null?0:value)+'%');ring.style.setProperty('--tint',tone[state]);
  const valueText=text('span',value==null?'—':(Math.round(value*10)/10).toLocaleString('pt-BR')+'%','ops-ring-number');
  ring.append(valueText);metric.append(ring);
  const desc=document.createElement('span');desc.className='ops-gauge-desc';
