@@ -209,22 +209,3 @@
  updateView();
  verify();
 })();
-.eco-feature-drawer{--eco-line:#284b56;width:min(880px,97vw);background:#081623;border-left:1px solid #315966}
-.eco-feature-drawer .dc-drawer-head{background:#0d2b36;border-bottom:1px solid #2d5b5a}
-.eco-feature-drawer .dc-drawer-body{background:#081724;padding:0}
-.eco-drawer{padding:16px 18px 26px;display:grid;gap:13px;color:#d5e9f1}
-.eco-drawer-kicker{color:#74d9bb;font:750 9px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.1em}
-.eco-drawer-hero{padding:15px;border:1px solid #2e555d;border-radius:12px;background:linear-gradient(130deg,#123643,#0b2433)}
-.eco-drawer-hero strong{font-size:17px;color:#f2fffd}
-.eco-drawer-hero p{font-size:10.5px;color:#a1bac7;line-height:1.6;margin:7px 0 0}
-.eco-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border-radius:9px;border:1px solid #294754;background:#0e2230}
-.eco-option>div{display:grid;gap:4px}.eco-option strong{font-size:11px}.eco-option span{font-size:9.5px;color:#8ca9b8;line-height:1.4}
-.eco-option input{accent-color:#62dcbc;width:17px;height:17px;cursor:pointer;flex:none}
-.eco-option input:disabled{opacity:.4;cursor:not-allowed}
-.eco-drawer-subheading{font:750 10px/1.4 ui-monospace,Consolas,monospace;color:#91d7ca;letter-spacing:.05em;margin-top:5px}
-.eco-note{background:#102d31;border:1px solid #2b615a;border-radius:9px;color:#a2cecb;font-size:10px;line-height:1.55;padding:11px 12px}
-.eco-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;border:1px solid #274654;background:#0c2030;padding:12px;border-radius:10px}
-.eco-preview label{display:grid;gap:6px;font-size:10px;color:#accbdb}.eco-preview input,.eco-preview select{min-width:0;width:100%;padding:9px;border:1px solid #315567;border-radius:7px;background:#0a1a29;color:#d5e9f1}
-.eco-preview input:disabled{opacity:.6}.eco-preview>div{display:grid;gap:9px}
-.eco-drawer-tasks{display:grid;gap:8px}.eco-drawer-tasks>div{display:flex;gap:12px;align-items:start;border:1px solid #244654;border-radius:8px;padding:12px}.eco-drawer-tasks b{color:#76e5c4;font-size:10px}.eco-drawer-tasks span{font-size:10.5px;line-height:1.5}
-@media(max-width:620px){.eco-preview{grid-template-columns:1fr}.eco-drawer{padding:12px}.eco-option{gap:8px}}
