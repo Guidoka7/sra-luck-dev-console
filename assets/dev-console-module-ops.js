@@ -10,7 +10,7 @@ function displayDate(raw){
  if(!raw)return'Sem data';const d=new Date(raw);
  return Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'medium'}):'Data inválida';
 }
-function label(state){return ({normal:'Normal · amostra',warning:'Atenção',critical:'Crítico',unknown:'Sem medida',observed:'Consulta concluída',unavailable:'Falha na consulta',not_configured:'Não conectado'})[state]||'Sem evidência'}
+function label(state){return ({normal:'Normal · amostra',warning:'Atenção',critical:'Crítico',unknown:'Sem medida',observed:'Consulta concluída',unavailable:'Falha na consulta',not_configured:'Não conectado',observed_partial:'Provedores consultados'})[state]||'Sem evidência'}
 function link(href,text){
  const a=document.createElement('a');a.className='dc-btn';a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=text+' ↗';return a;
 }
@@ -91,14 +91,8 @@ function render(result,root,key){
   root.append(link('https://github.com/Guidoka7/sra-luck-dev-console/actions','Abrir ações e logs'));
  }
  if(key==='stores'){
-  (result.apps||[]).forEach(a=>{
-   const card=text('div','','ops-store');card.append(text('strong',a.store),text('span','Sem dados da loja conectados','ops-neutral'));root.append(card);
-  });
-  tag(root,'p',result.note||'','ops-warning');
-  tag(root,'h4','Para monitorar submissão e revisão','ops-subhead');
-  const ul=document.createElement('ul');
-  (result.required||[]).forEach(x=>{const li=document.createElement('li');li.textContent=x;ul.append(li)});
-  root.append(ul);
+  if(window.renderMobileOps)window.renderMobileOps(result,root);
+  else tag(root,'p','Interface de monitoramento mobile indisponível. Sem status comprovado.','ops-warning');
  }
 }
 function open(id){
