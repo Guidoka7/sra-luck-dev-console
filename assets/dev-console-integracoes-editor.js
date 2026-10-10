@@ -54,15 +54,22 @@
           </div>
         </details>`;
       }
-      return `<div class="dc-ip-credential">
-        <div class="dc-ip-credential-head"><div><strong>${esc(c.label)}</strong>${c.obrigatorio ? '' : ' <span class="dc-muted">(opcional)</span>'}<div style="margin-top:3px">${estadoCredencial(c)}${c.atualizadoEm ? ` <span class="dc-muted">· ${DC.relTime(c.atualizadoEm)}</span>` : ''}</div></div></div>
-        <div class="dc-toolbar" style="margin-top:7px;align-items:stretch">
-          <input class="dc-input" id="${inputId}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${c.origem === 'nao_configurado' ? 'Cadastrar valor' : 'Digite somente para substituir'}" style="flex:1;min-width:180px"/>
-          <button class="dc-btn primary" type="button" onclick="DCIntegrationEditor.saveCredential('${id}','${c.chave}',this)">Salvar</button>
-          ${remover}
+      return `<details class="dc-rd-credential dc-int-secret">
+        <summary>
+          <span class="dc-int-cred-label"><b>${esc(c.label)}${c.obrigatorio ? '' : ' <em>opcional</em>'}</b>
+          <small>${estadoCredencial(c)}${c.atualizadoEm ? ` · ${DC.relTime(c.atualizadoEm)}` : ''}</small></span>
+          <span>Editar</span>
+        </summary>
+        <div class="dc-int-secret-editor">
+          <input class="dc-input" id="${inputId}" type="${type}" autocomplete="off" spellcheck="false"
+            placeholder="${c.origem === 'nao_configurado' ? 'Cadastrar valor' : 'Digite somente para substituir'}"/>
+          <div class="dc-toolbar">
+            <button class="dc-btn primary" type="button" onclick="DCIntegrationEditor.saveCredential('${id}','${c.chave}',this)">Salvar</button>
+            ${remover}
+          </div>
+          <small class="dc-muted">O valor atual nunca é exibido. Ao salvar, ele é cifrado e o campo é limpo.</small>
         </div>
-        <small class="dc-muted">O valor atual nunca volta ao navegador. Ao salvar, ele é cifrado no cofre do Sra Luck e o campo é limpo.</small>
-      </div>`;
+      </details>`;
     };
 
     if (id === 'rd_station') {
@@ -110,18 +117,56 @@
       </div>`;
     }
 
-    const campos = (p.campos || []).map((c) => credencialHtml(c)).join('');
-    return `<div class="dc-note"><b>Credenciais gerenciadas pelo Dev.</b> Valores existentes aparecem somente mascarados. Salvar ou remover qualquer credencial invalida a ativação anterior; o status só volta a Conectada depois de uma validação real.</div>
-      <div class="dc-row" style="grid-template-columns:1fr auto;margin-top:8px">
-        <div><strong>${p.ativo === true ? 'Integração ativa e validada' : bloqueada ? 'Integração bloqueada por pré-requisito' : 'Integração desativada / requer validação'}</strong><div class="dc-muted">${p.ativo === true ? 'O backend já aprovou a ativação desta configuração.' : bloqueada ? 'Complete os itens pendentes antes de ativar.' : 'Ativar executa uma chamada real ao provedor. Se a autenticação falhar, permanece desligada.'}</div></div>
-        <label class="dc-switch" title="${p.ativo === true ? 'Desativar integração' : bloqueada ? 'Complete os pré-requisitos antes de ativar' : 'Validar no provedor e ativar'}"><input type="checkbox" ${p.ativo === true ? 'checked' : ''} ${bloqueada ? 'disabled' : ''} onchange="DCIntegrationEditor.toggleProvider('${id}',this.checked,this)"/><span></span></label>
-      </div>
-      <div class="dc-ip-credentials" style="margin-top:8px">${campos || '<div class="dc-empty">Sem campos de credencial.</div>'}</div>`;
+    // Todos os provedores usam a mesma hierarquia compacta do RD.
+    // Os identificadores dos campos, as ações e a condição de ativação permanecem intactos.
+    const obrigatorias = (p.campos || []).filter((c) => c.obrigatorio);
+    const opcionais = (p.campos || []).filter((c) => !c.obrigatorio);
+    const configuradas = (p.campos || []).filter((c) => c.origem !== 'nao_configurado').length;
+    const resumoValidacao = ultimoTeste
+      ? `Último teste ${testeAprovado ? 'aprovado' : 'reprovado'} · ${DC.relTime(ultimoTeste.created_at)}`
+      : 'Nenhum teste real registrado';
+    const prontas = obrigatorias.filter((c) => c.origem !== 'nao_configurado').length;
+    return `<div class="dc-rd-overview-stack dc-int-provider-stack">
+      <section class="dc-rd-overview-state">
+        <div>
+          <small>Estado da integração</small>
+          <strong>${p.ativo === true ? 'Ativa' : bloqueada ? 'Bloqueada por pré-requisito' : 'Desativada'}</strong>
+          <span>${p.ativo === true ? 'Configuração ativa. Alterar credenciais exige nova validação.' : bloqueada ? 'Complete as credenciais obrigatórias antes de ativar.' : 'A ativação valida a conexão real no provedor.'}</span>
+        </div>
+        <label class="dc-switch" title="${p.ativo === true ? 'Desativar integração' : bloqueada ? 'Complete os pré-requisitos antes de ativar' : 'Validar no provedor e ativar'}">
+          <input type="checkbox" ${p.ativo === true ? 'checked' : ''} ${bloqueada ? 'disabled' : ''} onchange="DCIntegrationEditor.toggleProvider('${id}',this.checked,this)"/><span></span>
+        </label>
+      </section>
+      <details class="dc-rd-overview-details dc-int-prereqs">
+        <summary><span><b>Pré-requisitos e validação</b><small>Credenciais, autorização e testes reais</small></span>
+          <span>${prontas}/${obrigatorias.length} credenciais</span></summary>
+        <div class="dc-rd-prereq-grid">
+          <div><span>Campos obrigatórios</span>${DC.chip(obrigatoriasOk ? 'Prontos' : 'Pendentes', obrigatoriasOk ? 'ok' : 'warn')}</div>
+          <div><span>Última verificação</span>${DC.chip(testeAprovado ? 'Aprovado' : 'Pendente', testeAprovado ? 'ok' : 'warn')}<small>${esc(resumoValidacao)}</small></div>
+        </div>
+      </details>
+      <details class="dc-rd-overview-details dc-rd-vault dc-int-provider-vault">
+        <summary><span><b>Credenciais e acesso</b><small>${configuradas} de ${(p.campos || []).length} campos configurados</small></span><span>Gerenciar</span></summary>
+        <div class="dc-rd-vault-body">
+          <div class="dc-note"><b>Cofre cifrado.</b> Os valores atuais não voltam ao navegador. Preencha somente o que deseja substituir.</div>
+          <div class="dc-rd-cred-group">
+            <div class="dc-rd-group-label"><span>Obrigatórias</span><small>${prontas}/${obrigatorias.length} prontas</small></div>
+            <div class="dc-rd-credential-grid">${obrigatorias.map((campo) => credencialHtml(campo)).join('') || '<div class="dc-empty">Não há credenciais obrigatórias.</div>'}</div>
+          </div>
+          ${opcionais.length ? `<div class="dc-rd-cred-group">
+            <div class="dc-rd-group-label"><span>Opcionais e complementares</span><small>${opcionais.length} campos</small></div>
+            <div class="dc-rd-credential-grid">${opcionais.map((campo) => credencialHtml(campo)).join('')}</div>
+          </div>` : ''}
+          <p class="dc-ov-p dc-muted">Salvar ou remover uma credencial invalida a ativação anterior até uma nova validação real.</p>
+        </div>
+      </details>
+    </div>`;
   }
 
   function editorVapid(p) {
     const v = I.vapid || {};
-    return `<div class="dc-note"><b>Web Push / VAPID.</b> Gere o par aqui ou importe um par existente. A chave privada é validada e armazenada cifrada; nunca é devolvida ao navegador.</div>
+    return `<div class="dc-int-vapid-stack"><div class="dc-note"><b>Web Push / VAPID.</b> Gere o par aqui ou importe um par existente. A chave privada é validada e armazenada cifrada; nunca é devolvida ao navegador.</div>
+      <div class="dc-int-vapid-status">${DC.chip(v.validado ? 'Validado' : 'Aguardando validação', v.validado ? 'ok' : 'warn')}<span>${v.configurado ? 'Chaves configuradas' : 'Chaves ainda não configuradas'}</span></div>
       <div class="dc-ip-kpis" style="margin-top:8px">
         <div><small>Configuração</small><b>${v.configurado ? 'Configurada' : 'Ausente'}</b></div>
         <div><small>Validação</small><b>${v.validado ? 'Válida' : 'Pendente'}</b></div>
@@ -139,7 +184,7 @@
         <div class="dc-field" style="margin-top:8px"><label for="vapidPrivateDev">Private Key</label><textarea class="dc-input area" id="vapidPrivateDev" rows="3" spellcheck="false"></textarea></div>
         <div class="dc-toolbar" style="justify-content:flex-end;margin-top:8px"><button class="dc-btn primary" type="button" onclick="DCIntegrationEditor.importVapid(this)">Salvar e validar</button></div>
       </details>
-      <div class="dc-muted" style="margin-top:8px">${esc(v.detalhe || '')}</div>`;
+      <div class="dc-muted" style="margin-top:8px">${esc(v.detalhe || '')}</div></div>`;
   }
 
   async function refreshAndReopen(id) {
@@ -250,11 +295,9 @@
 
   function enhancedOpenProvider(id) {
     const x = (I.status?.integracoes || []).find((v) => v.id === id);
-    if (!x && id !== 'gemini') return;
-    if (!x || !DCIntegracoes.integracao(id)) {
-      if (id === 'gemini') return openGeminiDrawer();
-      return;
-    }
+    if (id === 'gemini' && !DCIntegracoes.integracao(id)) return openGeminiDrawer();
+    if (!x) return;
+    const catalogado = Boolean(DCIntegracoes.integracao(id));
     const historico = I.history.filter((h) => h.entidade_id === id || h.detalhes?.provedor === id);
     const ultimoTeste = historico.find((h) => h.acao === 'testou_conexao_integracao') || null;
     const testeAprovado = ultimoTeste?.detalhes?.conectado === true;
@@ -262,19 +305,23 @@
     const latencia = ultimoTeste?.detalhes?.latenciaMs ?? x.latenciaMs ?? null;
     const codigo = ultimoTeste?.detalhes?.codigo || x.codigoValidacao || null;
     const ev = historico.slice(0,15).map(historyRow).join('') || '<div class="dc-empty">Sem eventos registrados.</div>';
-    const topo = id === 'rd_station'
-      ? `<section class="dc-rd-overview-hero">
-          <div class="dc-rd-overview-brand">${logo(x.id,x.nome)}<div><strong>${esc(x.nome)}</strong><small>${esc(GROUPS[x.grupo] || x.grupo)} · somente leitura</small></div></div>
-          <div class="dc-rd-overview-badges">${DC.chip(x.ativo ? 'Ativa' : 'Desativada', x.ativo ? 'ok' : 'neutral')}${DC.chip(testeAprovado ? 'Teste aprovado' : 'Teste pendente', testeAprovado ? 'ok' : 'warn')}</div>
-          <p>${esc(x.detalhes || '')}</p>
-          <div class="dc-rd-overview-kpis">
-            <div><small>Ativação</small><b>${x.ativo ? 'Ativa' : 'Desativada'}</b></div>
-            <div><small>Último teste real</small><b>${ultimaVerificacao ? DC.relTime(ultimaVerificacao) : 'nunca'}</b></div>
-            <div><small>Latência</small><b>${latencia != null ? esc(latencia + ' ms') : '—'}</b></div>
-            <div><small>Resultado</small><b>${testeAprovado ? 'Aprovado' : codigo ? esc(codigo) : '—'}</b></div>
-          </div>
-        </section>`
-      : `<div class="dc-int-top" style="margin-bottom:10px">${logo(x.id,x.nome)}<div><strong>${esc(x.nome)}</strong><small>${esc(GROUPS[x.grupo] || x.grupo)}</small></div>${DC.chip(...(STATE[stateOf(x)] || [stateOf(x),'neutral']))}</div><div class="dc-note">${esc(x.detalhes || '')}</div><div class="dc-ip-kpis" style="margin-top:8px"><div><small>Ativação</small><b>${x.ativo ? 'Ativa' : 'Desativada'}</b></div><div><small>Último teste</small><b>${ultimaVerificacao ? DC.relTime(ultimaVerificacao) : 'nunca'}</b></div><div><small>Latência</small><b>${latencia != null ? latencia + ' ms' : '—'}</b></div><div><small>Código</small><b>${esc(codigo || '—')}</b></div></div>`;
+    const topo = `<section class="dc-rd-overview-hero dc-int-universal-hero">
+      <div class="dc-rd-overview-brand">${logo(x.id, x.nome)}<div>
+        <strong>${esc(x.nome)}</strong>
+        <small>${esc(GROUPS[x.grupo] || x.grupo || 'Serviço externo')}${id === 'rd_station' ? ' · somente leitura' : ''}</small>
+      </div></div>
+      <div class="dc-rd-overview-badges">
+        ${DC.chip(...(STATE[stateOf(x)] || [stateOf(x), 'neutral']))}
+        ${ultimoTeste ? DC.chip(testeAprovado ? 'Teste aprovado' : 'Teste pendente', testeAprovado ? 'ok' : 'warn') : ''}
+      </div>
+      <p>${esc(x.detalhes || '')}</p>
+      <div class="dc-rd-overview-kpis">
+        <div><small>Ativação</small><b>${x.ativo ? 'Ativa' : 'Desativada'}</b></div>
+        <div><small>Último teste real</small><b>${ultimaVerificacao ? DC.relTime(ultimaVerificacao) : 'nunca'}</b></div>
+        <div><small>Latência</small><b>${latencia != null ? esc(latencia + ' ms') : '—'}</b></div>
+        <div><small>Resultado</small><b>${testeAprovado ? 'Aprovado' : codigo ? esc(codigo) : '—'}</b></div>
+      </div>
+    </section>`;
     const extras = id === 'web_push' && I.vapid
       ? `${DC.field('VAPID configurado', I.vapid.configurado ? 'Sim' : 'Não')}${DC.field('Validado', I.vapid.validado ? 'Sim' : 'Não')}${DC.field('Aparelhos inscritos', I.vapid.assinaturas ?? '—')}`
       : '';
@@ -284,7 +331,17 @@
       id === 'conta_azul' ? '<button class="dc-btn" onclick="DCIntegrationEditor.oauthProvider(\'conta_azul\',this)">Autorizar Conta Azul</button>' : '',
       canTest(id) ? `<button class="dc-btn primary" onclick="testProvider('${id}',this)">Testar conexão real</button>` : ''
     ].join('');
-    DCIntegracoes.abrir(id, { topo, credenciais: editorCredenciais(id), eventos: ev, extras, rodape: footer }, () => enhancedOpenProvider(id));
+    if (catalogado) {
+      DCIntegracoes.abrir(id, { topo, credenciais: editorCredenciais(id), eventos: ev, extras, rodape: footer }, () => enhancedOpenProvider(id));
+    } else {
+      // Em indisponibilidade do catálogo, nunca recuar ao layout antigo.
+      // Mostra somente dados disponíveis (sem inventar funções) com a mesma navegação.
+      DCIntegracoes.abrirLivre(id, x.nome, [
+        ['visao', 'Visão', topo + (extras || '')],
+        ['credenciais', 'Credenciais', editorCredenciais(id)],
+        ['historico', 'Histórico', ev],
+      ], footer);
+    }
     window.lucide?.createIcons();
   }
 

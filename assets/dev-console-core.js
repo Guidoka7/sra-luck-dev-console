@@ -76,3 +76,16 @@
  document.addEventListener('DOMContentLoaded',wireShell);
  window.DC={$,esc,fmt,money,dateFmt,dateTimeFmt,isoToday,monthStart,relTime,statusTone,statusLabel,chip,field,groupCount,hourly,api,guard,showBanner,setTopStatus,toast,openDrawer,closeDrawer,modal,action,copy,downloadJSON,drawLine,drawBars,poll,openApiInspector,openCommand,apiHistory,isSraApi,transportUrl,get currentUser(){return currentUser},opTag:(t,k)=>`<span class="dc-op-tag ${k}">${esc(t)}</span>`};
 })();
+
+/* UI shell enhancement only: never reads or writes secrets, CRM or Web Push settings. */
+(()=>{
+ if(typeof document==='undefined')return;
+ function install(){
+  if(!document.querySelector('.dc-side .dc-nav'))return;
+  if(document.querySelector('link[data-dev-control-v2]'))return;
+  const style=document.createElement('link');style.rel='stylesheet';style.href='assets/dev-console-command-v2.css?v=1';style.dataset.devControlV2='1';document.head.appendChild(style);
+  const script=document.createElement('script');script.src='assets/dev-console-command-v2.js?v=1';script.defer=true;document.head.appendChild(script);
+  if(document.querySelector('.dc-overview-workspace')){const evidence=document.createElement('script');evidence.src='assets/dev-console-freshness.js?v=1';evidence.defer=true;document.head.appendChild(evidence);}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
+})();

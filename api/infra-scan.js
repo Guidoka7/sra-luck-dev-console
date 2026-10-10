@@ -83,6 +83,7 @@ async function persistScan(overview){
 module.exports=async function handler(req,res){
  const mode=String(req.query?.mode||'scan');
  if(mode==='bi')return require('./_lib/bi').handler(req,res);
+ if(mode==='ecosystem-cities')return require('./_lib/ecosystem-cities')(req,res);
  res.setHeader('x-request-id',requestId(req));
 
  // Central de Problemas (rewrite /api/problemas). Mora aqui para não criar uma
@@ -214,6 +215,12 @@ module.exports=async function handler(req,res){
  if(mode!=='scan'){
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const actor=await requireSession(req,res,'infrastructure.view');if(!actor)return;
+
+  if(mode==='freshness'){
+   const {telemetryFreshness}=require('./_lib/telemetry-freshness');
+   const result=await telemetryFreshness();
+   return json(res,result.ok?200:503,result);
+  }
 
   if(mode==='cloudflare')return json(res,200,await fetchCloudflareWorker());
 

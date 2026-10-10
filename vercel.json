@@ -92,6 +92,10 @@
     {
       "source": "/api/connections-secrets",
       "destination": "/api/infra-scan?mode=connections-secrets"
+    },
+    {
+      "source": "/api/ecosystem-cities",
+      "destination": "/api/infra-scan?mode=ecosystem-cities"
     }
   ],
   "headers": [
