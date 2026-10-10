@@ -74,7 +74,7 @@ function render(result,root,key){
   root.append(list);if(!result.recentDeployments?.length)tag(root,'p','Nenhum deployment retornado.','ops-subtle');
   tag(root,'p','Amostra: '+(result.returnedCount||0)+' de até '+(result.returnedLimit||8)+' deployments consultados — não representa a quota mensal.','ops-subtle');
   tag(root,'p',result.guardrail||'','ops-warning');
-  root.append(link('https://vercel.com/dashboard','Abrir Vercel'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/manual-release.yml','Publicação manual auditável'));
+  root.append(link('https://vercel.com/dashboard','Abrir Vercel'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/manual-release.yml','Solicitar deploy manual'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/deployment-policy.yml','Solicitar modo manual/automático'));
  }
  if(key==='github'){
   tag(root,'h4','CI e rotinas recentes','ops-subhead');
