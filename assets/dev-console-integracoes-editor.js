@@ -295,11 +295,9 @@
 
   function enhancedOpenProvider(id) {
     const x = (I.status?.integracoes || []).find((v) => v.id === id);
-    if (!x && id !== 'gemini') return;
-    if (!x || !DCIntegracoes.integracao(id)) {
-      if (id === 'gemini') return openGeminiDrawer();
-      return;
-    }
+    if (id === 'gemini' && !DCIntegracoes.integracao(id)) return openGeminiDrawer();
+    if (!x) return;
+    const catalogado = Boolean(DCIntegracoes.integracao(id));
     const historico = I.history.filter((h) => h.entidade_id === id || h.detalhes?.provedor === id);
     const ultimoTeste = historico.find((h) => h.acao === 'testou_conexao_integracao') || null;
     const testeAprovado = ultimoTeste?.detalhes?.conectado === true;
@@ -307,19 +305,23 @@
     const latencia = ultimoTeste?.detalhes?.latenciaMs ?? x.latenciaMs ?? null;
     const codigo = ultimoTeste?.detalhes?.codigo || x.codigoValidacao || null;
     const ev = historico.slice(0,15).map(historyRow).join('') || '<div class="dc-empty">Sem eventos registrados.</div>';
-    const topo = id === 'rd_station'
-      ? `<section class="dc-rd-overview-hero">
-          <div class="dc-rd-overview-brand">${logo(x.id,x.nome)}<div><strong>${esc(x.nome)}</strong><small>${esc(GROUPS[x.grupo] || x.grupo)} · somente leitura</small></div></div>
-          <div class="dc-rd-overview-badges">${DC.chip(x.ativo ? 'Ativa' : 'Desativada', x.ativo ? 'ok' : 'neutral')}${DC.chip(testeAprovado ? 'Teste aprovado' : 'Teste pendente', testeAprovado ? 'ok' : 'warn')}</div>
-          <p>${esc(x.detalhes || '')}</p>
-          <div class="dc-rd-overview-kpis">
-            <div><small>Ativação</small><b>${x.ativo ? 'Ativa' : 'Desativada'}</b></div>
-            <div><small>Último teste real</small><b>${ultimaVerificacao ? DC.relTime(ultimaVerificacao) : 'nunca'}</b></div>
-            <div><small>Latência</small><b>${latencia != null ? esc(latencia + ' ms') : '—'}</b></div>
-            <div><small>Resultado</small><b>${testeAprovado ? 'Aprovado' : codigo ? esc(codigo) : '—'}</b></div>
-          </div>
-        </section>`
-      : `<div class="dc-int-top" style="margin-bottom:10px">${logo(x.id,x.nome)}<div><strong>${esc(x.nome)}</strong><small>${esc(GROUPS[x.grupo] || x.grupo)}</small></div>${DC.chip(...(STATE[stateOf(x)] || [stateOf(x),'neutral']))}</div><div class="dc-note">${esc(x.detalhes || '')}</div><div class="dc-ip-kpis" style="margin-top:8px"><div><small>Ativação</small><b>${x.ativo ? 'Ativa' : 'Desativada'}</b></div><div><small>Último teste</small><b>${ultimaVerificacao ? DC.relTime(ultimaVerificacao) : 'nunca'}</b></div><div><small>Latência</small><b>${latencia != null ? latencia + ' ms' : '—'}</b></div><div><small>Código</small><b>${esc(codigo || '—')}</b></div></div>`;
+    const topo = `<section class="dc-rd-overview-hero dc-int-universal-hero">
+      <div class="dc-rd-overview-brand">${logo(x.id, x.nome)}<div>
+        <strong>${esc(x.nome)}</strong>
+        <small>${esc(GROUPS[x.grupo] || x.grupo || 'Serviço externo')}${id === 'rd_station' ? ' · somente leitura' : ''}</small>
+      </div></div>
+      <div class="dc-rd-overview-badges">
+        ${DC.chip(...(STATE[stateOf(x)] || [stateOf(x), 'neutral']))}
+        ${ultimoTeste ? DC.chip(testeAprovado ? 'Teste aprovado' : 'Teste pendente', testeAprovado ? 'ok' : 'warn') : ''}
+      </div>
+      <p>${esc(x.detalhes || '')}</p>
+      <div class="dc-rd-overview-kpis">
+        <div><small>Ativação</small><b>${x.ativo ? 'Ativa' : 'Desativada'}</b></div>
+        <div><small>Último teste real</small><b>${ultimaVerificacao ? DC.relTime(ultimaVerificacao) : 'nunca'}</b></div>
+        <div><small>Latência</small><b>${latencia != null ? esc(latencia + ' ms') : '—'}</b></div>
+        <div><small>Resultado</small><b>${testeAprovado ? 'Aprovado' : codigo ? esc(codigo) : '—'}</b></div>
+      </div>
+    </section>`;
     const extras = id === 'web_push' && I.vapid
       ? `${DC.field('VAPID configurado', I.vapid.configurado ? 'Sim' : 'Não')}${DC.field('Validado', I.vapid.validado ? 'Sim' : 'Não')}${DC.field('Aparelhos inscritos', I.vapid.assinaturas ?? '—')}`
       : '';
@@ -329,7 +331,17 @@
       id === 'conta_azul' ? '<button class="dc-btn" onclick="DCIntegrationEditor.oauthProvider(\'conta_azul\',this)">Autorizar Conta Azul</button>' : '',
       canTest(id) ? `<button class="dc-btn primary" onclick="testProvider('${id}',this)">Testar conexão real</button>` : ''
     ].join('');
-    DCIntegracoes.abrir(id, { topo, credenciais: editorCredenciais(id), eventos: ev, extras, rodape: footer }, () => enhancedOpenProvider(id));
+    if (catalogado) {
+      DCIntegracoes.abrir(id, { topo, credenciais: editorCredenciais(id), eventos: ev, extras, rodape: footer }, () => enhancedOpenProvider(id));
+    } else {
+      // Em indisponibilidade do catálogo, nunca recuar ao layout antigo.
+      // Mostra somente dados disponíveis (sem inventar funções) com a mesma navegação.
+      DCIntegracoes.abrirLivre(id, x.nome, [
+        ['visao', 'Visão', topo + (extras || '')],
+        ['credenciais', 'Credenciais', editorCredenciais(id)],
+        ['historico', 'Histórico', ev],
+      ], footer);
+    }
     window.lucide?.createIcons();
   }
 
