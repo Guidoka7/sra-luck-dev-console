@@ -67,6 +67,39 @@ async function fcmDryRun(deviceToken){
    reason:response.ok?'Solicitação FCM validada (validate_only). Nenhuma notificação foi enviada; a entrega no aparelho ainda exige QA.':'FCM recusou a validação. Verifique token de teste, IAM e projeto do Firebase.'};
  }catch(e){return{ok:false,validateOnly:true,sent:false,reason:'Falha segura ao executar o dry-run: '+errorInfo(e)}}
 }
+// Google Play tracks are only available inside an Edit session. A temporary
+// edit is opened, read and deleted; it is NEVER committed or used for uploads.
+async function readPlayTracks(packageName,token,fetcher=fetch){
+ const root='https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'+encodeURIComponent(packageName)+'/edits';
+ const headers={Authorization:'Bearer '+token,Accept:'application/json'};
+ const invoke=async(method,url)=>{
+  const response=await fetcher(url,{method,headers:{...headers,...(method==='POST'?{'Content-Type':'application/json'}:{})},
+   ...(method==='POST'?{body:'{}'}:{}),signal:AbortSignal.timeout(timeout),redirect:'error'});
+  const data=await response.json().catch(()=>({}));
+  return{ok:response.ok,status:response.status,data};
+ };
+ const opened=await invoke('POST',root);
+ if(!opened.ok||!opened.data?.id)return{ok:false,stage:'open_edit',httpStatus:opened.status,tracks:[],cleanupConfirmed:false};
+ const id=String(opened.data.id);
+ if(!/^[A-Za-z0-9_-]{1,100}$/.test(id))return{ok:false,stage:'invalid_edit_id',httpStatus:null,tracks:[],cleanupConfirmed:false};
+ let response={ok:false,stage:'list_tracks',httpStatus:null,tracks:[],cleanupConfirmed:false};
+ try{
+  const fetched=await invoke('GET',root+'/'+encodeURIComponent(id)+'/tracks');
+  response={...response,ok:fetched.ok,httpStatus:fetched.status,
+   tracks:fetched.ok?(fetched.data?.tracks||[]).map(x=>({
+     track:x.track||'UNKNOWN',
+     releases:(x.releases||[]).slice(0,15).map(y=>({
+      name:y.name||null,versionCodes:(y.versionCodes||[]).map(String).slice(0,20),
+      state:y.status||'UNSPECIFIED',rolloutPercent:Number.isFinite(Number(y.userFraction))?Math.round(Number(y.userFraction)*100):null
+     }))
+   })).slice(0,30):[]};
+ }finally{
+  // No commit occurs. Deleting the temporary edit avoids accumulation.
+  try{const cleaned=await invoke('DELETE',root+'/'+encodeURIComponent(id));response.cleanupConfirmed=cleaned.ok;}
+  catch{response.cleanupConfirmed=false}
+ }
+ return response;
+}
 async function play(){
  const [pack,raw]=await Promise.all([getSecret('MOBILE_PLAY_PACKAGE'),getSecret('MOBILE_PLAY_SERVICE_ACCOUNT_JSON')]);
  if(!pack||!raw)return result('play',false,'Preencha package ID e conta de serviço autorizada no Google Play Console.');
@@ -74,18 +107,12 @@ async function play(){
  const a=parseAccount(raw);if(!a)return result('play',false,'Conta de serviço Play inválida.');
  try{
   const token=await googleAccess(a,'https://www.googleapis.com/auth/androidpublisher');
-  const tracks=[];
-  for(const track of ['production','internal']){
-   const url='https://androidpublisher.googleapis.com/androidpublisher/v3/applications/'+encodeURIComponent(pack)+'/tracks/'+track+'/releases';
-   const r=await fetchJson(url,{Authorization:'Bearer '+token});
-   tracks.push({track,ok:r.ok,httpStatus:r.status,
-    releases:r.ok?(r.data?.releases||[]).slice(0,10).map(x=>({name:x.name||null,versionCodes:x.versionCodes||x.versionCode?[...(x.versionCodes||[]),...(x.versionCode?[x.versionCode]:[])]:[],
-     state:x.releaseLifecycleState||x.status||'UNSPECIFIED'})):[]});
-  }
-  const ok=tracks.some(x=>x.ok);
-  return{...result('play',true,ok?'A API Google Play respondeu.':'A API Google Play não confirmou acesso às versões.',{packageName:pack,tracks}),
-    state:ok?'observed':'error'};
- }catch(e){return{...result('play',true,'OAuth/Play API não respondeu; revise permissões da conta de serviço.',{packageName:pack}),state:'error'};}
+  const p=await readPlayTracks(pack,token);
+  return{...result('play',true,p.ok?'Faixas e versões oficiais consultadas; nenhum envio ou publicação.':
+    'A Google Play API não confirmou acesso às faixas do app.',{
+      packageName:pack,tracks:p.tracks,httpStatus:p.httpStatus,cleanupConfirmed:p.cleanupConfirmed,readStage:p.stage||null
+    }),state:p.ok&&p.cleanupConfirmed?'observed':p.ok?'attention':'error'};
+ }catch(e){return{...result('play',true,'Google Play API não pôde ser consultada.',{packageName:pack,httpStatus:e?.httpStatus||null}),state:'error'};}
 }
 async function appleJwt(){
  const [bundle,issuer,kid,p8]=await Promise.all(['MOBILE_APPLE_BUNDLE_ID','MOBILE_APPLE_ISSUER_ID','MOBILE_APPLE_KEY_ID','MOBILE_APPLE_PRIVATE_KEY'].map(k=>getSecret(k)));
@@ -136,4 +163,4 @@ async function mobileStatus(){
    explanation:'O repositório React possui apenas workflow Android QA por workflow_dispatch e PR. Não existe pipeline AAB/iOS de produção homologado. Google Cloud Build é serviço de build, não publicação automática nas lojas.'},
   note:'FCM tem credenciais próprias no backend React; existência no código não comprova entrega. As lojas exibem apenas respostas oficiais autenticadas.'};
 }
-module.exports={mobileStatus,googleAccess,parseAccount,fcmDryRun};
+module.exports={mobileStatus,googleAccess,parseAccount,fcmDryRun,readPlayTracks};
