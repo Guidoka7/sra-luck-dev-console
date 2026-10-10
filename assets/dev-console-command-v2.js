@@ -63,7 +63,6 @@
    summary.textContent='Ferramentas e diagnósticos';
    details.appendChild(summary);
    const links=document.createElement('div');links.className='dc-v2-sub-links';
-   const own=aLink(group.href,labels[group.href],group.ico,false);
    // Only one DOM link per href; group main already points to main route.
    group.extra.forEach(href=>links.appendChild(aLink(href,labels[href],icons[href],false)));
    details.appendChild(links);section.appendChild(details);
