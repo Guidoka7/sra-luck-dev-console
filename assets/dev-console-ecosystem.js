@@ -135,13 +135,16 @@
   const html=`<div class="eco-drawer">
   <div class="eco-drawer-kicker">APP / ACESSO / CADASTRO INICIAL</div>
   <div class="eco-drawer-hero"><strong>Autenticação e primeira entrada</strong><p>CPF e nascimento continuam obrigatórios. Os controles abaixo só entram no app após backend, migração, deploy e testes de segurança concluídos.</p></div>
+  <div class="eco-option"><div><strong>CPF — identificação inicial</strong><span>Obrigatório na versão atual. Removê-lo exige outro método de identificação validado no aplicativo.</span></div><input type="checkbox" checked disabled aria-label="CPF obrigatório no fluxo atual"/></div>
+  <div class="eco-option"><div><strong>Data de nascimento — verificação adicional</strong><span>Obrigatória no login publicado. Acesso somente com CPF não é seguro e não será habilitado.</span></div><input type="checkbox" checked disabled aria-label="Data de nascimento obrigatória no fluxo atual"/></div>
+  <div class="eco-option"><div><strong>Biometria para próximos acessos</strong><span>Requer autenticação vinculada a dispositivo e contrato de WebAuthn/passkey homologado no React.</span></div><input type="checkbox" disabled aria-label="Biometria indisponível até homologação"/></div>
   <div id="ecoRemoteNotice" class="eco-note">Carregando opções disponíveis no backend…</div>
   <div class="eco-option"><div><strong>PIN de acesso</strong><span>Após configurar um PIN, o backend deve exigir a credencial nas próximas autenticações.</span></div><input id="ecoPin" type="checkbox" disabled aria-label="Habilitar PIN"/></div>
   <div class="eco-option"><div><strong>UF e cidade no cadastro inicial</strong><span>Coleta manual da localização declarada pela cliente; nunca localização por GPS.</span></div><input id="ecoLocation" type="checkbox" disabled aria-label="Habilitar UF e cidade"/></div>
   <div class="eco-option"><div><strong>Tornar cidade obrigatória</strong><span>Disponível somente quando a coleta de localização estiver habilitada.</span></div><input id="ecoRequired" type="checkbox" disabled aria-label="Tornar localização obrigatória"/></div>
   <div class="eco-drawer-subheading">Prévia dos campos para a cliente</div>
   <div class="eco-preview"><label>CPF<input value="" placeholder="000.000.000-00" inputmode="numeric" disabled></label><label>Data de nascimento<input type="date" disabled></label>
-  <label id="ecoPinPreview" hidden>Cadastrar PIN<input type="password" placeholder="4 a 6 dígitos" inputmode="numeric" maxlength="6" disabled></label>
+  <label id="ecoPinPreview" hidden>Cadastrar PIN<input type="password" placeholder="6 dígitos" inputmode="numeric" maxlength="6" disabled></label>
   <div id="ecoLocationPreview" hidden><label>Estado<select id="ecoUF"><option value="">Selecione a UF</option>${ESTADOS.map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')}</select></label>
   <label>Cidade<select id="ecoCity" disabled><option>Selecione primeiro o estado</option></select></label></div></div>
   <div class="eco-note">A prévia não cadastra clientes nem grava PIN. O PIN nunca deve ser armazenado em texto claro.</div>
@@ -170,7 +173,11 @@
     updatePreview();return;
    }
    q('ecoPin').checked=a.appPinHabilitado;q('ecoLocation').checked=a.appLocalizacaoHabilitada;q('ecoRequired').checked=a.appLocalizacaoObrigatoria;
-   ready=r.data.editavelPorVoce===true;
+   // Configuração só pode modificar o app quando o React comprovar suporte E2E.
+   // A simples presença das flags no banco não libera funcionalidades novas.
+   const contract=r.data.capabilities?.clienteLoginConfigVersao;
+   ready=r.data.editavelPorVoce===true && Number.isInteger(contract) && contract>=1;
+   if(!ready)msg.textContent='Configuração somente leitura: o backend não confirmou a versão de contrato e a homologação exigidas para alterar o login no React.';
    original=features();
    q('ecoPin').disabled=!ready;q('ecoLocation').disabled=!ready;q('ecoRequired').disabled=!ready||!a.appLocalizacaoHabilitada;
    msg.textContent=ready?'Configuração disponível para Dev autorizado. Alterações exigem confirmação do servidor.':'Somente o Dev autorizado pode editar estas opções.';
@@ -194,15 +201,58 @@
   });
   loadFeature();
  }
+const moduleProbes={
+  'int-rd':{url:'/api/connections-secrets',label:'Verificar metadados do cofre (sem revelar credenciais)',
+    note:'Não altera OAuth, tokens nem funis do RD Station. Para conferir importações, use Integrações.'},
+  'int-ca':{url:'/api/connections-secrets',label:'Verificar metadados de conexão (somente leitura)',
+    note:'Não grava valores financeiros nem renova OAuth automaticamente.'},
+  'integracoes':{url:'/api/connections-secrets',label:'Consultar estado do cofre técnico',
+    note:'Resposta positiva não comprova que cada provedor esteja operando.'},
+  'infra-supabase':{url:'/api/infra-scan?mode=dev-supabase',label:'Consultar métricas da infraestrutura',
+    note:'Verifique o carimbo de data e hora da métrica.'},
+  'infra-vercel':{url:'/api/infra-scan?mode=vercel',label:'Consultar conexão Vercel',
+    note:'Deploy pronto não comprova os fluxos do aplicativo.'},
+  'infra':{url:'/api/infra-scan?mode=freshness',label:'Verificar frescor das evidências',
+    note:'Dados antigos não comprovam falha do serviço; podem indicar problema no coletor.'},
+  'cliente':{url:'/api/problemas',label:'Consultar diagnósticos do aplicativo',
+    note:'Sinal de disponibilidade não comprova fluxo completo do cliente.'},
+  'cliente-notificacoes':{url:'/api/problemas',label:'Consultar alertas registrados',
+    note:'Preserva Web Push/VAPID; não dispara nenhuma mensagem.'},
+  'admin':{url:'/api/problemas',label:'Consultar problemas do Admin',
+    note:'Não edita clientes nem dados administrativos.'},
+  'bi':{url:'/api/infra-scan?mode=freshness',label:'Verificar fontes técnicas',
+    note:'Não substitui o status de refresh do dataset Power BI.'},
+  'financeiro':{url:'/api/problemas',label:'Consultar ocorrências financeiras',
+    note:'Nenhuma baixa ou pagamento será executado.'},
+  'seguranca':{url:'/api/problemas',label:'Consultar alertas registrados',
+    note:'Sem leitura de senhas, tokens ou credenciais.'}
+ };
  function ordinaryDrawer(id){
   const n=byId[id];if(!n)return;
-  const h=getHealth(id),link=destination(id);
-  const html='<div class="eco-drawer"><div class="eco-drawer-kicker">INSPECTOR / '+esc(id.toUpperCase())+'</div><div class="eco-drawer-hero"><strong>'+esc(n.title)+'</strong><p>'+esc(n.summary||'Sem descrição disponível')+'</p></div>'+
+  const h=getHealth(id),link=destination(id),probe=moduleProbes[id]||null;
+  const warning='As ações abaixo são diagnósticos e links para módulos já existentes. Configurações só serão liberadas quando os endpoints autorizarem explicitamente.';
+  const html='<div class="eco-drawer"><div class="eco-drawer-kicker">INSPECTOR / '+esc(id.toUpperCase())+'</div>'+
+   '<div class="eco-drawer-hero"><strong>'+esc(n.title)+'</strong><p>'+esc(n.summary||'Sem descrição disponível')+'</p></div>'+
    '<div class="eco-note"><b style="color:'+h.tone+'">'+esc(h.label)+'</b> · '+esc(h.note)+'</div>'+
-   '<div class="eco-drawer-subheading">O que verificar</div><div class="eco-drawer-tasks">'+(n.actions||[]).map((task,i)=>'<div><b>'+String(i+1).padStart(2,'0')+'</b><span>'+esc(task)+'</span></div>').join('')+'</div>'+
-   '<div class="eco-note">Sem evidência específica, este módulo permanece neutro. Abrir a área não confirma funcionamento ou correção.</div></div>';
-  DC.openDrawer(n.title,html,{footer:'<a class="dc-btn primary" href="'+esc(link)+'">Abrir módulo ↗</a><button class="dc-btn" id="ecoVerifyInDrawer" type="button">Atualizar testes</button>'});
-  document.querySelector('#ecoVerifyInDrawer')?.addEventListener('click',verify);
+   '<div class="eco-drawer-subheading">O que este módulo permite verificar</div>'+
+   '<div class="eco-drawer-tasks">'+(n.actions||[]).map((task,i)=>'<div><b>'+String(i+1).padStart(2,'0')+'</b><span>'+esc(task)+'</span></div>').join('')+'</div>'+
+   (probe?'<div class="eco-note">'+esc(probe.note)+'</div>':'<div class="eco-note">Não há teste específico autorizado para este nó. O status permanecerá sem evidência até haver um endpoint homologado.</div>')+
+   '<div class="eco-note" id="ecoProbeResult" role="status">'+esc(warning)+'</div></div>';
+  const footer='<a class="dc-btn primary" href="'+esc(link)+'">Abrir módulo existente ↗</a>'+
+     (probe?'<button class="dc-btn" id="ecoVerifyInDrawer" type="button">Consultar evidência real</button>':'');
+  const ov=DC.openDrawer(n.title,html,{footer});
+  ov.querySelector('.dc-drawer')?.classList.add('wide','eco-feature-drawer');
+  const verifyBtn=ov.querySelector('#ecoVerifyInDrawer'),result=ov.querySelector('#ecoProbeResult');
+  if(verifyBtn&&result&&probe)verifyBtn.addEventListener('click',async()=>{
+    verifyBtn.disabled=true;result.textContent='Consultando a origem protegida…';
+    const r=await DC.api(probe.url,{timeout:17000});
+    const at=new Date().toLocaleString('pt-BR');
+    result.textContent=(r.ok?'Consulta concluída':'Não foi possível consultar')+
+      ' · '+at+' · '+(r.status?'HTTP '+r.status:'falha de rede')+
+      ' · '+r.ms+'ms'+(r.requestId?' · Request ID: '+r.requestId:'')+
+      '. '+(r.error||probe.note)+' Esta leitura não altera o sistema nem confirma o fluxo completo.';
+    verifyBtn.disabled=false;
+  });
  }
  window.openEcosystemNode=id=>{
   selectedHealth=id;
