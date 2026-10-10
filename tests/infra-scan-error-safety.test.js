@@ -93,7 +93,15 @@ test('falha no Guardian não expõe a mensagem do provedor', async () => {
 test('falha parcial da Central de Problemas fica genérica sem interromper scan', async () => {
   const handler = handlerWith({
     './_lib/infra': {
-      getInfraOverview: async () => ({ generatedAt: new Date().toISOString(), signals: [], providers: {} }),
+      getInfraOverview: async () => ({
+        generatedAt: new Date().toISOString(), signals: [],
+        providers: {
+          supabase: { configured: false }, devSupabase: { configured: false },
+          cloudflare: { configured: false }, vercel: { configured: false },
+          storage: { configured: false }, backups: { configured: false },
+          runtime: { metrics: {} }, guardian: { status: 'healthy' },
+        },
+      }),
     },
     './_lib/problems': { detect: async () => { throw new Error(marker); } },
   });
