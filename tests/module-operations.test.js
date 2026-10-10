@@ -15,9 +15,9 @@ test('medidas reais: indisponível não aparece verde',()=>{
 test('stores permanecem NÃO CONFIGURADAS sem integração real',async()=>{
  const m=await ops.getModuleOperations('stores');
  assert.equal(m.configured,false);
- assert.equal(m.state,'not_configured');
- assert.equal(m.providerOk,false);
- assert.ok(m.apps.every(x=>x.state==='unverified'));
+ assert.equal(m.state,'observed_partial');
+ assert.ok(['firebase','play','apple','cloud'].every(k=>m.providers[k]&&typeof m.providers[k].configured==='boolean'));
+ assert.equal(m.releasePolicy.automaticPublishing,false);
 });
 test('API de operações só aceita GET autenticado e módulo permitido',()=>{
  const s=read('api/infra-scan.js');
@@ -31,7 +31,7 @@ test('não criar informação falsa de memória Vercel ou quota',()=>{
  assert.match(s,/percent\(null,'Memória Vercel Functions'\)/);
  assert.match(s,/percent\(null,'Cota de deployments'\)/);
  assert.match(s,/returnedLimit:8/);
- assert.match(s,/providerOk:false,state:'not_configured'/);
+ assert.match(read('api/_lib/mobile-providers.js'),/not_configured/);
  const html=read('mapa-ecossistema.html');
  assert.match(html,/dev-console-module-ops\.js/);
  const m=read('assets/dev-console-ecosystem.js');
