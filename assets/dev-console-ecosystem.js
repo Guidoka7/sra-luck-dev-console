@@ -68,13 +68,13 @@
    currentData={problems:p,infra:i,ready:r};
    Object.keys(observed).forEach(k=>delete observed[k]);
    // Só colore verde um nó se o probe específico foi executado e retornou OK.
-   if(r?.ok===true)setObserved('console','ok','API de prontidão respondeu com sucesso. Não é prova de todos os recursos.','/api/ready');
-   else if(r?.status>=500)setObserved('console','bad','A API de prontidão retornou falha HTTP '+r.status+'.','/api/ready');
+   // /api/ready comprova somente a API, não o Dev Console inteiro.
+   if(r?.status>=500)setObserved('infra','bad','A API de prontidão retornou falha HTTP '+r.status+'.','/api/ready');
    const fontes=p?.ok?p.data?.fontes:[];
    if(Array.isArray(fontes)){
     const exact=(ids)=>fontes.find(f=>ids.includes(String(f.id||'').toLowerCase()))||null;
     const app=exact(['app']);
-    if(app)setObserved('cliente',toneFromProbe(app)||'unknown',app.ok?'Endpoint do aplicativo respondeu ao teste. Demais funcionalidades precisam ser testadas individualmente.':'Teste do App não respondeu; inspecione a Central de Problemas.','/api/problemas · app');
+    if(app)setObserved('cliente',app.ok?'unknown':'bad',app.ok?'O endpoint respondeu, mas login, segurança e demais jornadas não estão comprovados individualmente.':'O teste de disponibilidade do App falhou; inspecione a Central de Problemas.','/api/problemas · app');
     const login=exact(['cliente-login','login-cliente','client-login','login']);
     if(login)setObserved('cliente-login',toneFromProbe(login)||'unknown',login.ok?'Teste de login executado com sucesso. Não confirma segurança de todas as sessões.':'Teste de login reportou falha.','/api/problemas · login');
     const agenda=exact(['agenda','agendamento']);
