@@ -117,18 +117,56 @@
       </div>`;
     }
 
-    const campos = (p.campos || []).map((c) => credencialHtml(c)).join('');
-    return `<div class="dc-note"><b>Credenciais gerenciadas pelo Dev.</b> Valores existentes aparecem somente mascarados. Salvar ou remover qualquer credencial invalida a ativação anterior; o status só volta a Conectada depois de uma validação real.</div>
-      <div class="dc-row" style="grid-template-columns:1fr auto;margin-top:8px">
-        <div><strong>${p.ativo === true ? 'Integração ativa e validada' : bloqueada ? 'Integração bloqueada por pré-requisito' : 'Integração desativada / requer validação'}</strong><div class="dc-muted">${p.ativo === true ? 'O backend já aprovou a ativação desta configuração.' : bloqueada ? 'Complete os itens pendentes antes de ativar.' : 'Ativar executa uma chamada real ao provedor. Se a autenticação falhar, permanece desligada.'}</div></div>
-        <label class="dc-switch" title="${p.ativo === true ? 'Desativar integração' : bloqueada ? 'Complete os pré-requisitos antes de ativar' : 'Validar no provedor e ativar'}"><input type="checkbox" ${p.ativo === true ? 'checked' : ''} ${bloqueada ? 'disabled' : ''} onchange="DCIntegrationEditor.toggleProvider('${id}',this.checked,this)"/><span></span></label>
-      </div>
-      <div class="dc-rd-credential-grid dc-int-credential-grid" style="margin-top:8px">${campos || '<div class="dc-empty">Sem campos de credencial.</div>'}</div>`;
+    // Todos os provedores usam a mesma hierarquia compacta do RD.
+    // Os identificadores dos campos, as ações e a condição de ativação permanecem intactos.
+    const obrigatorias = (p.campos || []).filter((c) => c.obrigatorio);
+    const opcionais = (p.campos || []).filter((c) => !c.obrigatorio);
+    const configuradas = (p.campos || []).filter((c) => c.origem !== 'nao_configurado').length;
+    const resumoValidacao = ultimoTeste
+      ? `Último teste ${testeAprovado ? 'aprovado' : 'reprovado'} · ${DC.relTime(ultimoTeste.created_at)}`
+      : 'Nenhum teste real registrado';
+    const prontas = obrigatorias.filter((c) => c.origem !== 'nao_configurado').length;
+    return `<div class="dc-rd-overview-stack dc-int-provider-stack">
+      <section class="dc-rd-overview-state">
+        <div>
+          <small>Estado da integração</small>
+          <strong>${p.ativo === true ? 'Ativa' : bloqueada ? 'Bloqueada por pré-requisito' : 'Desativada'}</strong>
+          <span>${p.ativo === true ? 'Configuração ativa. Alterar credenciais exige nova validação.' : bloqueada ? 'Complete as credenciais obrigatórias antes de ativar.' : 'A ativação valida a conexão real no provedor.'}</span>
+        </div>
+        <label class="dc-switch" title="${p.ativo === true ? 'Desativar integração' : bloqueada ? 'Complete os pré-requisitos antes de ativar' : 'Validar no provedor e ativar'}">
+          <input type="checkbox" ${p.ativo === true ? 'checked' : ''} ${bloqueada ? 'disabled' : ''} onchange="DCIntegrationEditor.toggleProvider('${id}',this.checked,this)"/><span></span>
+        </label>
+      </section>
+      <details class="dc-rd-overview-details dc-int-prereqs">
+        <summary><span><b>Pré-requisitos e validação</b><small>Credenciais, autorização e testes reais</small></span>
+          <span>${prontas}/${obrigatorias.length} credenciais</span></summary>
+        <div class="dc-rd-prereq-grid">
+          <div><span>Campos obrigatórios</span>${DC.chip(obrigatoriasOk ? 'Prontos' : 'Pendentes', obrigatoriasOk ? 'ok' : 'warn')}</div>
+          <div><span>Última verificação</span>${DC.chip(testeAprovado ? 'Aprovado' : 'Pendente', testeAprovado ? 'ok' : 'warn')}<small>${esc(resumoValidacao)}</small></div>
+        </div>
+      </details>
+      <details class="dc-rd-overview-details dc-rd-vault dc-int-provider-vault">
+        <summary><span><b>Credenciais e acesso</b><small>${configuradas} de ${(p.campos || []).length} campos configurados</small></span><span>Gerenciar</span></summary>
+        <div class="dc-rd-vault-body">
+          <div class="dc-note"><b>Cofre cifrado.</b> Os valores atuais não voltam ao navegador. Preencha somente o que deseja substituir.</div>
+          <div class="dc-rd-cred-group">
+            <div class="dc-rd-group-label"><span>Obrigatórias</span><small>${prontas}/${obrigatorias.length} prontas</small></div>
+            <div class="dc-rd-credential-grid">${obrigatorias.map((campo) => credencialHtml(campo)).join('') || '<div class="dc-empty">Não há credenciais obrigatórias.</div>'}</div>
+          </div>
+          ${opcionais.length ? `<div class="dc-rd-cred-group">
+            <div class="dc-rd-group-label"><span>Opcionais e complementares</span><small>${opcionais.length} campos</small></div>
+            <div class="dc-rd-credential-grid">${opcionais.map((campo) => credencialHtml(campo)).join('')}</div>
+          </div>` : ''}
+          <p class="dc-ov-p dc-muted">Salvar ou remover uma credencial invalida a ativação anterior até uma nova validação real.</p>
+        </div>
+      </details>
+    </div>`;
   }
 
   function editorVapid(p) {
     const v = I.vapid || {};
-    return `<div class="dc-note"><b>Web Push / VAPID.</b> Gere o par aqui ou importe um par existente. A chave privada é validada e armazenada cifrada; nunca é devolvida ao navegador.</div>
+    return `<div class="dc-int-vapid-stack"><div class="dc-note"><b>Web Push / VAPID.</b> Gere o par aqui ou importe um par existente. A chave privada é validada e armazenada cifrada; nunca é devolvida ao navegador.</div>
+      <div class="dc-int-vapid-status">${DC.chip(v.validado ? 'Validado' : 'Aguardando validação', v.validado ? 'ok' : 'warn')}<span>${v.configurado ? 'Chaves configuradas' : 'Chaves ainda não configuradas'}</span></div>
       <div class="dc-ip-kpis" style="margin-top:8px">
         <div><small>Configuração</small><b>${v.configurado ? 'Configurada' : 'Ausente'}</b></div>
         <div><small>Validação</small><b>${v.validado ? 'Válida' : 'Pendente'}</b></div>
@@ -146,7 +184,7 @@
         <div class="dc-field" style="margin-top:8px"><label for="vapidPrivateDev">Private Key</label><textarea class="dc-input area" id="vapidPrivateDev" rows="3" spellcheck="false"></textarea></div>
         <div class="dc-toolbar" style="justify-content:flex-end;margin-top:8px"><button class="dc-btn primary" type="button" onclick="DCIntegrationEditor.importVapid(this)">Salvar e validar</button></div>
       </details>
-      <div class="dc-muted" style="margin-top:8px">${esc(v.detalhe || '')}</div>`;
+      <div class="dc-muted" style="margin-top:8px">${esc(v.detalhe || '')}</div></div>`;
   }
 
   async function refreshAndReopen(id) {
