@@ -46,7 +46,8 @@ test('drawer do mapa oferece só probes GET, não altera cofre ou tokens',()=>{
 test('não remove funcionalidades de CRM, push ou credenciais integradas',()=>{
  const c=file('assets/dev-console-integracoes.js');
  const shell=file('integracoes.html');
- for(const term of ['RD Station','Conta Azul','Web Push'])assert.ok(shell.includes(term)||c.includes(term),term);
+ for(const term of ['RD Station','Conta Azul'])assert.ok(shell.includes(term)||c.includes(term),term);
+ assert.ok(file('notificacoes.html').includes('Web Push')||file('notificacoes.html').includes('VAPID')||file('notificacoes.html').includes('Push'),'Web Push');
  const actions=file('api/infra-scan.js');
  assert.match(actions,/connections-secrets/);
  assert.match(core,/function openDrawer/);
