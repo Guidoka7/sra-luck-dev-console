@@ -216,6 +216,16 @@ module.exports=async function handler(req,res){
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const actor=await requireSession(req,res,'infrastructure.view');if(!actor)return;
 
+  if(mode==='module-ops'){
+   const module=String(req.query?.module||'').toLowerCase();
+   if(!['supabase','supabase-dev','vercel','github','stores'].includes(module))return json(res,400,{erro:'Módulo desconhecido.'});
+   const {getModuleOperations}=require('./_lib/module-operations');
+   try{
+    const data=await getModuleOperations(module);
+    return json(res,200,{ok:true,...data});
+   }catch(_){return json(res,503,{ok:false,erro:'Consulta protegida ao provedor indisponível.',module});}
+  }
+
   if(mode==='freshness'){
    const {telemetryFreshness}=require('./_lib/telemetry-freshness');
    const result=await telemetryFreshness();
