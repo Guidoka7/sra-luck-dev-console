@@ -255,7 +255,7 @@ module.exports=async function handler(req,res){
 
   if(mode==='qa-matrix'){
    const {runHomologation}=require('./_lib/homologation-matrix');
-   const report=await runHomologation();
+   const report=await runHomologation(actor);
    return json(res,200,report);
   }
   if(mode==='module-ops'){
