@@ -3,7 +3,7 @@ name: Guardian scan (horário)
 # Dispara a varredura do Dev Console de hora em hora (o cron da Vercel Hobby
 # só roda 1x/dia). É o que alimenta os gráficos de histórico da Visão Geral.
 # Precisa dos secrets DEV_CONSOLE_URL e CRON_SECRET no repositório; sem eles,
-# o job apenas avisa e termina sem erro.
+# o job DEVE falhar para que ausência de telemetria não seja mostrada como saudável.
 on:
   schedule:
     - cron: '17 * * * *'
@@ -26,7 +26,11 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "Secrets DEV_CONSOLE_URL/CRON_SECRET ausentes: varredura horária desativada."
-            exit 0
+            echo "::error title=Guardian não configurado::DEV_CONSOLE_URL ou CRON_SECRET ausente. Nenhum scan executado. Configure os segredos e valide a coleta."
+            exit 1
           fi
-          curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "${URL%/}/api/infra-scan" -o /dev/null -w "HTTP %{http_code}\n"
+          case "$URL" in https://*) ;; *) echo "::error::DEV_CONSOLE_URL deve ser HTTPS"; exit 1 ;; esac
+          code="$(curl -sS --fail-with-body --max-time 90 --retry 1 --retry-delay 3 -H "Authorization: Bearer $CRON_SECRET" "${URL%/}/api/infra-scan" -o /tmp/guardian-response.json -w "%{http_code}")"
+          echo "Guardian HTTP $code"
+          node -e 'const fs=require("fs");const x=JSON.parse(fs.readFileSync("/tmp/guardian-response.json","utf8"));if(x.ok!==true||!x.result?.observedAt||!Number.isInteger(x.result.scanCount)||x.result.scanCount<1){console.error("::error::Guardian não confirmou persistência de varredura");process.exit(1)}console.log("Scans persistidos:",x.result.scanCount,"em",x.result.observedAt)'
+
