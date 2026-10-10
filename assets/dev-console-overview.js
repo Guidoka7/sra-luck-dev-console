@@ -342,6 +342,7 @@
     if (r.ok && n < Math.min(6, h / 4)) avisos.push(`Só ${n} leitura(s) neste período: hoje as coletas vêm do cron diário e das varreduras manuais. Ative a varredura horária (GitHub Actions, ver SCHEDULER.md) para curvas mais densas.`);
     if (cheio) avisos.push(`O gráfico de erros usa os últimos ${LIMITE_EVENTOS} eventos (desde ${DC.dateTimeFmt.format(new Date(desde))}); antes disso não há dado carregado.`);
     note.hidden = !avisos.length; note.textContent = avisos.join(' ');
+    window.DCOverviewMotion?.onHistoryRange();
   }
 
   // ------------------------------------------------------------- drawers
@@ -551,6 +552,7 @@
     renderHero(comps, incs); renderComponentes(comps); renderIncidentes(incs); renderFluxos(); renderMudancas();
     DC.$('lastRefresh').textContent = `Atualizado ${new Date().toLocaleTimeString('pt-BR')}`;
     window.lucide?.createIcons();
+    window.DCOverviewMotion?.onRender();
   }
 
   async function atualizar(completo = true) {
@@ -582,7 +584,7 @@
     DC.$('ovNext').addEventListener('click', investigar);
     DC.$('changes').addEventListener('click', (e) => { const b = e.target.closest('[data-mudanca]'); if (!b) return; const [tipo, t] = b.dataset.mudanca.split(':'); drawerMudanca(tipo, Number(t)); });
     DC.$('flows').addEventListener('click', (e) => { const b = e.target.closest('[data-flow]'); if (b) drawerFluxo(b.dataset.flow); });
-    DC.$('histRange').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; S.hours = Number(b.dataset.h); DC.$('histRange').querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b)); renderHistorico(); });
+    DC.$('histRange').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; S.hours = Number(b.dataset.h); DC.$('histRange').querySelectorAll('button').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)); }); renderHistorico(); });
     atualizar(true);
     DC.poll(() => atualizar(false), 60000);
     DC.poll(() => { carregarProblemas().then(renderTudo); }, 180000);
