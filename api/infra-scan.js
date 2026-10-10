@@ -218,10 +218,15 @@ module.exports=async function handler(req,res){
   const actor=await requireSession(req,res,'releases.manage');if(!actor)return;
   let input;try{input=await body(req,4096)}catch{return json(res,400,{ok:false,erro:'Payload inválido.'})}
   const {control}=require('./_lib/mobile-cloud-control');
-  const action=String(input?.action||'');
+  const action=String(input?.action||'').slice(0,20);
+  if(!['run','enable','disable'].includes(action))return json(res,400,{ok:false,erro:'Ação de build desconhecida.'});
+  // Auditoria prévia evita iniciar builds quando não é possível registrar a intenção.
+  try{await audit({actor_user_id:actor.id,action:'mobile.cloudbuild.intent',resource:'mobile_cloudbuild',
+    resource_id:'configured_trigger',details:{requestedAction:action}})}
+  catch{return json(res,503,{ok:false,erro:'Auditoria indisponível; operação não executada.'})}
   const out=await control(action,String(input?.confirmation||''));
-  await audit({actor_user_id:actor.id,action:'mobile.cloudbuild.'+action.slice(0,20),resource:'mobile_cloudbuild',
-     resource_id:'configured_trigger',details:{ok:out.ok===true,changed:out.changed===true,httpStatus:out.httpStatus||null}});
+  try{await audit({actor_user_id:actor.id,action:'mobile.cloudbuild.'+action,resource:'mobile_cloudbuild',
+     resource_id:'configured_trigger',details:{ok:out.ok===true,changed:out.changed===true,httpStatus:out.httpStatus||null}})}catch{}
   return json(res,out.status||503,out);
  }
  if(mode==='mobile-fcm-validate'){
