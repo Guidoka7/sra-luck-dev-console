@@ -212,6 +212,18 @@ module.exports=async function handler(req,res){
   return methodNotAllowed(res,['GET','POST']);
  }
 
+ if(mode==='mobile-fcm-validate'){
+  if(req.method!=='POST')return methodNotAllowed(res,['POST']);
+  if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});
+  const actor=await requireSession(req,res,'notifications.manage');if(!actor)return;
+  let input;try{input=await body(req,9000)}catch{return json(res,400,{ok:false,erro:'Dados do teste inválidos.'})}
+  const token=String(input?.deviceToken||'').trim();
+  const {fcmDryRun}=require('./_lib/mobile-providers');
+  const result=await fcmDryRun(token);
+  await audit({actor_user_id:actor.id,action:'mobile.fcm.validate_only',resource:'mobile_firebase',resource_id:'test_device',details:{ok:result.ok===true,httpStatus:result.httpStatus||null,sent:false}});
+  return json(res,result.ok?200:(result.code==='INVALID_TEST_TOKEN'?400:503),result);
+ }
+
  if(mode!=='scan'){
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const actor=await requireSession(req,res,'infrastructure.view');if(!actor)return;
