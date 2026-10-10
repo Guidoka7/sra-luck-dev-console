@@ -14,18 +14,18 @@ function group(ids,options){
   REGISTRY[id]={id,probe:options.probe||null,kind:options.kind||'feature',
    action:options.action||'inspect',page:options.page||null,
    scope:options.scope||'technical',next:options.next||'Confira o contrato do módulo e registre teste ponta a ponta antes de concluir.',
-   checks:options.checks||null,
+   checks:options.checks||null,provider:options.provider||null,
    feature:options.feature||'Diagnóstico de conectividade e evidências técnicas (não é homologação E2E).'};
  }
 }
 group('cliente cliente-contrato',{probe:'app',page:'app-cliente.html',next:'Verificar sessão de cliente QA, contrato e parcelas por ID sem expor dados financeiros.',feature:'App cliente · endpoint de monitoramento de acesso e sessão.'});
 group('cliente-jornada',{probe:'v46',page:'app-cliente.html',next:'Executar roteiro de agendamento com conta QA; comparar evento, data e confirmação.'});
 group('cliente-liberacao',{probe:'previsoes',page:'app-cliente.html',next:'Conferir regras de liberação e a experiência da cliente em ambiente QA.'});
-group('cliente-notificacoes',{probe:'notificacoes',page:'notificacoes.html',next:'Testar assinatura e entrega no aparelho QA, após autorização e sem envio em massa.'});
+group('cliente-notificacoes',{probe:'notificacoes',provider:'web_push',page:'notificacoes.html',next:'Testar assinatura e entrega no aparelho QA, após autorização e sem envio em massa.'});
 group('cliente-login mob-biometria',{kind:'auth',page:'app-cliente.html',next:'PIN, passkey/biometria e UF/cidade exigem contrato no React, backend e testes de segurança.'});
 group('admin admin-clientes admin-comercial admin-agenda admin-atendimento admin-metricas',{scope:'excluded',page:'sistema.html',next:'Painel administrativo fora do escopo de homologação até o término do desenvolvimento.',feature:'Acesso preservado; nenhum teste automático ou alteração no Admin será realizado.'});
 group('financeiro fin-contas fin-conciliacao',{probe:'financeiroResumo',page:'financeiro.html',next:'Conciliar parcelas e valores exatos em ambiente QA; consulta de resumo não prova lançamento correto.'});
-group('fin-ca',{probe:'integracoes',page:'integracoes.html',next:'Usar a integração Conta Azul já existente para testar OAuth e leitura, sem baixa financeira.'});
+group('fin-ca',{probe:'integracoes',provider:'conta_azul',page:'integracoes.html',next:'Usar a integração Conta Azul já existente para testar OAuth e leitura, sem baixa financeira.'});
 group('fin-liberacao',{probe:'validacoes',page:'financeiro.html',next:'Testar regras contratuais e liberação financeira com fixtures; não liberar pagamentos aqui.'});
 group('fin-campanhas',{page:'financeiro.html',next:'Não executar cobranças reais durante a homologação; revisar régua no Financeiro.'});
 group('console dev-overview',{kind:'dev',page:'visao-geral.html',next:'Confirmar versão implantada e sessão do Console. CI não equivale a deployment.'});
@@ -38,11 +38,11 @@ group('infra-supabase',{kind:'supabase',page:'infraestrutura.html',next:'Checar 
 group('infra-backup',{kind:'backup',page:'infraestrutura.html',next:'Inspecionar configuração e validar restauração em ambiente isolado antes de homologar.'});
 group('infra-jobs',{kind:'jobs',page:'atividade.html',next:'Confirmar scheduler, novas linhas dev_job_runs e dev_metric_snapshots no banco.'});
 group('integracoes',{probe:'integracoes',page:'integracoes.html',next:'Usar o catálogo existente para consultar provedores individualmente; não alterar OAuth.'});
-group('int-rd',{probe:'integracoes',page:'integracoes.html',next:'Executar reteste RD no módulo Integrações, conferir OAuth, funis, paginação e contagens.'});
-group('int-ca',{probe:'integracoes',page:'integracoes.html',next:'Consultar integração Conta Azul; testar leitura e conciliação sem mutação de parcelas.'});
+group('int-rd',{probe:'integracoes',provider:'rd_station',page:'integracoes.html',next:'Executar reteste RD no módulo Integrações, conferir OAuth, funis, paginação e contagens.'});
+group('int-ca',{probe:'integracoes',provider:'conta_azul',page:'integracoes.html',next:'Consultar integração Conta Azul; testar leitura e conciliação sem mutação de parcelas.'});
 group('int-meta',{page:'integracoes.html',next:'Meta Ads depende de contrato/API com insights e permissão válida; sem chave não há monitoramento homologado.'});
 group('int-google',{page:'integracoes.html',next:'Configurar o conector de agenda antes de testar eventos; nenhum sync novo é disparado pelo mapa.'});
-group('int-gemini',{kind:'secrets',page:'integracoes.html',next:'Testar chamada Gemini pelo módulo Integrações, monitorar quotas e privacidade da requisição.'});
+group('int-gemini',{kind:'secrets',provider:'gemini',page:'integracoes.html',next:'Testar chamada Gemini pelo módulo Integrações, monitorar quotas e privacidade da requisição.'});
 group('marketing mkt-mapa mkt-atribuicao mkt-roi mkt-forecast mkt-funil',{scope:'excluded',page:'marketing-senha.html',next:'Marketing em evolução: não homologar o painel administrativo nem ativar integrações sem contrato e dados.',feature:'Apenas navegação técnica, sem alterar painel Marketing.'});
 group('bi bi-pipeline',{kind:'bi',page:'bi.html',next:'Validar registros, pipelines e refresh do dataset com acesso de leitura ao BI.'});
 group('bi-modelagem bi-reunioes bi-financeiro bi-qualidade',{page:'bi.html',next:'Confrontar linhas brutas, medidas e fonte oficial; sem dataset conectado não há valor confirmado.'});
@@ -82,6 +82,42 @@ async function runProbe(def,actor){
     'HTTP '+r.status+'; endpoint respondeu, sem validar jornada/negócio.':
     'HTTP '+(r.status||'rede')+'; '+String(r.erro||'fonte não respondeu').slice(0,170),
   route,{httpStatus:r.status||null,latencyMs:r.ms??null,level:'connectivity'});
+}
+// Provider-specific status from the React integration registry. The response
+// carries only safe operational flags. Do not return credentials or provider
+// payloads from the M2M backend to the browser.
+async function providerDiagnostic(def,actor){
+ if(!def.provider)return null;
+ const r=await sraFetch('/api/admin/integrations/status',{
+  method:'GET',actor:{id:actor.id,role:'viewer'},timeoutMs:12000
+ });
+ if(r.notConfigured)return result('provider:'+def.provider,'Integração '+def.provider,'not_configured',
+  'Conector técnico com o React não configurado.','/api/admin/integrations/status',{level:'configuration'});
+ if(!r.ok)return result('provider:'+def.provider,'Integração '+def.provider,
+  [401,403].includes(r.status)?'blocked':'unavailable',
+  'Não foi possível ler o catálogo de integrações · HTTP '+(r.status||'rede')+'.',
+  '/api/admin/integrations/status',{httpStatus:r.status||null,level:'connectivity'});
+ const list=Array.isArray(r.data?.integracoes)?r.data.integracoes:[];
+ const match=list.find(x=>x?.id===def.provider);
+ if(!match)return result('provider:'+def.provider,'Integração '+def.provider,'missing',
+  'Provedor não encontrado no catálogo retornado pelo React.','/api/admin/integrations/status',{level:'contract'});
+ let state='not_tested';
+ const last=match.ultimaVerificacao||null;
+ const age=last?Date.now()-Date.parse(last):Infinity;
+ const recent=Number.isFinite(age)&&age>=0&&age<=24*3600000;
+ if(match.persistenciaPronta===false)state='error';
+ else if(match.credenciaisConfiguradas===false)state='not_configured';
+ else if(['erro_autenticacao','erro_configuracao','indisponivel'].includes(match.estadoValidacao))state='error';
+ else if(match.conexaoLiveVerificada===true)state=(recent||def.provider==='web_push')?'responsive':'stale';
+ const evidence='Credenciais '+(match.credenciaisConfiguradas===true?'presentes':match.credenciaisConfiguradas===false?'ausentes':'não confirmadas')+
+  ' · persistência '+(match.persistenciaPronta===true?'pronta':match.persistenciaPronta===false?'indisponível':'desconhecida')+
+  ' · teste '+(match.estadoValidacao||'não informado')+
+  ' · atividade '+(match.ativo===true?'ativa':'não confirmada')+
+  (last?' · último teste '+last:' · sem teste com data')+
+  '. Mesmo conectado, requer conferência da integração inteira e das contagens.';
+ return result('provider:'+def.provider,match.nome||def.provider,state,evidence,
+  '/api/admin/integrations/status',{level:'provider-specific',lastAt:last,
+  httpStatus:r.status||null,latencyMs:r.ms??null});
 }
 async function special(def){
  try{
@@ -142,7 +178,7 @@ async function inspectNode(nodeId,actor){
  const def=REGISTRY[id],checkedAt=new Date().toISOString();
  const checks=def.scope==='excluded'?[result('out_of_scope','Homologação do Admin','excluded',
   'Painel administrativo fora do escopo por decisão do responsável.','escopo autorizado')]:
-  (await Promise.all([def.probe?runProbe(def,actor):null,special(def)])).flat().filter(Boolean);
+  (await Promise.all([def.probe&&!def.provider?runProbe(def,actor):null,providerDiagnostic(def,actor),special(def)])).flat().filter(Boolean);
  if(!checks.length)checks.push(result('no_probes','Teste específico','not_tested',
   'Ainda não existe contrato de diagnóstico que comprove esta função ponta a ponta. Nenhum teste inventado.',
   'mapa / contrato técnico',{level:'manual'}));
