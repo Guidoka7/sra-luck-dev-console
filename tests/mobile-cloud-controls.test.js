@@ -31,5 +31,5 @@ test('interface distingue build automático Cloud de publicação nas lojas',()=
  assert.match(ui,/ATIVAR AUTOMATICO/);
  assert.match(ui,/PAUSAR AUTOMATICO/);
  assert.match(ui,/EXECUTAR BUILD/);
- assert.match(ui,/publicação das lojas exige pipelines/);
+ assert.match(ui,/atualização das lojas exige pipelines/);
 });
