@@ -10,7 +10,7 @@ const src=fs.readFileSync(path.join(root,'assets/dev-console-ecosystem.js'),'utf
 const html=fs.readFileSync(path.join(root,'mapa-ecossistema.html'),'utf8');
 
 function mount(){
- const nodes=Object.fromEntries(['cliente','cliente-login','infra-vercel','int-rd','console','admin'].map(id=>[id,{id,title:id}]));
+ const nodes=Object.fromEntries(['cliente','cliente-login','infra-vercel','infra-git','sec-auditoria','dev-deploy','dev-secrets','sec-segredos','mob-push','mob-android','mob-ios','fin-conciliacao','int-rd','console','admin'].map(id=>[id,{id,title:id}]));
  const labels=new Map();
  const marker={fill:null,setAttribute(key,value){if(key==='fill')this.fill=value}};
  const svg={
@@ -70,4 +70,33 @@ test('matriz não promove integrações não testadas nem painel Admin',()=>{
  assert.equal(win.ecoHealth['int-rd'].key,'unknown');
  assert.equal(win.ecoHealth.admin,undefined);
  assert.equal(labels.get('interval').ms,300000);
+});
+
+test('novos probes reais alimentam apenas módulos específicos, sem promover credencial a QA',()=>{
+ const {win}=mount();
+ win.ecoUseMatrixReport({ok:true,items:[
+  sample('ops:github','observed','GitHub Actions'),
+  sample('ops:audit','observed','Supabase Dev'),
+  sample('vault:sra','configured_unverified','Cofre Dev'),
+  sample('mobile:firebase','configured_unverified','Cofre Dev'),
+  sample('mobile:play','not_configured','Cofre Dev'),
+  sample('mobile:appstore','not_configured','Cofre Dev'),
+  sample('vercel','observed','Vercel Deployments API')
+ ]});
+ assert.equal(win.ecoHealth['infra-git'].key,'ok');
+ assert.equal(win.ecoHealth['sec-auditoria'].key,'ok');
+ assert.equal(win.ecoHealth['dev-deploy'].key,'ok');
+ assert.equal(win.ecoHealth['dev-secrets'].key,'warn');
+ assert.equal(win.ecoHealth['sec-segredos'].key,'warn');
+ assert.equal(win.ecoHealth['mob-push'].key,'warn');
+ assert.equal(win.ecoHealth['mob-android'].key,'unknown');
+ assert.equal(win.ecoHealth['mob-ios'].key,'unknown');
+ assert.equal(win.ecoHealth['fin-conciliacao'],undefined);
+ assert.equal(win.ecoHealth.admin,undefined);
+});
+test('GitHub não consultado não vira verde e o total ignora nós sem prova',()=>{
+ const {win,getElement}=mount();
+ win.ecoUseMatrixReport({ok:true,items:[sample('ops:github','unverified'),sample('mobile:play','not_configured')]});
+ assert.equal(win.ecoHealth['infra-git'].key,'unknown');
+ assert.equal(getElement('live-state').textContent,'Sem leitura comprovada');
 });
