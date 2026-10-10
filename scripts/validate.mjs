@@ -22,7 +22,7 @@ for(const file of htmls){
   const ids=[...src.matchAll(/\sid=["']([^"']+)["']/gi)].map(m=>m[1]);
   const dup=[...new Set(ids.filter((x,i)=>ids.indexOf(x)!==i))];
   if(dup.length) errors.push(`${path.basename(file)} IDs duplicados: ${dup.join(', ')}`);
-  let n=0; for(const m of src.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)){if(m[1].trim())checkJs(file,m[1]),n++}
+  let n=0; for(const m of src.matchAll(/<script(?![^>]*\\bsrc=)([^>]*)>([\\s\\S]*?)<\\/script>/gi)){if(/\\btype=["'](?:application\\/json|application\\/ld\\+json)["']/i.test(m[1]))continue;if(m[2].trim())checkJs(file,m[2]),n++}
   for(const m of src.matchAll(/(?:href|src)=["']([^"']+)["']/gi)){
     const ref=m[1]; if(!ref||ref.includes('${')||/^(?:#|https?:|mailto:|tel:|javascript:|data:|\/)/i.test(ref))continue;
     const local=ref.split(/[?#]/)[0]; if(local&&!fs.existsSync(path.resolve(path.dirname(file),local)))errors.push(`${path.basename(file)} referência ausente: ${ref}`);
