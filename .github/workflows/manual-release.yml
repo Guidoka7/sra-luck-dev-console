@@ -1,0 +1,80 @@
+name: Release manual · Dev Console
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 'Ação autorizada: preview ou stage-production (sem promoção automática)'
+        required: true
+        type: choice
+        options:
+          - preview
+          - stage-production
+      confirmation:
+        description: 'Para stage-production, digite PUBLICAR. A publicação no domínio exige promoção separada.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-release-dev-console
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: ${{ inputs.operation == 'stage-production' && 'production' || 'preview' }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_CLI_VERSION: ${{ vars.VERCEL_CLI_VERSION }}
+    steps:
+      - name: Autorização e configuração
+        shell: bash
+        env:
+          OP: ${{ inputs.operation }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          if [[ "$OP" == "stage-production" && "$CONFIRMATION" != "PUBLICAR" ]]; then
+            echo "::error::Para staging de produção digite PUBLICAR."; exit 1
+          fi
+          if [[ -z "$VERCEL_TOKEN" || -z "$VERCEL_ORG_ID" || -z "$VERCEL_PROJECT_ID" || -z "$VERCEL_CLI_VERSION" ]]; then
+            echo "::error::Configurar VERCEL_TOKEN (secret), VERCEL_ORG_ID, VERCEL_PROJECT_ID e VERCEL_CLI_VERSION (vars)."; exit 1
+          fi
+          if ! [[ "$VERCEL_CLI_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::VERCEL_CLI_VERSION deve ser versão exata x.y.z revisada."; exit 1
+          fi
+      - name: Checkout commit solicitado na main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Testes e segurança antes de usar credenciais
+        run: |
+          npm ci
+          npm run check
+      - name: Instalar CLI versionada
+        run: npm install --global "vercel@$VERCEL_CLI_VERSION"
+      - name: Preview sem promoção
+        if: inputs.operation == 'preview'
+        run: |
+          vercel pull --yes --environment=preview
+          vercel build
+          vercel deploy --prebuilt
+      - name: Construir release de produção sem domínio
+        if: inputs.operation == 'stage-production'
+        run: |
+          vercel pull --yes --environment=production
+          vercel build --prod
+          vercel deploy --prebuilt --prod --skip-domain
+      - name: Orientação de publicação
+        run: echo "::notice::Nenhuma promoção automática foi feita. Confirme saúde/versão antes de promover manualmente no Vercel."
