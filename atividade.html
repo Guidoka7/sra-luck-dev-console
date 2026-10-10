@@ -1,30 +1,50 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Sra Luck · Dev Console · Atividade</title><script src="assets/dev-console-icons.js"></script><link href="assets/dev-console.css" rel="stylesheet"/></head><body>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Sra Luck · Dev Console · Atividade</title><script src="assets/dev-console-icons.js"></script><link href="assets/dev-console.css?v=7" rel="stylesheet"/></head><body>
 <div class="dc-app"><aside class="dc-side"><div class="dc-brand"><div class="dc-brandmark"><i data-lucide="wrench"></i></div><div><div class="dc-brand-title">Sra Luck</div><div class="dc-brand-sub">Dev Console</div></div></div><nav class="dc-nav" aria-label="Navegação principal"><a class="active" href="atividade.html"><i data-lucide="activity"></i>Atividade<span class="nav-badge" id="navBadge-atividade" style="display:none"></span></a><a href="problemas.html"><i data-lucide="wrench"></i>Central de Problemas<span class="nav-badge" id="navBadge-problemas" style="display:none"></span></a><a href="sistema.html"><i data-lucide="heart-pulse"></i>Admin Sra Luck<span class="nav-badge" id="navBadge-sistema" style="display:none"></span></a><a href="integracoes.html"><i data-lucide="workflow"></i>Integrações<span class="nav-badge" id="navBadge-integracoes" style="display:none"></span></a><a href="infraestrutura.html"><i data-lucide="server"></i>Infraestrutura<span class="nav-badge" id="navBadge-infraestrutura" style="display:none"></span></a><details class="dc-nav-more"><summary><i data-lucide="layers"></i>Mais ferramentas<span class="dc-nav-more-dot"></span></summary><a href="visao-geral.html"><i data-lucide="layout-dashboard"></i>Visão Geral<span class="nav-badge" id="navBadge-visao-geral" style="display:none"></span></a><a href="incidentes.html"><i data-lucide="siren"></i>Central de Incidentes<span class="nav-badge" id="navBadge-incidentes" style="display:none"></span></a><a href="notificacoes.html"><i data-lucide="bell"></i>Notificações<span class="nav-badge" id="navBadge-notificacoes" style="display:none"></span></a><a href="pendencias.html"><i data-lucide="inbox"></i>Pendências de integração<span class="nav-badge" id="navBadge-pendencias" style="display:none"></span></a><a href="agentes.html"><i data-lucide="bot"></i>Agentes<span class="nav-badge" id="navBadge-agentes" style="display:none"></span></a><a href="engenharia.html"><i data-lucide="git-branch"></i>Engenharia<span class="nav-badge" id="navBadge-engenharia" style="display:none"></span></a><a href="dev-acessos.html"><i data-lucide="shield-check"></i>Acessos<span class="nav-badge" id="navBadge-dev-acessos" style="display:none"></span></a><a href="conexoes.html"><i data-lucide="plug-zap"></i>Conexões<span class="nav-badge" id="navBadge-conexoes" style="display:none"></span></a><a href="bi.html"><i data-lucide="bar-chart-3"></i>Power BI<span class="nav-badge" id="navBadge-bi" style="display:none"></span></a></details></nav><div class="dc-env"><div class="dc-env-row"><span class="dc-dot"></span><div><small>Objetivo</small><strong>Manutenção</strong></div></div><div class="dc-env-foot">Monitorar · diagnosticar · corrigir<br/>Detalhes técnicos só quando necessários.</div></div></aside>
 <main class="dc-main"><header class="dc-top"><div class="dc-search"><i data-lucide="search"></i><input id="dcSearch" placeholder="Buscar módulo, incidente ou ferramenta…"/><span class="dc-kbd">⌘ K</span></div><div class="dc-user"><button class="dc-icon-btn" id="dcHelp" title="Ajuda"><i data-lucide="circle-help"></i></button><button class="dc-icon-btn" onclick="DC.openApiInspector()" title="Inspector de API"><i data-lucide="network"></i></button><button class="dc-btn" id="dcLogin"><i data-lucide="log-out"></i> Sair</button><div class="dc-avatar" id="dcAvatar">DV</div><div class="dc-usercopy"><b id="dcUserName">Dev Console</b><br/><span id="dcUserRole">validando sessão…</span></div></div></header>
-<div class="dc-content"><div class="dc-alertbar" id="dcBanner"></div>
-<div class="dc-head"><div><h1>Atividade</h1><p>Tudo o que as clientes, a equipe e o sistema fizeram, em frases simples. Em <b>Problemas</b> fica o que deu errado ou aconteceu fora da regra; em <b>Deu certo</b>, o que foi concluído. Clique em qualquer linha para ver os detalhes técnicos.</p></div><div class="dc-head-meta"><span id="dcNow"></span><br/><span class="dc-live" id="dcTopStatus">Carregando…</span></div></div>
-
+<div class="dc-content dc-activity-workspace"><div class="dc-alertbar" id="dcBanner"></div>
+<header class="dc-at-page-header">
+ <div class="dc-at-page-title">
+  <div class="dc-at-eyebrow"><span class="dc-at-live-led"></span> SRA. LUCK <span>/</span> DEV CONSOLE <span>/</span> EVENT STREAM</div>
+  <h1>Atividade<span>.</span></h1>
+  <p>Uma central de ocorrências para entender falhas, consultar evidências e chegar ao próximo passo com segurança.</p>
+ </div>
+ <div class="dc-at-head-meta"><div class="dc-at-live-badge"><span class="dc-at-live-led"></span><span id="dcTopStatus" class="dc-live">Carregando…</span></div><small id="dcNow">—</small></div>
+</header>
+<section class="dc-at-cinematic-hero" aria-labelledby="atHeroHeadline">
+ <div class="dc-at-hero-copy">
+  <span class="dc-at-eyebrow dc-at-hero-eyebrow">ACTIVITY INTELLIGENCE <span class="dc-at-hero-divider"></span> OPERATIONS / 01</span>
+  <div class="dc-at-hero-statusline"><span id="atHeroSignal" class="dc-at-hero-signal neutral"></span><h2 id="atHeroHeadline">Lendo atividades do sistema</h2></div>
+  <p id="atHeroSub">Buscando eventos, falhas e ações concluídas no período selecionado.</p>
+  <div class="dc-at-hero-controls"><span class="dc-at-hero-pill"><i data-lucide="shield-check"></i> Diagnóstico somente leitura</span><span class="dc-at-hero-pill subtle"><i data-lucide="clock-3"></i> Atualização automática a cada 2 min</span></div>
+ </div>
+ <div class="dc-at-hero-visual" aria-hidden="true"><div class="dc-at-hero-orbit orbit-one"></div><div class="dc-at-hero-orbit orbit-two"></div><div class="dc-at-hero-orbit orbit-three"></div><div class="dc-at-hero-core"><i data-lucide="activity"></i></div><span class="dc-at-hero-scan"></span></div>
+</section>
+<section class="dc-at-priority" id="atPriority" hidden aria-label="Ocorrência em foco">
+ <div class="dc-at-priority-heading"><span class="dc-at-priority-label"><i data-lucide="crosshair"></i> INVESTIGAR PRIMEIRO</span><span class="dc-at-priority-status" id="atPriorityStatus">Ocorrência</span></div>
+ <div class="dc-at-priority-main"><div><strong id="atPriorityTitle">—</strong><p id="atPriorityReason">—</p></div><button type="button" class="dc-btn primary" id="atPriorityOpen"><i data-lucide="scan-search"></i> Investigar <i data-lucide="arrow-up-right"></i></button></div>
+</section>
 <div class="dc-at-cards" id="atCards" role="group" aria-label="Resumo do período">
- <button type="button" class="dc-at-card bad" data-tipo="falha"><small>Não conseguiram</small><b id="atFalhas">—</b><span>tentativas que falharam</span></button>
- <button type="button" class="dc-at-card warn" data-tipo="alerta"><small>Fora da regra</small><b id="atAlertas">—</b><span>aconteceu, mas não devia</span></button>
- <button type="button" class="dc-at-card ok" data-tipo="ok"><small>Deu certo</small><b id="atOk">—</b><span>ações concluídas</span></button>
- <div class="dc-at-card neutral"><small>Clientes com problema</small><b id="atClientes">—</b><span id="atPeriodo">—</span></div>
+ <button type="button" class="dc-at-card bad" data-tipo="falha" aria-pressed="false"><span class="dc-at-card-top"><small>Falhas</small><i data-lucide="alert-octagon"></i></span><b id="atFalhas">—</b><span>tentativas não concluídas</span></button>
+ <button type="button" class="dc-at-card warn" data-tipo="alerta" aria-pressed="false"><span class="dc-at-card-top"><small>Fora da regra</small><i data-lucide="shield-alert"></i></span><b id="atAlertas">—</b><span>eventos que precisam revisão</span></button>
+ <button type="button" class="dc-at-card ok" data-tipo="ok" aria-pressed="false"><span class="dc-at-card-top"><small>Bem-sucedidas</small><i data-lucide="check-check"></i></span><b id="atOk">—</b><span>ações concluídas</span></button>
+ <div class="dc-at-card neutral"><span class="dc-at-card-top"><small>Clientes afetadas</small><i data-lucide="users"></i></span><b id="atClientes">—</b><span id="atPeriodo">—</span></div>
 </div>
-
-<div class="dc-at-toolbar">
- <div class="dc-at-seg" id="atDias" role="group" aria-label="Período"><button type="button" data-dias="1" class="on">24 horas</button><button type="button" data-dias="7">7 dias</button><button type="button" data-dias="30">30 dias</button></div>
- <label class="dc-at-search"><i data-lucide="search"></i><input id="atBusca" type="search" placeholder="Procurar por nome, CPF mascarado ou motivo…" autocomplete="off"/></label>
- <select class="dc-input" id="atArea" aria-label="Área"><option value="">Todas as áreas</option></select>
- <button class="dc-btn" id="refreshBtn" type="button"><i data-lucide="refresh-cw"></i> Atualizar</button>
-</div>
-<div id="atFiltros" class="dc-at-filtros"></div>
-<div id="atAviso"></div>
-
-<section class="dc-at-motivos" id="atMotivos" hidden><h2>O que mais está dando errado</h2><div id="atMotivosLista"></div></section>
-
+<section class="dc-at-command" aria-label="Filtros de atividade">
+ <div class="dc-at-command-heading"><div><span class="dc-at-command-overline">EVENT EXPLORER</span><strong>Explorar ocorrências</strong></div><span class="dc-at-command-side"><span class="dc-at-live-led"></span> Fonte: monitoramento da jornada</span></div>
+ <div class="dc-at-toolbar">
+  <div class="dc-at-seg" id="atDias" role="group" aria-label="Período"><button type="button" data-dias="1" class="on" aria-pressed="true">24 horas</button><button type="button" data-dias="7" aria-pressed="false">7 dias</button><button type="button" data-dias="30" aria-pressed="false">30 dias</button></div>
+  <label class="dc-at-search"><i data-lucide="search"></i><input id="atBusca" type="search" placeholder="Nome, CPF mascarado, motivo, rota…" autocomplete="off" aria-label="Pesquisar atividade"/></label>
+  <select class="dc-input" id="atArea" aria-label="Área"><option value="">Todas as áreas</option></select>
+  <button class="dc-btn dc-at-refresh" id="refreshBtn" type="button"><i data-lucide="refresh-cw"></i> Atualizar</button>
+ </div><div id="atFiltros" class="dc-at-filtros"></div>
+</section>
+<div id="atAviso" aria-live="polite"></div>
+<section class="dc-at-motivos" id="atMotivos" hidden><div class="dc-at-motivos-header"><span class="dc-at-motivos-kicker">PADRÕES RECORRENTES</span><h2>O que mais está dando errado</h2><p>Selecione um motivo para filtrar as ocorrências. Frequência não confirma a causa-raiz.</p></div><div id="atMotivosLista"></div></section>
+<div class="dc-at-section-line"><span><b>01</b> FEED DE OCORRÊNCIAS</span><small>Selecione um evento para abrir o roteiro de investigação</small></div>
 <div class="dc-at-cols">
- <section class="dc-card dc-at-col bad"><header><span class="dc-at-dot bad"></span><h2>Problemas</h2><span class="dc-at-count" id="atProblemasN">0</span></header><div class="dc-at-list" id="atProblemas"><div class="dc-at-loading">Carregando…</div></div></section>
- <section class="dc-card dc-at-col ok"><header><span class="dc-at-dot ok"></span><h2>Deu certo</h2><span class="dc-at-count" id="atSucessosN">0</span></header><div class="dc-at-list" id="atSucessos"><div class="dc-at-loading">Carregando…</div></div></section>
+ <section class="dc-card dc-at-col bad" aria-labelledby="atProblemTitle"><header><div><div class="dc-at-col-eyebrow">REQUER ATENÇÃO</div><div class="dc-at-col-headline"><span class="dc-at-dot bad"></span><h2 id="atProblemTitle">Falhas e alertas</h2><span class="dc-at-count" id="atProblemasN">0</span></div><p>Verifique as evidências e acompanhe o resultado após corrigir.</p></div><a href="problemas.html" class="dc-at-col-link">Central de Problemas <i data-lucide="arrow-up-right"></i></a></header><div class="dc-at-list" id="atProblemas"><div class="dc-at-loading">Carregando…</div></div></section>
+ <section class="dc-card dc-at-col ok" aria-labelledby="atSuccessTitle"><header><div><div class="dc-at-col-eyebrow">REGISTRO DE SUCESSOS</div><div class="dc-at-col-headline"><span class="dc-at-dot ok"></span><h2 id="atSuccessTitle">Deu certo</h2><span class="dc-at-count" id="atSucessosN">0</span></div><p>Eventos concluídos e evidências de funcionamento.</p></div></header><div class="dc-at-list" id="atSucessos"><div class="dc-at-loading">Carregando…</div></div></section>
 </div>
+<footer class="dc-at-footer"><i data-lucide="shield-check"></i> Ações de diagnóstico são somente leitura. O status de uma falha só muda quando os dados do monitoramento registrarem nova evidência.</footer>
 </div></main></div>
-<script src="assets/dev-console-core.js"></script><script src="assets/dev-console-atividade.js"></script></body></html>
+<script src="assets/dev-console-core.js"></script><script src="assets/dev-console-atividade-motion.js?v=1"></script><script src="assets/dev-console-atividade.js?v=2"></script></body></html>
