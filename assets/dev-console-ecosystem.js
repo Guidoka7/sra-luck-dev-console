@@ -256,7 +256,7 @@ const moduleProbes={
  }
  window.openEcosystemNode=id=>{
   selectedHealth=id;
-  if(id==='cliente-login')loginDrawer();else ordinaryDrawer(id);
+  if(id==='cliente-login')loginDrawer();else if(!window.openEcosystemOperations?.(id))ordinaryDrawer(id);
  };
  $('inspectNode').onclick=()=>window.openEcosystemNode(selectedHealth);
  $('refreshHealth').onclick=verify;
