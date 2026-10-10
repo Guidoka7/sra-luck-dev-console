@@ -719,6 +719,45 @@
 
   const EXTRAS = { rd_station: [['operacao', 'Monitoramento', abaRdOperacao], ['origens', 'Funis e origem', abaOrigens], ['importacoes', 'Importações', abaCrm]], conta_azul: [['central', 'Central', abaCentralContaAzul], ['operacao', 'Operação', abaContaAzul]] };
 
+
+  // Layout compacto compartilhado pelos drawers. Somente apresentação e navegação:
+  // todos os painéis originais permanecem montados, preservando formulários, IDs e eventos.
+  function montarDrawer(abas, ativa, id) {
+    const prefixo = 'dc-int-' + String(id).replace(/[^a-z0-9_-]/gi, '-').toLowerCase() + '-';
+    const indice = new Map(abas.map((aba) => [aba[0], aba]));
+    const grupos = [
+      ['CONFIGURAÇÃO', ['visao', 'funcoes', 'dados']],
+      ['OPERAÇÃO', ['central', 'operacao', 'origens', 'importacoes', 'sync', 'webhooks']],
+      ['AUDITORIA', ['historico', 'regras']]
+    ];
+    const nav = grupos.map(([titulo, chaves]) => {
+      const existentes = chaves.filter((chave) => indice.has(chave));
+      if (!existentes.length) return '';
+      return '<div class="dc-int-nav-group" role="presentation">' +
+        '<span class="dc-int-nav-label">' + esc(titulo) + '</span>' +
+        existentes.map((chave) => {
+          const ativo = chave === ativa;
+          return '<button type="button" role="tab" id="' + prefixo + 'tab-' + chave +
+            '" aria-controls="' + prefixo + 'panel-' + chave +
+            '" aria-selected="' + String(ativo) + '" tabindex="' + (ativo ? '0' : '-1') +
+            '" data-aba="' + chave + '" class="' + (ativo ? 'active' : '') +
+            '"><span>' + esc(indice.get(chave)[1]) + '</span></button>';
+        }).join('') + '</div>';
+    }).join('');
+    const paineis = abas.map(([chave, , html]) =>
+      '<section class="dc-int-tab-panel" role="tabpanel" id="' + prefixo + 'panel-' + chave +
+      '" aria-labelledby="' + prefixo + 'tab-' + chave +
+      '" data-painel="' + chave + '"' + (chave === ativa ? '' : ' hidden') + '>' +
+      html + '</section>'
+    ).join('');
+    return '<div class="dc-int-drawer-layout">' +
+      '<nav class="dc-int-drawer-nav" role="tablist" aria-label="Abas da integração">' + nav + '</nav>' +
+      '<main class="dc-int-drawer-main"><header class="dc-int-panel-heading">' +
+      '<small>INTEGRAÇÃO / CONTROLE</small><h3 data-current-tab>' +
+      esc(indice.get(ativa)?.[1] || 'Visão') +
+      '</h3></header>' + paineis + '</main></div>';
+  }
+
   // ------------------------------------------------------------------ drawer
 
   /** Drawer do padrão. partes: { topo, credenciais, eventos, extras, rodape } em HTML já montado pela página. */
@@ -744,8 +783,8 @@
     // Ao reabrir depois de salvar, volta para a mesma aba.
     const ativa = S.aba?.id === id && abas.some(([k]) => k === S.aba.aba) ? S.aba.aba : 'visao';
     S.aba = { id, aba: ativa };
-    const ov = DC.openDrawer(i.nome, `<div class="dc-tabs" role="tablist">${abas.map(([k, l]) => `<button type="button" data-aba="${k}" class="${k === ativa ? 'active' : ''}">${esc(l)}</button>`).join('')}</div>${abas.map(([k, , h]) => `<section data-painel="${k}"${k === ativa ? '' : ' hidden'}>${h}</section>`).join('')}`, { footer: partes.rodape || '' });
-    ov.querySelector('.dc-drawer')?.classList.add('wide');
+    const ov = DC.openDrawer(i.nome, montarDrawer(abas, ativa, id), { footer: partes.rodape || '' });
+    ov.querySelector('.dc-drawer')?.classList.add('wide', 'dc-integration-drawer');
     const carregados = new Set();
     const carregarExtra = (k) => {
       const ex = extras.find(([x]) => x === k), alvo = ov.querySelector(`[data-extra="${k}"]`);
@@ -782,6 +821,17 @@
       const q = busca.value.trim().toLowerCase();
       busca.closest('.dc-rd-filtro')?.querySelectorAll('[data-busca]').forEach((l) => { l.hidden = Boolean(q) && !l.dataset.busca.includes(q); });
     });
+    ov.addEventListener('keydown', (e) => {
+      const atual = e.target.closest?.('.dc-int-drawer-nav [data-aba]');
+      if (!atual || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      const botoes = Array.from(ov.querySelectorAll('.dc-int-drawer-nav [data-aba]'));
+      const indice = botoes.indexOf(atual);
+      const proximo = e.key === 'Home' ? 0 : e.key === 'End' ? botoes.length - 1 :
+        (indice + (e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1) + botoes.length) % botoes.length;
+      e.preventDefault();
+      botoes[proximo]?.focus();
+      botoes[proximo]?.click();
+    });
     ov.addEventListener('click', async (e) => {
       const atualizarCatalogo = e.target.closest?.('[data-rd-atualizar-catalogo]');
       if (atualizarCatalogo) {
@@ -813,10 +863,19 @@
       }
       const b = e.target.closest('[data-aba]');
       if (b) {
-        S.aba = { id, aba: b.dataset.aba };
-        ov.querySelectorAll('[data-aba]').forEach((x) => x.classList.toggle('active', x === b));
-        ov.querySelectorAll('[data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== b.dataset.aba; });
-        carregarExtra(b.dataset.aba);
+        const chave = b.dataset.aba;
+        S.aba = { id, aba: chave };
+        ov.querySelectorAll('[data-aba]').forEach((x) => {
+          const selecionada = x === b;
+          x.classList.toggle('active', selecionada);
+          x.setAttribute('aria-selected', String(selecionada));
+          x.tabIndex = selecionada ? 0 : -1;
+        });
+        ov.querySelectorAll('[data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== chave; });
+        const titulo = ov.querySelector('[data-current-tab]');
+        if (titulo) titulo.textContent = abas.find(([k]) => k === chave)?.[1] || '';
+        ov.querySelector('.dc-drawer-body')?.scrollTo(0, 0);
+        carregarExtra(chave);
         return;
       }
       const imp = e.target.closest('[data-imp]');
