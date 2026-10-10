@@ -183,7 +183,7 @@
    'Rota: '+[t.metodo,t.rota].filter(Boolean).join(' '),
    'Request ID: '+String(t.requestId||'—'),
    'Orientação sugerida (não confirmada): '+p.titulo,
-   'Confirmar resolução somente após novo teste comprovado.'].join('\\n');
+   'Confirmar resolução somente após novo teste comprovado.'].join('\n');
  }
  function abrir(id){
   const it=S.itens.get(id);if(!it)return;
@@ -248,7 +248,7 @@
    const qs=new URLSearchParams({dias:String(S.dias)});if(S.cliente)qs.set('cliente',S.cliente);
    const r=await DC.api(`/api/admin/monitoramento-jornada?${qs}`,{timeout:30000});
    if(!r.ok){
-    S.data=null;S.itens.clear();$('atPriority').hidden=true;$('atHeroSignal').className='dc-at-hero-signal neutral';
+    S.data=null;S.itens.clear();$('atPriority').hidden=true;$('atMotivos').hidden=true;$('atMotivosLista').innerHTML='';$('atHeroSignal').className='dc-at-hero-signal neutral';
     $('atHeroHeadline').textContent='Monitoramento indisponível';$('atHeroSub').textContent='Não foi possível verificar os eventos agora; consulte a Central de Problemas enquanto a conexão é restabelecida.';
     ['atFalhas','atAlertas','atOk','atClientes'].forEach(id=>$(id).textContent='—');
     ['atProblemasN','atSucessosN'].forEach(id=>$(id).textContent='—');
