@@ -85,6 +85,7 @@
   if(document.querySelector('link[data-dev-control-v2]'))return;
   const style=document.createElement('link');style.rel='stylesheet';style.href='assets/dev-console-command-v2.css?v=1';style.dataset.devControlV2='1';document.head.appendChild(style);
   const script=document.createElement('script');script.src='assets/dev-console-command-v2.js?v=1';script.defer=true;document.head.appendChild(script);
+  if(document.querySelector('.dc-overview-workspace')){const evidence=document.createElement('script');evidence.src='assets/dev-console-freshness.js?v=1';evidence.defer=true;document.head.appendChild(evidence);}
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
