@@ -36,6 +36,11 @@
    const marker=g.querySelector('circle:not([stroke])');
    if(marker)marker.setAttribute('fill',h.tone);
   });
+  document.querySelectorAll('#world .edges path[data-target]').forEach(path=>{
+   const h=getHealth(path.getAttribute('data-target'));
+   path.setAttribute('stroke',h.key==='unknown'?'#526a81':h.tone);
+   path.setAttribute('opacity',h.key==='unknown'?'0.27':h.key==='bad'?'0.9':'0.66');
+  });
   const label=$('live-state');
   const monitored=Object.keys(observed).length;
   if(label)label.textContent=monitored?monitored+' verificações correlacionadas':'Sem leitura comprovada';
