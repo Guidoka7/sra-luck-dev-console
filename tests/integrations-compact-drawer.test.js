@@ -83,3 +83,34 @@ test('Gemini preserves publishing workflow with separate history tab', () => {
     assert.match(page, new RegExp(action+'\\(this\\)|'+action+'\\(\\)'));
   }
 });
+
+test('integration workbench keeps all original functional mounting points', () => {
+  for (const id of ['inLive','inCred','inAttention','inCustom','inCustomSub','inServices','inCustomList','inHistory','inGroups','inSearch','inTabs','refreshBtn','customCheck','customNew']) {
+    assert.match(page,new RegExp('id="'+id+'"'));
+  }
+  assert.match(page,/dc-int-workbench/);
+  assert.match(page,/dc-int-page-heading/);
+  assert.match(page,/dc-int-metrics/);
+  assert.match(page,/data-tab="services"/);
+  assert.match(page,/data-tab="custom"/);
+  assert.match(page,/data-tab="history"/);
+});
+test('operational filters and layout switches are accessible and keep old provider actions', () => {
+  assert.match(page, /function renderServices\(/);
+  assert.match(page, /function setHealth\(/);
+  assert.match(page, /function setLayout\(/);
+  assert.match(page, /function resetIntegrationFilters\(/);
+  assert.match(page, /data-health="attention"/);
+  assert.match(page, /data-layout="list"/);
+  for (const action of ["testProvider(","oauthRd(","openProvider(","customAct(","customEdit(","customDelete("]) {
+    assert.ok(page.includes(action), "missing action " + action);
+  }
+});
+test('page animations are local, progressive and respect reduced motion', () => {
+  const motion=fs.readFileSync(path.join(root, 'assets/dev-console-integracoes-motion.js'),'utf8');
+  assert.match(page, /dev-console-integracoes-motion\.js\?v=1/);
+  assert.match(motion, /prefers-reduced-motion: reduce/);
+  assert.match(motion, /Element\.prototype\.animate/);
+  assert.match(motion, /window\.dcIntegrationsAnimate/);
+  assert.ok(!page.includes('https://cdn.'), 'CSP must continue to block external scripts');
+});
