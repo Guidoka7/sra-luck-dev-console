@@ -66,7 +66,7 @@
 </div></main></div>
 <script src="assets/dev-console-core.js"></script><script src="assets/dev-console-crm-campos.js?v=2"></script>
   <script src="assets/dev-console-integracoes.js?v=13"></script><script>
-const I={status:null,creds:null,history:[],vapid:null,custom:[],customAvailable:true,group:'',tab:'services',gemini:{messages:[],hoje:null,candidate:null,thread:[]}};
+const I={status:null,creds:null,history:[],vapid:null,custom:[],customAvailable:true,group:'',health:'all',view:'grid',tab:'services',gemini:{messages:[],hoje:null,candidate:null,thread:[]}};
 const LOGOS={mercado_pago:'mercado_pago.svg',conta_azul:'conta_azul.svg',rd_station:'rd_station.svg',gemini:'gemini.svg',bb:'bb.svg',santander:'santander.svg',sicredi:'sicredi.svg',brb:'brb.svg',efi:'efi.svg'};
 const FULL=new Set(['conta_azul','bb']);
 const GROUPS={pagamentos:'Pagamentos',crm:'CRM',comunicacao:'Comunicação',bancos:'Bancos'};
@@ -75,20 +75,62 @@ function logo(id,name){const f=LOGOS[id];if(f)return `<span class="dc-logo-tile$
 function stateOf(x){return x.conexaoLiveVerificada?'conectada':(x.estadoValidacao||x.estado)}
 function credsOf(id){const p=(I.creds?.provedores||[]).find(v=>v.id===id);const campos=p?.campos||[];const req=campos.filter(c=>c.obrigatorio);return{campos,ok:req.filter(c=>c.origem!=='nao_configurado').length,total:req.length}}
 function canTest(id){return Boolean(id)}
+
 function card(x){
- const st=stateOf(x),pair=STATE[st]||[st||x.estado,'neutral'],label=pair[0],tone=pair[1],c=credsOf(x.id);
+ const st=stateOf(x),pair=STATE[st]||[st||x.estado,'neutral'],label=pair[0],tone=pair[1],cred=credsOf(x.id);
  const attention=['erro_autenticacao','erro_configuracao','indisponivel','base_incompleta','aguardando_validacao'].includes(st)?'attention':'';
- const test=x.ultimaVerificacao?DC.relTime(x.ultimaVerificacao):'nunca';
+ const test=x.ultimaVerificacao?DC.relTime(x.ultimaVerificacao):'Nunca';
  const latency=x.latenciaMs!=null?x.latenciaMs+' ms':'—';
- const testBtn=canTest(x.id)?'<button class="dc-btn" onclick="testProvider(\''+x.id+'\',this)">Testar conexão real</button>':'';
- const oauth=x.id==='rd_station'?'<button class="dc-btn" onclick="oauthRd()">Conectar OAuth</button>':'';
- const config='<button class="dc-btn" onclick="openProvider(\''+x.id+'\')">Configurar</button>';
- const creds=c.total?(c.ok+'/'+c.total):(x.credenciaisConfiguradas?'OK':'—');
- return '<article class="dc-int-card '+attention+'"><div class="dc-int-top">'+logo(x.id,x.nome)+'<div><strong>'+DC.esc(x.nome)+'</strong><small>'+DC.esc(GROUPS[x.grupo]||x.grupo||'')+'</small></div>'+DC.chip(label,tone)+'</div><div class="dc-int-facts"><div><small>Credenciais</small><b>'+creds+'</b></div><div><small>Último teste</small><b>'+test+'</b></div><div><small>Latência</small><b>'+latency+'</b></div></div><p>'+DC.esc(String(x.detalhes||'').slice(0,220))+'</p><div class="dc-int-actions">'+testBtn+oauth+config+'</div></article>'
+ const testBtn=canTest(x.id)?'<button class="dc-btn dc-int-test-action" onclick="testProvider(\''+x.id+'\',this)" title="Executar teste real">Testar</button>':'';
+ const oauth=x.id==='rd_station'?'<button class="dc-btn dc-int-oauth-action" onclick="oauthRd()">OAuth</button>':'';
+ const config='<button class="dc-btn primary dc-int-manage-action" onclick="openProvider(\''+x.id+'\')">Gerenciar <span aria-hidden="true">↗</span></button>';
+ const credLabel=cred.total?(cred.ok+'/'+cred.total):(x.credenciaisConfiguradas?'OK':'—');
+ const descricao=DC.esc(String(x.detalhes||'Sem descrição informada pelo provedor.').slice(0,210));
+ return '<article class="dc-int-card '+attention+'" data-provider="'+DC.esc(x.id)+'">'+
+  '<div class="dc-int-top">'+logo(x.id,x.nome)+'<div class="dc-int-provider-title"><strong>'+DC.esc(x.nome)+'</strong><small>'+DC.esc(GROUPS[x.grupo]||x.grupo||'Serviço externo')+'</small></div><span class="dc-int-provider-state">'+DC.chip(label,tone)+'</span></div>'+
+  '<p class="dc-int-description">'+descricao+'</p>'+
+  '<div class="dc-int-facts"><div><small>Credenciais</small><b>'+credLabel+'</b></div><div><small>Último teste</small><b>'+DC.esc(test)+'</b></div><div><small>Latência</small><b>'+DC.esc(latency)+'</b></div></div>'+
+  '<div class="dc-int-actions">'+testBtn+oauth+config+'</div></article>'
 }
-function renderServices(){const all=I.status?.integracoes||[];const q=(DC.$('inSearch').value||'').toLowerCase();const groups=[...new Set(all.map(x=>x.grupo))];DC.$('inGroups').innerHTML=[['','Todas'],...groups.map(g=>[g,GROUPS[g]||g])].map(([g,l])=>`<button class="${I.group===g?'active':''}" onclick="setGroup('${g}')">${DC.esc(l)} <span class="dc-muted">${g?all.filter(x=>x.grupo===g).length:all.length}</span></button>`).join('');const rows=all.filter(x=>(!I.group||x.grupo===I.group)&&(!q||x.nome.toLowerCase().includes(q))).sort((a,b)=>Number(b.conexaoLiveVerificada)-Number(a.conexaoLiveVerificada)||Number(b.credenciaisConfiguradas)-Number(a.credenciaisConfiguradas)||(a.estado==='planejado')-(b.estado==='planejado'));DC.$('inServices').innerHTML=rows.map(card).join('')||'<div class="dc-empty">Nenhuma integração para este filtro.</div>';window.lucide?.createIcons()}
+function isValidIntegration(x){return x.conexaoLiveVerificada===true&&x.ativo===true}
+function renderServices(){
+ const all=I.status?.integracoes||[];
+ const q=(DC.$('inSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+ const groups=[...new Set(all.map(x=>x.grupo).filter(Boolean))];
+ DC.$('inGroups').innerHTML=[['','Todas'],...groups.map(g=>[g,GROUPS[g]||g])].map(([g,l])=>
+  `<button type="button" class="${I.group===g?'active':''}" aria-pressed="${String(I.group===g)}" onclick="setGroup('${DC.esc(g)}')">${DC.esc(l)} <span>${g?all.filter(x=>x.grupo===g).length:all.length}</span></button>`).join('');
+ const rows=all.filter(x=>(!I.group||x.grupo===I.group)&&(!q||[x.nome,GROUPS[x.grupo]||x.grupo,x.detalhes].some(v=>String(v||'').toLocaleLowerCase('pt-BR').includes(q)))&&
+   (I.health==='all'||(I.health==='valid'?isValidIntegration(x):!isValidIntegration(x))))
+  .sort((a,b)=>Number(isValidIntegration(b))-Number(isValidIntegration(a))||Number(b.credenciaisConfiguradas)-Number(a.credenciaisConfiguradas)||(a.estado==='planejado')-(b.estado==='planejado'));
+ const wrap=DC.$('inServices');
+ wrap.classList.toggle('is-list',I.view==='list');
+ wrap.innerHTML=rows.map(card).join('')||'<div class="dc-int-empty-state"><strong>Nenhum serviço encontrado</strong><span>Experimente outra categoria, estado ou termo de busca.</span><button class="dc-btn" onclick="resetIntegrationFilters()">Limpar filtros</button></div>';
+ DC.$('inResultsCount').textContent=rows.length+' de '+all.length+' integrações';
+ DC.$('inWorkbenchSub').textContent=all.length+' provedores no catálogo';
+ DC.$('inTabServicesCount').textContent=String(all.length);
+ document.querySelectorAll('[data-health]').forEach(b=>{b.classList.toggle('active',b.dataset.health===I.health);b.setAttribute('aria-pressed',String(b.dataset.health===I.health))});
+ document.querySelectorAll('[data-layout]').forEach(b=>{b.classList.toggle('active',b.dataset.layout===I.view);b.setAttribute('aria-pressed',String(b.dataset.layout===I.view))});
+ window.lucide?.createIcons();
+ window.dcIntegrationsAnimate?.(wrap);
+}
 function setGroup(g){I.group=g;renderServices()}
-function summary(){const all=I.status?.integracoes||[];DC.$('inLive').textContent=all.filter(x=>x.conexaoLiveVerificada===true&&x.ativo===true).length+'/'+all.length;DC.$('inCred').textContent=all.filter(x=>x.credenciaisConfiguradas).length;const att=all.filter(x=>['erro_autenticacao','erro_configuracao','indisponivel','base_incompleta','aguardando_validacao'].includes(stateOf(x))).length+I.custom.filter(a=>a.enabled&&a.last_ok===false).length;DC.$('inAttention').textContent=att;DC.$('inAttention').className=att?'dc-warn-text':'dc-ok-text';const en=I.custom.filter(a=>a.enabled);DC.$('inCustom').textContent=en.length?(en.filter(a=>a.last_ok).length+'/'+en.length):'0';DC.$('inCustomSub').textContent=en.length?'no ar agora':'nenhuma cadastrada'}
+function setHealth(v){if(!['all','valid','attention'].includes(v))return;I.health=v;renderServices()}
+function setLayout(v){if(!['grid','list'].includes(v))return;I.view=v;renderServices()}
+function resetIntegrationFilters(){I.group='';I.health='all';const input=DC.$('inSearch');if(input)input.value='';renderServices()}
+function summary(){
+ const all=I.status?.integracoes||[];
+ DC.$('inLive').textContent=all.filter(isValidIntegration).length+'/'+all.length;
+ DC.$('inCred').textContent=all.filter(x=>x.credenciaisConfiguradas).length;
+ const att=all.filter(x=>['erro_autenticacao','erro_configuracao','indisponivel','base_incompleta','aguardando_validacao'].includes(stateOf(x))).length+I.custom.filter(a=>a.enabled&&a.last_ok===false).length;
+ DC.$('inAttention').textContent=att;
+ DC.$('inAttention').classList.toggle('dc-warn-text',att>0);
+ DC.$('inAttention').classList.toggle('dc-ok-text',att===0);
+ const en=I.custom.filter(a=>a.enabled);
+ DC.$('inCustom').textContent=en.length?(en.filter(a=>a.last_ok).length+'/'+en.length):'0';
+ DC.$('inCustomSub').textContent=en.length?'disponíveis / ativas':'nenhuma cadastrada';
+ DC.$('inTabCustomCount').textContent=String(I.custom.length);
+ DC.$('inTabHistoryCount').textContent=String(I.history.length);
+}
 function geminiStatusLabel(s){return s==='pronta'?'Publicada':s==='aguardando_aprovacao'?'Aguardando aprovação':s==='falha_geracao'?'Falha na geração':s==='gerando'?'Preparando':'Sem mensagem'}
 function geminiBubble(who,text,meta=''){return `<div style="display:flex;justify-content:${who==='user'?'flex-end':'flex-start'};margin:6px 0"><div style="max-width:86%;border:1px solid var(--line);background:${who==='user'?'var(--robg)':'var(--s1)'};border-radius:10px;padding:8px 9px;font-size:10px;line-height:1.5"><div>${DC.esc(text)}</div>${meta?`<div class="dc-muted" style="font-size:8px;margin-top:4px">${DC.esc(meta)}</div>`:''}</div></div>`}
 function geminiDrawerBody(){
@@ -176,6 +218,26 @@ async function testProvider(id,btn){const rd=id==='rd_station';const endpoint=rd
 async function syncRd(btn){if(!await DC.modal('Importar do RD Station','<div class="dc-note">Lê o RD (somente leitura) com o funil, as etapas e o mapeamento configurados. Clientes novas entram em Aguardando cadastro; duplicidades vão para revisão no Admin.</div>',{confirmText:'Importar agora'}))return;const r=await DC.action(btn,()=>DC.api('/api/admin/integrations/rd-station/importar',{method:'POST',body:{},timeout:30000}));if(r?.ok){if(r.data?.iniciado){DC.toast('Importação do RD iniciada em segundo plano. O histórico será atualizado automaticamente.');setTimeout(()=>load(),1500);setTimeout(()=>load(),6000)}else DC.toast(`RD: ${r.data.totalRd??0} lida(s), ${r.data.criadas??0} nova(s), ${(r.data.duplicadas??0)+(r.data.clienteExistente??0)} para revisar.`)}load()}
 async function oauthRd(){const r=await DC.api('/api/admin/integrations/rd-station/authorize-url');const url=r.data?.url||r.data?.authorizeUrl||r.data?.authorizationUrl;if(!r.ok||!url)return DC.toast(r.error||'Não foi possível iniciar o OAuth.',true);window.open(url,'_blank','noopener')}
 async function load(){if(!await DC.guard())return;const [st,cr,hi,va]=await Promise.all([DC.api('/api/admin/integrations/status'),DC.api('/api/admin/integrations/credenciais'),DC.api('/api/admin/integrations/historico'),DC.api('/api/admin/integrations/web-push/vapid'),DCIntegracoes.carregar()]);if(!st.ok){DC.$('inNotice').innerHTML=`<div class="dc-warn-box" style="margin-bottom:10px">${DC.esc(st.error||'Integrações do Sra Luck indisponíveis.')}</div>`;DC.$('inServices').innerHTML='<div class="dc-empty">Sem dados do Sra Luck.</div>';DC.setTopStatus('Sra Luck indisponível','warn')}else{const ce=DCIntegracoes.erro();DC.$('inNotice').innerHTML=ce?`<div class="dc-note" style="margin-bottom:10px">${DC.esc(ce)} Os detalhes disponíveis continuam no drawer compacto; funções sem catálogo não são exibidas.</div>`:'';I.status=st.data;DC.setTopStatus('Integrações carregadas','ok')}I.creds=cr.ok?cr.data:null;I.history=hi.ok?(hi.data?.eventos||[]):[];I.vapid=va.ok?va.data:null;renderServices();renderHistory();summary()}
-document.addEventListener('DOMContentLoaded',()=>{DC.$('inTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{DC.$('inTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));['services','custom','history'].forEach(t=>DC.$('tab-'+t).style.display=t===b.dataset.tab?'':'none')});DC.$('inSearch').oninput=renderServices;DC.$('refreshBtn').onclick=()=>{load();loadCustom()};DC.$('customNew').onclick=()=>customSave(null);DC.$('customCheck').onclick=e=>DC.action(e.currentTarget,async()=>{await loadCustom(true);return{ok:true}},{success:'APIs testadas.'});load();loadCustom();DC.poll(load,90000)});
-Object.assign(window,{setGroup,testProvider,syncRd,oauthRd,openProvider,openGeminiDrawer,geminiPrepare,geminiAsk,geminiAnother,geminiPublish,customAct,customEdit,customDelete});
+document.addEventListener('DOMContentLoaded',()=>{
+ DC.$('inTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  I.tab=b.dataset.tab;
+  DC.$('inTabs').querySelectorAll('button').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-selected',String(x===b))});
+  ['services','custom','history'].forEach(t=>{const p=DC.$('tab-'+t);p.hidden=t!==b.dataset.tab;p.style.display=t===b.dataset.tab?'':'none'});
+  window.dcIntegrationsAnimate?.(DC.$('tab-'+b.dataset.tab));
+ });
+ document.querySelectorAll('[data-health]').forEach(b=>b.onclick=()=>setHealth(b.dataset.health));
+ document.querySelectorAll('[data-layout]').forEach(b=>b.onclick=()=>setLayout(b.dataset.layout));
+ DC.$('inSearch').oninput=renderServices;
+ DC.$('inSearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.currentTarget.value='';renderServices()}});
+ document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)&&!document.querySelector('.dc-overlay')){
+   e.preventDefault();DC.$('inSearch')?.focus();
+  }
+ });
+ DC.$('refreshBtn').onclick=()=>{load();loadCustom()};
+ DC.$('customNew').onclick=()=>customSave(null);
+ DC.$('customCheck').onclick=e=>DC.action(e.currentTarget,async()=>{await loadCustom(true);return{ok:true}},{success:'APIs testadas.'});
+ load();loadCustom();DC.poll(load,90000);
+});
+Object.assign(window,{setHealth,setLayout,resetIntegrationFilters,setGroup,testProvider,syncRd,oauthRd,openProvider,openGeminiDrawer,geminiPrepare,geminiAsk,geminiAnother,geminiPublish,customAct,customEdit,customDelete});
 </script><script src="assets/dev-console-integracoes-editor.js?v=3"></script></body></html>
