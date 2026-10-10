@@ -46,7 +46,7 @@ test('drawer styling is isolated, responsive and respects reduced motion', () =>
 test('integration page preserves existing JS entrypoints and cache busting', () => {
   assert.match(page, /dev-console-integracoes\.js\?v=13/);
   assert.match(page, /dev-console-integracoes-editor\.js\?v=3/);
-  assert.match(page, /dev-console\.css\?v=4/);
+  assert.match(page, /dev-console\.css\?v=5/);
   assert.match(page, /function renderGeminiDrawer\(/);
   assert.match(page, /dc-gemini-drawer/);
 });
