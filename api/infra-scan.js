@@ -245,6 +245,11 @@ module.exports=async function handler(req,res){
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const actor=await requireSession(req,res,'infrastructure.view');if(!actor)return;
 
+  if(mode==='qa-matrix'){
+   const {runHomologation}=require('./_lib/homologation-matrix');
+   const report=await runHomologation();
+   return json(res,200,report);
+  }
   if(mode==='module-ops'){
    const module=String(req.query?.module||'').toLowerCase();
    if(!['supabase','supabase-dev','vercel','github','stores'].includes(module))return json(res,400,{erro:'Módulo desconhecido.'});
