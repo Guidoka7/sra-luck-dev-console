@@ -62,6 +62,8 @@ const localLinks=def=>{
   x.push({label:'Métricas e infraestrutura',href:'infraestrutura.html'});
  if(['qa','security','audit'].includes(def.kind))x.push({label:'Central de ocorrências',href:'problemas.html'});
  if(def.scope!=='excluded'&&['integracoes','int-rd','int-ca','int-meta','int-google','int-gemini'].includes(def.id))x.push({label:'Credenciais e testes',href:'integracoes.html'});
+ if(def.scope!=='excluded'&&['mobile','secrets','github','vercel'].includes(def.kind))
+  x.push({label:'Configurar credenciais autorizadas',href:'conexoes.html'});
  if(['dev-deploy','infra-git','infra-vercel'].includes(def.id))x.push({label:'Deploys e CI',href:'engenharia.html'});
  return [...base,...x].filter((x,i,arr)=>safeRoute(x.href)&&arr.findIndex(y=>y.href===x.href)===i);
 };
