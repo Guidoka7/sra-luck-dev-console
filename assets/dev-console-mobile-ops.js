@@ -4,6 +4,28 @@
 (()=>{
 'use strict';
 const labels={firebase:'Firebase · Notificações FCM',play:'Google Play · Revisão e versões',apple:'App Store Connect · Revisão e versões',cloud:'Google Cloud Build · Compilações'};
+const guides={
+ firebase:{url:'https://console.firebase.google.com/',title:'Configurar diagnóstico FCM',steps:[
+ 'No Firebase da Sra. Luck, abra Configurações do projeto e confirme o project ID sra-luck.',
+ 'No Google Cloud do mesmo projeto, habilite Firebase Cloud Messaging API (V1).',
+ 'Crie uma identidade técnica com permissão de envio FCM restrita ao projeto; salve o JSON somente no cofre do Dev.',
+ 'Abra o teste validate_only com token de um aparelho QA. Esse teste NÃO confirma entrega; depois faça QA em aparelho real.']},
+ play:{url:'https://play.google.com/console/',title:'Autorizar Google Play',steps:[
+ 'No Play Console, confirme o package ID definitivo antes de publicar.',
+ 'Vincule uma conta de serviço Google Cloud na seção de acesso à API da Play e dê as permissões mínimas para consultar faixas.',
+ 'Cadastre o JSON da conta de serviço no cofre Dev; a consulta usa uma edição temporária não publicada.',
+ 'Revise a trilha interna e produção, com estado oficial da API. Sem app publicado, não há versões reais para exibir.']},
+ apple:{url:'https://appstoreconnect.apple.com/access/api',title:'Autorizar App Store Connect',steps:[
+ 'Confirme o Bundle ID no Apple Developer / App Store Connect.',
+ 'Crie uma chave App Store Connect API com acesso mínimo de leitura às versões.',
+ 'Cadastre Issuer ID, Key ID e chave privada .p8 no cofre Dev. Nunca cole o .p8 em logs.',
+ 'Depois de autenticada, a aba mostra estados oficiais como WAITING_FOR_REVIEW ou IN_REVIEW.']},
+ cloud:{url:'https://console.cloud.google.com/cloud-build/triggers',title:'Configurar builds e disparos',steps:[
+ 'Selecione o projeto Google Cloud e a região do Cloud Build.',
+ 'Configure conta de serviço e permissões mínimas para listar builds e consultar o trigger.',
+ 'Cadastre o Trigger ID e a branch de compilação; privilégios adicionais são necessários para executá-lo/pausá-lo.',
+ 'Modo automático refere-se SOMENTE ao trigger Cloud Build. Publicação na loja requer pipeline, assinatura e revisão separados.']}
+};
 const vault={firebase:'mobile_firebase',play:'mobile_google_play',apple:'mobile_app_store',cloud:'mobile_google_cloud'};
 const esc=s=>window.DC.esc(s);
 const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n};
@@ -14,6 +36,16 @@ function provider(name,p,root){
  const header=el('div','ops-mobile-provider-head');
  header.append(el('strong','',labels[name]),el('span','ops-mobile-pill '+(p?.state==='observed'||p?.state==='authenticated'?'ok':p?.configured?'warn':'unknown'),state(p?.state)));
  section.append(header);
+ const help=guides[name];if(help){
+   const details=el('details','ops-mobile-config');
+   details.append(el('summary','','Guia de homologação · '+help.title));
+   const wrap=el('div','ops-mobile-config-form');
+   const steps=document.createElement('ol');steps.className='ops-mobile-steps';
+   for(const s of help.steps){const li=document.createElement('li');li.textContent=s;steps.append(li)}
+   wrap.append(steps);
+   const a=el('a','dc-btn','Abrir console oficial ↗');a.href=help.url;a.target='_blank';a.rel='noopener noreferrer';wrap.append(a);
+   details.append(wrap);section.append(details);
+ }
  if(p?.reason)section.append(el('p','ops-mobile-explainer',p.reason));
  if(name==='firebase'){
   row(section,'Projeto Firebase',p?.projectId||p?.reactSource?.projectId||'Sem confirmação');
@@ -91,11 +123,11 @@ async function loadFields(form){
  form.append(el('p','ops-subtle','Os segredos atuais não são exibidos. Campos vazios não modificam conexões existentes.'));
  for(const field of entry.fields){
   const block=el('div','ops-mobile-secret-row');
-  const label=el('label','',field.label);const id='ops-'+field.key;
+  const label=el('label','',field.label+(field.configured?' · já cadastrada':' · precisa configurar'));const id='ops-'+field.key;
   label.htmlFor=id;block.append(label);
   const controls=el('div','ops-mobile-secret-controls');
   const input=document.createElement('input');input.id=id;input.name=field.key;input.type=field.secret?'password':'text';
-  input.placeholder=field.configured?'Configurado · deixe vazio para manter':'Não configurado';
+  input.placeholder=field.configured?'Configurado via '+(field.source==='cofre_dev'?'cofre':'ambiente')+' · deixe vazio para manter':'Ainda não cadastrado';
   input.autocomplete='off';input.disabled=!canManage;input.maxLength=field.secret?30000:240;
   controls.append(input);
   const button=el('button','dc-btn','Salvar');button.type='button';button.disabled=!canManage;
