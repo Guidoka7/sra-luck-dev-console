@@ -85,7 +85,7 @@
     const providers=inf.providers||{};
     for(const [id,key] of [['infra-supabase','supabase'],['infra-vercel','vercel'],['infra-backup','backups']]){
      const x=providers[key];
-     if(x && x.configured!==false && typeof x.ok==='boolean')setObserved(id,x.ok?'ok':'bad',x.ok?'Provedor respondeu ao teste de infraestrutura.':'Provedor acusou erro; abra Infraestrutura.','/api/infra-overview · '+key);
+     if(x && x.configured!==false && typeof x.ok==='boolean')setObserved(id,'warn',x.ok?'API do provedor respondeu, mas os fluxos e limites ainda exigem verificação das métricas.':'API do provedor falhou; isso não comprova queda do serviço. Confira os sinais e os logs.','/api/infra-overview · '+key);
     }
     const signals=Array.isArray(inf.signals)?inf.signals:[];
     if(signals.length){
