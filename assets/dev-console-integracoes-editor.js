@@ -54,15 +54,22 @@
           </div>
         </details>`;
       }
-      return `<div class="dc-ip-credential">
-        <div class="dc-ip-credential-head"><div><strong>${esc(c.label)}</strong>${c.obrigatorio ? '' : ' <span class="dc-muted">(opcional)</span>'}<div style="margin-top:3px">${estadoCredencial(c)}${c.atualizadoEm ? ` <span class="dc-muted">· ${DC.relTime(c.atualizadoEm)}</span>` : ''}</div></div></div>
-        <div class="dc-toolbar" style="margin-top:7px;align-items:stretch">
-          <input class="dc-input" id="${inputId}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${c.origem === 'nao_configurado' ? 'Cadastrar valor' : 'Digite somente para substituir'}" style="flex:1;min-width:180px"/>
-          <button class="dc-btn primary" type="button" onclick="DCIntegrationEditor.saveCredential('${id}','${c.chave}',this)">Salvar</button>
-          ${remover}
+      return `<details class="dc-rd-credential dc-int-secret">
+        <summary>
+          <span class="dc-int-cred-label"><b>${esc(c.label)}${c.obrigatorio ? '' : ' <em>opcional</em>'}</b>
+          <small>${estadoCredencial(c)}${c.atualizadoEm ? ` · ${DC.relTime(c.atualizadoEm)}` : ''}</small></span>
+          <span>Editar</span>
+        </summary>
+        <div class="dc-int-secret-editor">
+          <input class="dc-input" id="${inputId}" type="${type}" autocomplete="off" spellcheck="false"
+            placeholder="${c.origem === 'nao_configurado' ? 'Cadastrar valor' : 'Digite somente para substituir'}"/>
+          <div class="dc-toolbar">
+            <button class="dc-btn primary" type="button" onclick="DCIntegrationEditor.saveCredential('${id}','${c.chave}',this)">Salvar</button>
+            ${remover}
+          </div>
+          <small class="dc-muted">O valor atual nunca é exibido. Ao salvar, ele é cifrado e o campo é limpo.</small>
         </div>
-        <small class="dc-muted">O valor atual nunca volta ao navegador. Ao salvar, ele é cifrado no cofre do Sra Luck e o campo é limpo.</small>
-      </div>`;
+      </details>`;
     };
 
     if (id === 'rd_station') {
@@ -116,7 +123,7 @@
         <div><strong>${p.ativo === true ? 'Integração ativa e validada' : bloqueada ? 'Integração bloqueada por pré-requisito' : 'Integração desativada / requer validação'}</strong><div class="dc-muted">${p.ativo === true ? 'O backend já aprovou a ativação desta configuração.' : bloqueada ? 'Complete os itens pendentes antes de ativar.' : 'Ativar executa uma chamada real ao provedor. Se a autenticação falhar, permanece desligada.'}</div></div>
         <label class="dc-switch" title="${p.ativo === true ? 'Desativar integração' : bloqueada ? 'Complete os pré-requisitos antes de ativar' : 'Validar no provedor e ativar'}"><input type="checkbox" ${p.ativo === true ? 'checked' : ''} ${bloqueada ? 'disabled' : ''} onchange="DCIntegrationEditor.toggleProvider('${id}',this.checked,this)"/><span></span></label>
       </div>
-      <div class="dc-ip-credentials" style="margin-top:8px">${campos || '<div class="dc-empty">Sem campos de credencial.</div>'}</div>`;
+      <div class="dc-rd-credential-grid dc-int-credential-grid" style="margin-top:8px">${campos || '<div class="dc-empty">Sem campos de credencial.</div>'}</div>`;
   }
 
   function editorVapid(p) {
