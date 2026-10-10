@@ -27,7 +27,7 @@ test('PIN, estado e cidade só podem ser salvos com contrato habilitado',()=>{
  assert.match(css,/eco-feature-drawer/);
 });
 test('rota IBGE exige autenticação e UF whitelist',()=>{
- const proxy=fs.readFileSync(p+'/api/ecosystem-cities.js','utf8');
+ const proxy=fs.readFileSync(p+'/api/_lib/ecosystem-cities.js','utf8');
  assert.match(proxy,/requireSession\(req,res,'monitoring.view'\)/);
  assert.match(proxy,/VALID_UF\.has\(uf\)/);
  assert.match(proxy,/servicodados\.ibge\.gov\.br/);
