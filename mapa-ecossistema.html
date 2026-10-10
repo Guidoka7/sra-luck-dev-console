@@ -78,9 +78,9 @@ function trunc(s,lim=26){return s.length>lim?s.slice(0,lim-1)+'…':s}
 function draw(){layout();world.replaceChildren();const edges=el('g',{class:'edges'},world);const nodes=el('g',{class:'nodes'},world);
  Object.keys(positions).forEach(id=>{if(id==='root')return;const p=positions[id],par=positions[parents[id]||'root'],from=par.x+(p.side* (parents[id]?116:123)),to=p.x-p.side*116;el('path',{d:`M ${from} ${par.y} C ${(from+to)/2} ${par.y}, ${(from+to)/2} ${p.y}, ${to} ${p.y}`,stroke:colors[id],'data-target':id,opacity:parents[id]?'.47':'.75'},edges) });
  el('path',{d:'',stroke:'none'},edges);
- const core=el('g',{class:'node root'+(selected==='root'?' selected':''),transform:'translate(0 0)',role:'button',tabindex:'0','aria-label':'Nó central Sra. Luck'},nodes);el('rect',{class:'box',x:-123,y:-43,width:246,height:86,rx:19},core);txt(core,0,-8,'SRA. LUCK','node-name').setAttribute('text-anchor','middle');txt(core,0,14,'ECOSSISTEMA DIGITAL','secondary').setAttribute('text-anchor','middle');txt(core,0,29,'11 EIXOS CONECTADOS','mini').setAttribute('text-anchor','middle');core.addEventListener('click',()=>select('root'));core.addEventListener('keydown',e=>{if(e.key==='Enter')select('root')});
+ const core=el('g',{class:'node root'+(selected==='root'?' selected':''),transform:'translate(0 0)',role:'button',tabindex:'0','aria-label':'Nó central Sra. Luck','data-node-id':'root'},nodes);el('rect',{class:'box',x:-123,y:-43,width:246,height:86,rx:19},core);txt(core,0,-8,'SRA. LUCK','node-name').setAttribute('text-anchor','middle');txt(core,0,14,'ECOSSISTEMA DIGITAL','secondary').setAttribute('text-anchor','middle');txt(core,0,29,'11 EIXOS CONECTADOS','mini').setAttribute('text-anchor','middle');core.addEventListener('click',()=>select('root'));core.addEventListener('keydown',e=>{if(e.key==='Enter')select('root')});
  Object.entries(positions).forEach(([id,p])=>{if(id==='root')return;const n=p.node,c=colors[id],isTop=!parents[id],w=232,h=isTop?57:49;
- const g=el('g',{class:'node'+(selected===id?' selected':''),transform:`translate(${p.x} ${p.y})`,role:'button',tabindex:'0','aria-label':n.title},nodes);
+ const g=el('g',{class:'node'+(selected===id?' selected':''),transform:`translate(${p.x} ${p.y})`,role:'button',tabindex:'0','aria-label':n.title,'data-node-id':id},nodes);
  el('rect',{class:'box',x:-w/2,y:-h/2,width:w,height:h,rx:isTop?13:10,stroke: selected===id?'#c8fff3':c},g);el('rect',{x:-w/2,y:-h/2,width:3,height:h,rx:2,fill:c,opacity:.93},g);
  el('circle',{cx:-w/2+18,cy:-1,r:5.2,fill:(window.ecoHealth?.[id]?.tone||'#63798f')},g);
  txt(g,-w/2+30,isTop?-3:4,trunc(n.title,isTop?27:29),'node-name');if(isTop){txt(g,-w/2+30,14,`${n.children.length} tópicos  ·  ${n.priority==='Crítica'?'Alta prioridade':'Explorar'}`,'secondary')}
@@ -136,6 +136,6 @@ draw();updateDetails();requestAnimationFrame(()=>{fit();if(canvas.clientWidth<65
 <script src="assets/dev-console-mobile-ops.js?v=1"></script>
 <script src="assets/dev-console-module-ops.js?v=2"></script>
 <script src="assets/dev-console-ecosystem-diagnostics.js?v=1"></script>
-<script src="assets/dev-console-ecosystem.js?v=3"></script>
+<script src="assets/dev-console-ecosystem.js?v=4"></script>
 <script src="assets/dev-console-homologation.js?v=2"></script>
 </body></html>
