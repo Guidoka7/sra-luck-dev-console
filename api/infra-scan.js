@@ -216,6 +216,12 @@ module.exports=async function handler(req,res){
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const actor=await requireSession(req,res,'infrastructure.view');if(!actor)return;
 
+  if(mode==='freshness'){
+   const {telemetryFreshness}=require('./_lib/telemetry-freshness');
+   const result=await telemetryFreshness();
+   return json(res,result.ok?200:503,result);
+  }
+
   if(mode==='cloudflare')return json(res,200,await fetchCloudflareWorker());
 
   if(mode==='dev-supabase'){
