@@ -73,3 +73,9 @@ O botão "Homologar módulos" do mapa consulta APIs/metadata sem disparar corre�
 - Validar token M2M com React publicado; `/api/admin/integrations/status` precisa realmente retornar estados por provedor sem expor dados privados.
 - Corrigir coleta Guardian: verificar secrets GitHub e cron até haver evidência nova persistida no Supabase Dev.
 - PIN, passkey, UF/cidade, Play/App Store e demais integrações com chaves faltantes não podem ser marcados completos enquanto não houver backend e testes reais.
+
+### Evidência adicional do deployment em 10/10/2026
+- Preview solicitado via API Vercel na equipe `team_WBzLPHvTwzV00FkfcrBbo6md`, projeto `prj_VLmTB4fHQnpE3RFzKzuIOsZ3wTDx` com ref `main`. Resposta **HTTP 402 `resource_creation_blocked`**; nenhuma implantação nova foi confirmada. Erro informa ação do proprietário na equipe/conta e possível contato com Vercel Support. Não mudar plano/billing/segurança automaticamente.
+- Até liberar publicação, **CI e execução de contrato na branch são homologação de código, não homologação de interface autenticada nem integração de produção**.
+- O diagnóstico específico de RD Station, Conta Azul, Web Push e Gemini consulta `/api/admin/integrations/status` e revela apenas flags de credencial/persistência/teste e tempo da última verificação; nunca tokens. A conectividade demonstrada aparece como **atenção/teste parcial**.
+- Histórico de incidentes eventual não deve ser confundido com atraso de snapshots agendados. O collector Guardian necessita retomada comprovada.
