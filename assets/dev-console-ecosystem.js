@@ -281,9 +281,25 @@ const moduleProbes={
     verifyBtn.disabled=false;
   });
  }
+ // Rich status reflects only the exact evidence returned by that node.
+ // A successful GET is an amber partial diagnostic, never full-green E2E.
+ window.ecoReportNodeEvidence=(id,report)=>{
+  if(!report||report.node!==id)return;
+  const s=report.state;
+  if(s==='excluded')setObserved(id,'unknown','Módulo excluído da homologação neste ciclo.','Inspector do Dev');
+  else if(s==='attention'){
+   const failed=(report.checks||[]).some(x=>['error','unavailable'].includes(x.state));
+   setObserved(id,failed?'bad':'warn','Evidência específica de falha ou atenção. Abra o inspector para conferir a fonte e o horário.','/api/infra-scan · ecosystem-node');
+  }else if(s==='partial')setObserved(id,'warn','Endpoint respondeu. Funcionalidade completa ainda não homologada.','/api/infra-scan · ecosystem-node');
+  else setObserved(id,'unknown','Sem testes completos deste recurso.','/api/infra-scan · ecosystem-node');
+  updateView();
+ };
  window.openEcosystemNode=id=>{
   selectedHealth=id;
-  if(id==='cliente-login')loginDrawer();else if(!window.openEcosystemOperations?.(id))ordinaryDrawer(id);
+  if(id==='cliente-login'){loginDrawer();return}
+  if(window.openEcosystemOperations?.(id))return;
+  if(window.openEcosystemDiagnostics?.(id,byId[id]?.title||id))return;
+  ordinaryDrawer(id);
  };
  $('inspectNode').onclick=()=>window.openEcosystemNode(selectedHealth);
  $('refreshHealth').onclick=verify;
