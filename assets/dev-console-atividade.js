@@ -28,7 +28,7 @@
  }
  const passa=it=>{
   if(S.area&&areaLabel(it.area)!==S.area)return false;
-  if(S.tipo&&S.tipo!=='ok'&&it.resultado!=='ok'&&it.resultado!==S.tipo)return false;
+  if(S.tipo&&it.resultado!==S.tipo)return false;
   if(S.q){const alvo=norm(`${it.frase} ${it.motivo||''} ${areaLabel(it.area)} ${it.tecnico?.rota||''}`);if(!norm(S.q).split(/\s+/).every(t=>alvo.includes(t)))return false}
   return true;
  };
@@ -50,11 +50,33 @@
   if(S.tipo)chips.push(`<span class="dc-at-filtro">Mostrando: <b>${esc(RESULTADO[S.tipo][0])}</b><button type="button" data-limpar="tipo" aria-label="Remover filtro de resultado">×</button></span>`);
   $('atFiltros').innerHTML=chips.join('');
   $('atFiltros').querySelectorAll('[data-limpar]').forEach(b=>b.onclick=()=>{const k=b.dataset.limpar;if(k==='cliente'){S.cliente=null;S.clienteNome=null;load()}else{S.tipo='';render()}});
-  document.querySelectorAll('#atCards [data-tipo]').forEach(c=>c.classList.toggle('on',c.dataset.tipo===S.tipo));
+  document.querySelectorAll('#atCards [data-tipo]').forEach(c=>{const ativo=c.dataset.tipo===S.tipo;c.classList.toggle('on',ativo);c.setAttribute('aria-pressed',String(ativo));});
  }
 
+
+ function renderHero(){
+  if(!S.data)return;
+  const r=S.data.resumo||{}, falhas=Number(r.falhas||0), alertas=Number(r.alertas||0);
+  const total=falhas+alertas,headline=$('atHeroHeadline'),sub=$('atHeroSub'),signal=$('atHeroSignal');
+  signal.className='dc-at-hero-signal '+(falhas?'bad':alertas?'warn':'ok');
+  headline.textContent=falhas?falhas+' falha(s) no período':alertas?alertas+' ocorrência(s) fora da regra':'Nenhuma falha registrada no período';
+  sub.textContent=total
+   ?'Abra uma ocorrência para consultar as evidências, seguir o roteiro de triagem e confirmar o resultado após a intervenção.'
+   :'A leitura não registrou falhas ou alertas neste intervalo. Isso não substitui testes de disponibilidade.';
+  const itens=S.data.problemas||[];
+  const foco=itens.find(it=>it.resultado==='falha')||itens.find(it=>it.resultado==='alerta')||null;
+  const box=$('atPriority');
+  box.hidden=!foco;
+  if(foco){
+   $('atPriorityTitle').textContent=foco.frase||'Ocorrência que requer investigação';
+   $('atPriorityReason').textContent=foco.motivo||'Motivo não informado. Consulte os dados técnicos para começar a triagem.';
+   $('atPriorityStatus').textContent=foco.resultado==='falha'?'Última falha disponível':'Último alerta disponível';
+   $('atPriorityOpen').dataset.id=foco.id;
+  }else $('atPriorityOpen').removeAttribute('data-id');
+ }
  function render(){
   const d=S.data;renderFiltros();if(!d)return;
+  renderHero();
   const r=d.resumo||{};
   $('atFalhas').textContent=DC.fmt.format(r.falhas||0);$('atAlertas').textContent=DC.fmt.format(r.alertas||0);
   $('atOk').textContent=DC.fmt.format(r.deuCerto||0);$('atClientes').textContent=DC.fmt.format(r.clientesComProblema||0);
@@ -70,7 +92,7 @@
   const sucessos=S.tipo&&S.tipo!=='ok'?[]:(d.sucessos||[]).filter(passa);
   const filtrando=!!(S.q||S.area||S.tipo);
   $('atProblemasN').textContent=problemas.length;$('atSucessosN').textContent=sucessos.length;
-  $('atProblemas').innerHTML=listaHtml(problemas,S.tipo==='ok'?'Mostrando só o que deu certo.':filtrando?'Nenhum problema com esses filtros.':'Nenhum problema no período. Tudo funcionando.');
+  $('atProblemas').innerHTML=listaHtml(problemas,S.tipo==='ok'?'Mostrando só o que deu certo.':filtrando?'Nenhum problema com esses filtros.':'Nenhuma falha registrada nesta leitura.');
   $('atSucessos').innerHTML=listaHtml(sucessos,S.tipo&&S.tipo!=='ok'?'Mostrando só os problemas.':filtrando?'Nada com esses filtros.':'Nenhuma ação registrada no período.');
 
   const motivos=d.motivosFrequentes||[];
@@ -78,6 +100,7 @@
   $('atMotivosLista').innerHTML=motivos.map(m=>`<button type="button" class="dc-at-motivo-item" data-q="${esc(m.motivo)}"><b>${DC.fmt.format(m.total)}×</b><span>${esc(m.motivo)}</span><small>último ${esc(DC.relTime(m.ultimo))}</small></button>`).join('');
   $('atMotivosLista').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.q=b.dataset.q;$('atBusca').value=S.q;render()});
   window.lucide?.createIcons();
+  window.DCActivityMotion?.onRender();
  }
 
 
@@ -225,7 +248,11 @@
    const qs=new URLSearchParams({dias:String(S.dias)});if(S.cliente)qs.set('cliente',S.cliente);
    const r=await DC.api(`/api/admin/monitoramento-jornada?${qs}`,{timeout:30000});
    if(!r.ok){
-    S.data=null;['atProblemas','atSucessos'].forEach(id=>$(id).innerHTML='<div class="dc-at-vazio">Sem dados para mostrar.</div>');
+    S.data=null;S.itens.clear();$('atPriority').hidden=true;$('atHeroSignal').className='dc-at-hero-signal neutral';
+    $('atHeroHeadline').textContent='Monitoramento indisponível';$('atHeroSub').textContent='Não foi possível verificar os eventos agora; consulte a Central de Problemas enquanto a conexão é restabelecida.';
+    ['atFalhas','atAlertas','atOk','atClientes'].forEach(id=>$(id).textContent='—');
+    ['atProblemasN','atSucessosN'].forEach(id=>$(id).textContent='—');
+    ['atProblemas','atSucessos'].forEach(id=>$(id).innerHTML='<div class="dc-at-vazio">Sem dados para mostrar.</div>');
     if(r.data?.codigo==='MIGRATION_127_PENDENTE')aviso('<b>Falta um passo no banco do Sra Luck.</b> A linha do tempo precisa da <span class="dc-mono">migration_127_eventos_jornada.sql</span> aplicada. Enquanto isso, os erros técnicos continuam na Central de Problemas.');
     else if(r.status===404)aviso('<b>O Sra Luck publicado ainda não tem esta função.</b> Ela chega com o PR da linha do tempo (Atividade). Até lá, use a Central de Problemas.');
     else if(r.status===403)aviso('<b>Sem permissão.</b> Seu papel no Dev Console não pode ver o monitoramento.','bad');
@@ -240,10 +267,16 @@
  function relogio(){const e=$('dcNow');if(e)e.textContent=DC.dateTimeFmt.format(new Date())}
  document.addEventListener('DOMContentLoaded',()=>{
   relogio();setInterval(relogio,30000);
-  $('atDias').querySelectorAll('[data-dias]').forEach(b=>b.onclick=()=>{S.dias=Number(b.dataset.dias);$('atDias').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));load()});
+  $('atDias').querySelectorAll('[data-dias]').forEach(b=>b.onclick=()=>{S.dias=Number(b.dataset.dias);$('atDias').querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});load()});
   let t=null;$('atBusca').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{S.q=e.target.value.trim();render()},180)};
   $('atArea').onchange=e=>{S.area=e.target.value;render()};
   document.querySelectorAll('#atCards [data-tipo]').forEach(c=>c.onclick=()=>{S.tipo=S.tipo===c.dataset.tipo?'':c.dataset.tipo;render()});
+  $('atPriorityOpen').onclick=e=>{const id=e.currentTarget.dataset.id;if(id)abrir(id)};
+  document.addEventListener('keydown',e=>{
+   if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!document.querySelector('.dc-overlay')){
+    e.preventDefault();$('atBusca').focus();
+   }
+  });
   $('refreshBtn').onclick=load;
   document.querySelector('.dc-at-cols').addEventListener('click',e=>{const b=e.target.closest('.dc-at-item');if(b)abrir(b.dataset.id)});
   load();
