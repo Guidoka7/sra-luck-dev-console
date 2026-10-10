@@ -7,6 +7,7 @@ const { sraConnection, baseProblem } = require('./_lib/sra-config');
 function permissionFor(path,method){
  const read=method==='GET'||method==='HEAD';
  if(path==='/api/health'||path==='/api/ready')return 'monitoring.view';
+ if(path==='/api/cliente/login-capabilities')return 'app.inspect';
  if(path==='/api/admin/marketing-acesso/config')return read?'integrations.view':'integrations.manage';
  if(path.includes('/monitoramento')||path.includes('/diagnostico'))return 'monitoring.view';
  if(path.startsWith('/api/admin/central/')||path.startsWith('/api/admin/previsao-liberacoes'))return read?'v46.inspect':'v46.correct';
@@ -33,7 +34,7 @@ async function handler(req,res){
  const actor=await requireSession(req,res,permissionFor(path,req.method));if(!actor)return;
  const conn=await sraConnection();const {base,token}=conn;
  if(!base)return json(res,503,{erro:baseProblem(conn),codigo:'SRA_BASE_URL_NOT_CONFIGURED'});
- const publicProbe=path==='/api/health'||path==='/api/ready';
+ const publicProbe=path==='/api/health'||path==='/api/ready'||(path==='/api/cliente/login-capabilities'&&req.method==='GET');
  if(!publicProbe&&!token)return json(res,503,{erro:'Conector server-to-server com o Sra Luck ainda não está configurado.',codigo:'SRA_CONNECTOR_NOT_CONFIGURED'});
  const rid=requestId(req);res.setHeader('x-request-id',rid);
  const headers={'Accept':'application/json','x-request-id':rid,'x-dev-actor-id':actor.id,'x-dev-actor-role':actor.role};
