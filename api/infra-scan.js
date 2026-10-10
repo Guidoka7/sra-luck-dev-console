@@ -93,14 +93,14 @@ module.exports=async function handler(req,res){
   if(req.method==='GET'){
    const actor=await requireSession(req,res,'monitoring.view');if(!actor)return;
    try{return json(res,200,{...(await incidents.listar({dias:req.query?.dias})),podeGerenciar:hasPermission(actor,'incidents.manage'),eu:actor.id})}
-   catch(e){return json(res,503,{erro:'Não foi possível ler os incidentes agora.',codigo:'INCIDENTS_UNAVAILABLE',detalhe:e?.message||null})}
+   catch(e){return json(res,503,{erro:'Não foi possível ler os incidentes agora.',codigo:'INCIDENTS_UNAVAILABLE',detalhe:null})}
   }
   if(req.method==='POST'){
    if(!sameOrigin(req))return json(res,403,{erro:'Origem da requisição não autorizada.',codigo:'ORIGIN_DENIED'});
    const actor=await requireSession(req,res,'incidents.manage');if(!actor)return;
    let input;try{input=await body(req)}catch(e){return json(res,e.statusCode||400,{erro:'Payload inválido.'})}
    try{const r=await incidents.atualizar(actor,input);return json(res,r.status,r.body)}
-   catch(e){return json(res,500,{erro:'Não foi possível atualizar o incidente.',codigo:'INCIDENT_UPDATE_FAILED',detalhe:e?.message||null})}
+   catch(e){return json(res,500,{erro:'Não foi possível atualizar o incidente.',codigo:'INCIDENT_UPDATE_FAILED',detalhe:null})}
   }
   return methodNotAllowed(res,['GET','POST']);
  }
@@ -112,10 +112,10 @@ module.exports=async function handler(req,res){
     const fp=String(req.query.incidente).slice(0,300);
     if(!/^(problem|infra):/.test(fp))return json(res,400,{erro:'Incidente inválido.',codigo:'INCIDENT_INVALID'});
     try{return json(res,200,await historicoIncidente(fp))}
-    catch(e){return json(res,503,{erro:'Histórico do incidente indisponível.',codigo:'INCIDENT_HISTORY_UNAVAILABLE',detalhe:e?.message||null})}
+    catch(e){return json(res,503,{erro:'Histórico do incidente indisponível.',codigo:'INCIDENT_HISTORY_UNAVAILABLE',detalhe:null})}
    }
    try{return json(res,200,await detect(actor))}
-   catch(e){return json(res,503,{erro:'Não foi possível montar a Central de Problemas agora.',codigo:'PROBLEMS_UNAVAILABLE',detalhe:e?.message||null})}
+   catch(e){return json(res,503,{erro:'Não foi possível montar a Central de Problemas agora.',codigo:'PROBLEMS_UNAVAILABLE',detalhe:null})}
   }
   if(req.method==='POST'){
    if(!sameOrigin(req))return json(res,403,{erro:'Origem da requisição não autorizada.',codigo:'ORIGIN_DENIED'});
@@ -125,12 +125,12 @@ module.exports=async function handler(req,res){
    if(input?.teste){
     const id=String(input.teste).slice(0,60);
     try{const f=await testarFonte(id,actor);return f?json(res,200,{ok:true,fonte:f}):json(res,404,{erro:'Teste desconhecido.',codigo:'PROBE_UNKNOWN'})}
-    catch(e){return json(res,502,{erro:'Não foi possível executar o teste agora.',codigo:'PROBE_FAILED',detalhe:e?.message||null})}
+    catch(e){return json(res,502,{erro:'Não foi possível executar o teste agora.',codigo:'PROBE_FAILED',detalhe:null})}
    }
    const problemaId=String(input?.problema||'').slice(0,200),actionId=String(input?.acao||'').slice(0,80);
    if(!problemaId||!actionId)return json(res,400,{erro:'Informe o problema e a correção.',codigo:'PROBLEM_INPUT_INVALID'});
    try{const r=await applyAction({actor,problemaId,actionId,params:input?.params||null});return json(res,r.status,r.body)}
-   catch(e){return json(res,500,{erro:'Falha ao aplicar a correção.',codigo:'PROBLEM_FIX_FAILED',detalhe:e?.message||null})}
+   catch(e){return json(res,500,{erro:'Falha ao aplicar a correção.',codigo:'PROBLEM_FIX_FAILED',detalhe:null})}
   }
   return methodNotAllowed(res,['GET','POST']);
  }
@@ -140,7 +140,7 @@ module.exports=async function handler(req,res){
   if(req.method==='GET'){
    const actor=await requireSession(req,res,'monitoring.view');if(!actor)return;
    try{return json(res,200,await agents.briefing(actor))}
-   catch(e){return json(res,503,{erro:'Os agentes não conseguiram montar o resumo agora.',codigo:'AGENTS_UNAVAILABLE',detalhe:e?.message||null})}
+   catch(e){return json(res,503,{erro:'Os agentes não conseguiram montar o resumo agora.',codigo:'AGENTS_UNAVAILABLE',detalhe:null})}
   }
   if(req.method==='POST'){
    if(!sameOrigin(req))return json(res,403,{erro:'Origem da requisição não autorizada.',codigo:'ORIGIN_DENIED'});
@@ -185,14 +185,14 @@ module.exports=async function handler(req,res){
    if(action==='toggle'){const r=await rest(`dev_custom_apis?id=eq.${id}`,{method:'PATCH',body:JSON.stringify({enabled:!found.enabled,updated_at:new Date().toISOString()})});await audit({actor_user_id:actor.id,action:'custom_api.toggle',resource:'custom_api',resource_id:id,details:{enabled:!found.enabled}});return json(res,200,{ok:true,api:r?.[0]})}
    if(action==='delete'){await rest(`dev_custom_apis?id=eq.${id}`,{method:'DELETE'});await audit({actor_user_id:actor.id,action:'custom_api.delete',resource:'custom_api',resource_id:id,details:{name:found.name}});return json(res,200,{ok:true})}
    return json(res,400,{erro:'Ação desconhecida.'});
-  }catch(e){return json(res,503,{erro:'Não foi possível salvar. Confirme se supabase/003_custom_apis.sql foi aplicado.',detalhe:e?.message||null})}
+  }catch(e){return json(res,503,{erro:'Não foi possível salvar. Confirme se supabase/003_custom_apis.sql foi aplicado.',detalhe:null})}
  }
 
  if(mode==='connections-secrets'){
   if(req.method==='GET'){
    const actor=await requireSession(req,res,'integrations.view');if(!actor)return;
    try{return json(res,200,{ok:true,podeGerenciar:hasPermission(actor,'connectors.manage'),groups:await catalogStatus(),bootstrap:{DEV_SUPABASE_URL:Boolean(process.env.DEV_SUPABASE_URL),DEV_SUPABASE_SERVICE_ROLE_KEY:Boolean(process.env.DEV_SUPABASE_SERVICE_ROLE_KEY),DEV_SESSION_SECRET:Boolean(process.env.DEV_SESSION_SECRET)}})}
-   catch(e){return json(res,503,{erro:'Cofre técnico indisponível.',codigo:'DEV_VAULT_UNAVAILABLE',detalhe:e?.message||null})}
+   catch(e){return json(res,503,{erro:'Cofre técnico indisponível.',codigo:'DEV_VAULT_UNAVAILABLE',detalhe:null})}
   }
   if(req.method==='POST'){
    if(!sameOrigin(req))return json(res,403,{erro:'Origem da requisição não autorizada.',codigo:'ORIGIN_DENIED'});
@@ -207,7 +207,7 @@ module.exports=async function handler(req,res){
     await saveSecret(key,input?.value,actor.id);
     await audit({actor_user_id:actor.id,action:'connector_secret.save',resource:'connector_secret',resource_id:key,details:{source:'dev_vault'}});
     return json(res,200,{ok:true,groups:await catalogStatus()});
-   }catch(e){return json(res,e?.status||503,{erro:e?.message||'Não foi possível salvar a credencial técnica.',codigo:'DEV_VAULT_WRITE_FAILED'})}
+   }catch(e){return json(res,e?.status||503,{erro:'Não foi possível salvar a credencial técnica.',codigo:'DEV_VAULT_WRITE_FAILED'})}
   }
   return methodNotAllowed(res,['GET','POST']);
  }
@@ -302,10 +302,10 @@ module.exports=async function handler(req,res){
   try{
    if(cron)problems=await autoResolve();
    else{const found=await detect(actor);problems={detectados:found.resumo.total,incidents:await persistIncidents(found,overview.generatedAt),probes:await persistProbes(found.fontes,overview.generatedAt)}}
-  }catch(e){problems={erro:e?.message||'Falha na Central de Problemas.'}}
+  }catch(e){problems={erro:'Falha na Central de Problemas.'}}
   if(actor)await audit({actor_user_id:actor.id,action:'infra.guardian.scan',resource:'infrastructure',details:{...result,problems}});
   return json(res,200,{ok:true,result,problems,overall:overview.overall,signals:overview.signals});
  }catch(e){
-  return json(res,500,{erro:'Falha ao executar o Infrastructure & Resource Guardian.',codigo:'INFRA_SCAN_FAILED',detalhe:e?.message||null});
+  return json(res,500,{erro:'Falha ao executar o Infrastructure & Resource Guardian.',codigo:'INFRA_SCAN_FAILED',detalhe:null});
  }
 };
