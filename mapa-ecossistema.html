@@ -38,7 +38,15 @@ body{background:#050d18}body:before{background:radial-gradient(ellipse at 49% 13
 @media(max-width:1080px){.workspace{grid-template-columns:1fr}.detail{min-height:auto}.graph-container{min-height:580px}}
 @media(max-width:640px){.app{padding:12px}.header{gap:14px}.brand h1{font-size:23px}.graph-container{min-height:510px;height:510px}.toolbar{gap:8px}.search{min-width:0}.map-footer{gap:8px}}
 @media(prefers-reduced-motion:reduce){.node rect.box,.btn{transition:none!important}}
-</style><link href="assets/dev-console-ecosystem.css?v=1" rel="stylesheet"><script src="assets/dev-console-icons.js"></script></head><body>
+</style><link href="assets/dev-console-ecosystem.css?v=1" rel="stylesheet"><script src="assets/dev-console-icons.js"></script><style>
+.graph-container::before{content:"";position:absolute;left:50%;top:50%;width:720px;height:720px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;opacity:.25;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 66px,rgba(100,239,211,.13) 67px,transparent 68px)}
+.graph-container::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:linear-gradient(112deg,transparent 27%,rgba(105,233,203,.05) 44%,transparent 65%);transform:translateX(-115%);animation:ecoScanner 9s ease-in-out infinite}
+.graph{position:relative;z-index:1}
+.node.root rect.box{stroke:#71f1d2!important;fill:#153941;filter:drop-shadow(0 0 27px #4ce1bf58)}
+.node.root .node-name{fill:#f0fff9}
+@keyframes ecoScanner{to{transform:translateX(115%)}}
+@media(prefers-reduced-motion:reduce){.graph-container::after{animation:none!important}}
+</style></head><body>
 <div class="app"><header class="header"><div class="identity"><div class="brand-icon">◈</div><div class="brand"><div class="eyebrow">SYSTEM INTELLIGENCE / MAPA DO ECOSSISTEMA</div><h1>Mapa do <span style="color:#74ddcd">Ecossistema</span></h1><div class="sub">Observabilidade · Diagnóstico · Configuração segura</div></div></div><div class="head-right"><a class="btn" href="visao-geral.html" style="text-decoration:none">← Dev Console</a><button class="btn" id="refreshHealth">↻ Verificar</button><div class="pill"><span class="dot"></span><strong id="live-state">Aguardando evidências</strong></div><div class="pill"><strong id="topic-count">—</strong> tópicos mapeados</div><div class="pill">10 OUT 2026</div></div></header>
 <div class="workspace"><main class="map-panel"><div class="toolbar"><span class="labeltop">◉ Arquitetura · Status dos sistemas</span><div class="tools"><input class="search" type="search" id="search" placeholder="Buscar módulo ou tópico..." aria-label="Buscar tópico"><button class="btn" id="searchbtn">Buscar</button><button class="btn" id="collapse">Recolher</button><button class="btn" id="expand">Expandir</button><button class="btn accent" id="fit">Enquadrar</button></div></div>
 <div class="graph-container" id="canvas" aria-label="Mapa mental navegável da Sra. Luck"><svg class="graph" id="mindmap" xmlns="http://www.w3.org/2000/svg"><g id="world"></g></svg></div>
@@ -62,7 +70,7 @@ function layoutBranch(node,x,mid,side){positions[node.id]={x,y:mid,side,node};if
 function layout(){positions={root:{x:0,y:0,side:0,node:null}};[-1,1].forEach(side=>{const arr=roots.filter(r=>(r.side==='left'?-1:1)===side);let total=arr.reduce((a,r)=>a+heightOf(r),0)+(arr.length-1)*25,y=-total/2;arr.forEach(r=>{let h=heightOf(r);layoutBranch(r,side*350,y+h/2,side);y+=h+25})})}
 function trunc(s,lim=26){return s.length>lim?s.slice(0,lim-1)+'…':s}
 function draw(){layout();world.replaceChildren();const edges=el('g',{class:'edges'},world);const nodes=el('g',{class:'nodes'},world);
- Object.keys(positions).forEach(id=>{if(id==='root')return;const p=positions[id],par=positions[parents[id]||'root'],from=par.x+(p.side* (parents[id]?116:123)),to=p.x-p.side*116;el('path',{d:`M ${from} ${par.y} C ${(from+to)/2} ${par.y}, ${(from+to)/2} ${p.y}, ${to} ${p.y}`,stroke:colors[id],opacity:parents[id]?'.47':'.75'},edges) });
+ Object.keys(positions).forEach(id=>{if(id==='root')return;const p=positions[id],par=positions[parents[id]||'root'],from=par.x+(p.side* (parents[id]?116:123)),to=p.x-p.side*116;el('path',{d:`M ${from} ${par.y} C ${(from+to)/2} ${par.y}, ${(from+to)/2} ${p.y}, ${to} ${p.y}`,stroke:colors[id],'data-target':id,opacity:parents[id]?'.47':'.75'},edges) });
  el('path',{d:'',stroke:'none'},edges);
  const core=el('g',{class:'node root'+(selected==='root'?' selected':''),transform:'translate(0 0)',role:'button',tabindex:'0','aria-label':'Nó central Sra. Luck'},nodes);el('rect',{class:'box',x:-123,y:-43,width:246,height:86,rx:19},core);txt(core,0,-8,'SRA. LUCK','node-name').setAttribute('text-anchor','middle');txt(core,0,14,'ECOSSISTEMA DIGITAL','secondary').setAttribute('text-anchor','middle');txt(core,0,29,'11 EIXOS CONECTADOS','mini').setAttribute('text-anchor','middle');core.addEventListener('click',()=>select('root'));core.addEventListener('keydown',e=>{if(e.key==='Enter')select('root')});
  Object.entries(positions).forEach(([id,p])=>{if(id==='root')return;const n=p.node,c=colors[id],isTop=!parents[id],w=232,h=isTop?57:49;
