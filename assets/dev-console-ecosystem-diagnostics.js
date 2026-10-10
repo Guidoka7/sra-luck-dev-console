@@ -14,7 +14,7 @@
   responsive:{label:'API respondeu',css:'attention'},stale:{label:'Dados vencidos',css:'warning'},
   error:{label:'Falha observada',css:'critical'},unavailable:{label:'Indisponível',css:'critical'},
   blocked:{label:'Permissão insuficiente',css:'warning'},not_configured:{label:'Sem configuração',css:'unknown'},
-  not_tested:{label:'Teste pendente',css:'unknown'},missing:{label:'Sem registros',css:'warning'},
+  not_tested:{label:'Teste pendente',css:'unknown'},historical:{label:'Histórico eventual',css:'unknown'},missing:{label:'Sem registros',css:'warning'},
   partial:{label:'Parcial',css:'attention'},excluded:{label:'Não testar Admin',css:'unknown'}
  };
  function make(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!=null)e.textContent=String(value);return e}
