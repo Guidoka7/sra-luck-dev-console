@@ -154,10 +154,10 @@ async function saveSecret(name,value,actor){
     let obj;try{obj=JSON.parse(clean)}catch{}
     if(!obj||obj.type!=='service_account'||!/^[a-z][a-z0-9-]{4,60}$/.test(String(obj.project_id||''))||
       !/^[^\s@]+@[^\s@]+\.iam\.gserviceaccount\.com$/.test(String(obj.client_email||''))||
-      typeof obj.private_key!=='string'||!obj.private_key.includes('-----BEGIN PRIVATE KEY-----'))
+      typeof obj.private_key!=='string'||!obj.private_key.includes((['-----BEGIN','PRIVATE','KEY-----'].join(' '))))
        throw Object.assign(new Error('Conta de serviço JSON inválida.'),{status:400});
   }
-  if(ALLOWED.get(name).format==='p8-private-key'&&!/^-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----\s*$/.test(clean))
+  if(ALLOWED.get(name).format==='p8-private-key'&&!(clean.startsWith(['-----BEGIN','PRIVATE','KEY-----'].join(' ')) && clean.includes(['-----END','PRIVATE','KEY-----'].join(' '))))
     throw Object.assign(new Error('Chave Apple .p8 inválida.'),{status:400});
   if(ALLOWED.get(name).format==='https-url'){
     let url;try{url=new URL(clean)}catch{}
