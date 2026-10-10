@@ -101,7 +101,16 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
 function download(name,blob,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([blob],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},50)}
 document.getElementById('export').onclick=()=>{const copy=svg.cloneNode(true);copy.setAttribute('xmlns',ns);copy.setAttribute('width',canvas.clientWidth);copy.setAttribute('height',canvas.clientHeight);const inner=document.createElementNS(ns,'style');inner.textContent='.node rect.box{fill:#13202e;stroke:#4e6475;stroke-width:1.2}.node.root rect.box{fill:#163039;stroke:#6ae0d0;stroke-width:2}.node .node-name{fill:#edf6ff;font:700 13px Arial}.node.root .node-name{font:700 20px Arial}.secondary,.mini{fill:#a2b4c9;font:11px Arial}';copy.prepend(inner);download('sra-luck-mapa.svg',new XMLSerializer().serializeToString(copy),'image/svg+xml;charset=utf-8');toast('Mapa SVG exportado.')} ;
 document.getElementById('json').onclick=()=>{download('sra-luck-mapa.json',JSON.stringify(data,null,2),'application/json;charset=utf-8');toast('Estrutura JSON exportada.')} ;
-new ResizeObserver(()=>{if(!dragging){fit()}}).observe(canvas);draw();updateDetails();requestAnimationFrame(()=>fit());
+let initialMapFramed=false;
+function focusMobile(){
+ const app=positions.cliente;if(!app)return;
+ camera.k=.72;
+ camera.x=canvas.clientWidth*.55-app.x*camera.k;
+ camera.y=canvas.clientHeight*.49-app.y*camera.k;
+ applyCamera();document.getElementById('zoomlabel').textContent='72%';
+}
+new ResizeObserver(()=>{if(!dragging&&initialMapFramed)fit()}).observe(canvas);
+draw();updateDetails();requestAnimationFrame(()=>{fit();if(canvas.clientWidth<650)focusMobile();initialMapFramed=true});
 </script>
 <script src="assets/dev-console-core.js"></script>
 <script src="assets/dev-console-ecosystem.js?v=1"></script>
