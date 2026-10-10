@@ -296,7 +296,7 @@ const moduleProbes={
  };
  window.openEcosystemNode=id=>{
   selectedHealth=id;
-  if(id==='cliente-login'){loginDrawer();return}
+  if(id==='cliente-login'||id==='mob-biometria'){loginDrawer();return}
   if(window.openEcosystemOperations?.(id))return;
   if(window.openEcosystemDiagnostics?.(id,byId[id]?.title||id))return;
   ordinaryDrawer(id);
