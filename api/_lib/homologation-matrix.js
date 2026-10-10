@@ -7,6 +7,7 @@ const {telemetryFreshness}=require('./telemetry-freshness');
 const {catalogStatus}=require('./secrets');
 const {fetchVercel}=require('./infra');
 const {sraFetch}=require('./problems');
+const {getModuleOperations}=require('./module-operations');
 const now=()=>new Date().toISOString();
 function entry(id,label,status,evidence,next,source='Dev Console'){
  return{id,label,status,evidence,next,source,checkedAt:now()};
@@ -80,8 +81,48 @@ async function providerChecks(actor){
    '/api/admin/integrations/status');
  });
 }
+// Estas fontes só fazem leitura. Credencial cadastrada NÃO significa integração ativa.
+async function operationalChecks(vaultPromise){
+ const work=await Promise.allSettled([
+  getModuleOperations('github'),
+  rest('dev_audit_logs?select=created_at&order=created_at.desc&limit=1',{method:'GET'}),
+  vaultPromise
+ ]);
+ const git=work[0].status==='fulfilled'?work[0].value:null;
+ const github=entry('ops:github','GitHub · Actions e repositório',
+  git?.providerOk===true?'observed':'unverified',
+  git?.providerOk===true?'API GitHub respondeu aos workflows ('+(git.returnedCount??0)+' registros na amostra). Não comprova CI do SHA atual.':
+    'Sem acesso confirmado à API do GitHub. '+String(git?.warning||'').slice(0,100),
+  'Validar workflows, SHA aprovado e permissões do token em Engenharia.','GitHub Actions API');
+ const auditRows=work[1].status==='fulfilled'?work[1].value:null;
+ const at=Array.isArray(auditRows)?auditRows[0]?.created_at:null;
+ const audit=entry('ops:audit','Logs técnicos · persistência de auditoria',
+  at?'observed':Array.isArray(auditRows)?'not_tested':'unverified',
+  at?'Log técnico consultado; último evento: '+at+'. Como é orientado a eventos, ausência de evento recente não demonstra falha.':
+    'Nenhuma linha verificável de auditoria, ou consulta indisponível. Cobertura não confirmada.',
+  'Auditar persistência e completude por request ID com evento QA controlado.',
+  'Supabase Dev · dev_audit_logs');
+ const groups=work[2].status==='fulfilled'&&Array.isArray(work[2].value)?work[2].value:[];
+ function credentialEntry(id,label,targets){
+  const chosen=groups.filter(g=>targets.includes(g.id));
+  const fields=chosen.flatMap(g=>Array.isArray(g.fields)?g.fields:[]);
+  const done=fields.filter(x=>x.configured===true).length;
+  return entry(id,label,done?'configured_unverified':'not_configured',
+   done+'/'+fields.length+' campos cadastrados conforme metadados do cofre. Não comprova acesso, token válido ou entrega.',
+   'Testar a API específica no drawer; não exibir nem copiar credenciais.',
+   'Cofre Dev · metadados');
+ }
+ return[github,audit,
+  credentialEntry('vault:sra','Conector técnico Sra. Luck',['sra_luck']),
+  credentialEntry('mobile:firebase','Firebase · configuração técnica',['mobile_firebase']),
+  credentialEntry('mobile:play','Play Store · configuração técnica',['mobile_google_play']),
+  credentialEntry('mobile:appstore','App Store · configuração técnica',['mobile_app_store']),
+  credentialEntry('mobile:cloud','Cloud Build · configuração técnica',['mobile_google_cloud'])
+ ];
+}
 async function runHomologation(actor){
  const started=Date.now();
+ const vaultPromise=catalogStatus();
  const checks=await Promise.allSettled([
   (async()=>{await rest('dev_metric_snapshots?select=observed_at&limit=1',{method:'GET'});
    return entry('dev_database','Supabase · banco do Dev','observed','REST autenticado respondeu nesta consulta. Não demonstra saturação, backups ou RLS.','Checar métricas de conexões, CPU e backups.','Supabase Dev')})(),
@@ -95,7 +136,7 @@ async function runHomologation(actor){
    v.ok?'API retornou '+(v.deployments||[]).length+' deployments; última revisão '+(v.latest?.meta?.githubCommitSha?.slice(0,12)||'sem SHA')+
    '. API respondendo não valida versão em produção.':v.message||'Consulta Vercel não confirmada.',
    'Validar quota/builds na equipe, último SHA implantado, deploy de preview e E2E.','Vercel API')})(),
-  (async()=>{const groups=await catalogStatus();
+  (async()=>{const groups=await vaultPromise;
    const ids=['mobile_firebase','mobile_google_play','mobile_app_store','mobile_google_cloud'];
    const mobile=ids.map(id=>{const g=groups.find(x=>x.id===id),missing=(g?.fields||[]).filter(x=>!x.configured).map(x=>x.label);
     return{id,configured:missing.length===0&&Boolean(g?.fields?.length),missing}});
@@ -104,7 +145,8 @@ async function runHomologation(actor){
     'Abra Aplicativos no mapa; configure chaves pelo cofre e teste APIs oficiais. Sem release assinado não há publicação.',
     'Cofre Dev (metadados)')})(),
   (async()=>remoteChecks())(),
-  (async()=>providerChecks(actor))()
+  (async()=>providerChecks(actor))(),
+  (async()=>operationalChecks(vaultPromise))()
  ]);
  const fixed=['dev_database','collectors','vercel','mobile_credentials','remote'].map((key,i)=>{
   const r=checks[i];
@@ -127,7 +169,11 @@ async function runHomologation(actor){
    entry('integration:'+id,'Integração · '+id,'unverified',
     'Consulta ao catálogo falhou sem prova de estado do provedor.',
     'Rever permissão técnica e repetir o diagnóstico.'));
- const items=[...fixed,...integrations,...manual],count=s=>items.filter(x=>x.status===s).length;
+ const ops=checks[6].status==='fulfilled'?checks[6].value:
+  ['ops:github','ops:audit','vault:sra','mobile:firebase','mobile:play','mobile:appstore','mobile:cloud']
+   .map(id=>entry(id,id,'unverified','Fonte não respondeu; conexão não comprovada.',
+    'Retestar leitura autenticada no módulo específico.'));
+ const items=[...fixed,...integrations,...ops,...manual],count=s=>items.filter(x=>x.status===s).length;
  return{ok:true,asOf:now(),durationMs:Date.now()-started,items,
   counts:{observed:count('observed'),stale:count('stale'),notConfigured:count('not_configured'),
    unverified:count('unverified'),notTested:count('not_tested'),excluded:count('excluded'),

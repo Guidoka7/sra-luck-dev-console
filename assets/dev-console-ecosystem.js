@@ -59,8 +59,8 @@
    path.setAttribute('opacity',h.key==='unknown'?'0.27':h.key==='bad'?'0.9':'0.66');
   });
   const label=$('live-state');
-  const monitored=Object.keys(observed).length;
-  if(label)label.textContent=monitored?monitored+' verificações correlacionadas':'Sem leitura comprovada';
+  const monitored=Object.values(observed).filter(item=>item.key!=='unknown').length;
+  if(label)label.textContent=monitored?monitored+' nós com evidências técnicas':'Sem leitura comprovada';
   const id=selectedHealth==='root'?'cliente':selectedHealth;
   const h=getHealth(id);
   const badge=$('detail-status');
@@ -95,7 +95,7 @@
    // Aproveita somente os resultados realmente consultados pela Central de Problemas.
    const sourceNodes={
     app:['cliente'],v46:['cliente-jornada'],previsoes:['cliente-liberacao'],
-    financeiroResumo:['financeiro','fin-contas','fin-conciliacao'],
+    financeiroResumo:['financeiro','fin-contas'],
     validacoes:['fin-liberacao'],notificacoes:['cliente-notificacoes'],
     vapid:['mob-push'],integracoes:['integracoes']
    };
@@ -148,7 +148,7 @@
    if(p?.ok && Array.isArray(p.data?.problemas)){
     const problems=p.data.problemas;
     const byDomain=[
-     ['cliente',['app','cliente']],['admin',['admin']],['financeiro',['financeiro']],
+     ['cliente',['app','cliente']],['financeiro',['financeiro']],
      ['integracoes',['integracoes']],['infra',['infraestrutura']]
     ];
     for(const [id,domains] of byDomain){
@@ -357,16 +357,22 @@ const moduleProbes={
   else setObserved(id,'unknown','Sem testes completos deste recurso.','/api/infra-scan · ecosystem-node');
   updateView();
  };
- // A matriz de 12 verificações também atualiza os nós correspondentes.
+ // A matriz autenticada atualiza somente os nós associados à prova específica.
  // Não distribuir "API respondeu" para módulos sem relação direta.
  window.ecoUseMatrixReport=report=>{
   if(!report?.ok||!Array.isArray(report.items))return;
   const mapping={
     dev_database:['console'],
     collectors:['dev-health','infra-jobs'],
+    'ops:github':['infra-git'],
+    'ops:audit':['sec-auditoria'],
+    'vault:sra':['dev-secrets','sec-segredos'],
+    'mobile:firebase':['mob-push'],
+    'mobile:play':['mob-android'],
+    'mobile:appstore':['mob-ios'],
     react_ready:['cliente'],
     client_auth:['cliente-login'],
-    vercel:['infra-vercel'],
+    vercel:['infra-vercel','dev-deploy'],
     mobile_credentials:['mobile'],
     crm:['int-rd'],
     payments:['fin-ca'],
@@ -386,10 +392,12 @@ const moduleProbes={
    if(result.status==='observed')state='ok';
    else if(result.status==='failed')state='bad';
    else if(result.status==='stale')state='warn';
-   else if(result.status==='unverified'||result.status==='configured_unverified')state='warn';
+   else if(result.status==='configured_unverified')state='warn';
+   else if(result.status==='unverified' && !String(result.id).startsWith('ops:'))state='warn';
    // Sem chave / teste específico pendente continua cinza.
    const note=String(result.evidence||'')+' · '+String(result.next||'');
    for(const id of ids){
+    // Uma configuração incompleta não certifica a função; cinza significa sem teste.
     // Não deixar readiness remoto da API colorir o login individual.
     if(result.id==='react_ready'&&id==='cliente')setObserved(id,state,
      'API do React respondeu ao readiness; login e demais fluxos da cliente ainda não homologados. '+note,
