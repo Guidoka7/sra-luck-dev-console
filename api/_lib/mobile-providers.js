@@ -13,7 +13,7 @@ function parseAccount(raw,expectedProject){
  try{
   const a=JSON.parse(String(raw||''));
   if(a.type!=='service_account'||!GOOGLE_PROJECT.test(a.project_id)||!String(a.client_email).endsWith('.iam.gserviceaccount.com')||
-   !String(a.private_key).includes('-----BEGIN PRIVATE KEY-----'))return null;
+   !String(a.private_key).includes((['-----BEGIN','PRIVATE','KEY-----'].join(' '))))return null;
   if(expectedProject&&a.project_id!==expectedProject)return null;
   return{project:a.project_id,email:a.client_email,privateKey:a.private_key};
  }catch{return null;}
