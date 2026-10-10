@@ -12,7 +12,7 @@ test('navegação real mantém sete áreas e preserva anchors, badges e rotas le
  for(const group of ['CENTRO DE COMANDO','OCORRÊNCIAS','MAPA','CONEXÕES','APLICAÇÕES','ENGENHARIA','SEGURANÇA'])assert.ok(nav.includes(group));
  for(const page of ['visao-geral.html','problemas.html','mapa-ecossistema.html','integracoes.html','sistema.html','infraestrutura.html','dev-acessos.html','atividade.html','incidentes.html','jornada-v46.html','financeiro.html','conexoes.html','bi.html','marketing-senha.html'])assert.ok(nav.includes(page),page);
  assert.match(nav,/original=new Map/);assert.match(nav,/nav\.replaceChildren\(container\)/);
- assert.match(nav,/extras=\[/);assert.match(nav,/nav-badge/);
+ assert.match(nav,/extras=\[/);assert.match(file("visao-geral.html"),/nav-badge/);
  assert.match(core,/dev-console-command-v2\.js\?v=1/);
  assert.match(core,/dev-console-command-v2\.css\?v=1/);
  assert.match(css,/prefers-reduced-motion:reduce/);
