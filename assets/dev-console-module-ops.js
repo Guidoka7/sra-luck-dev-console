@@ -100,11 +100,11 @@ function open(id){
   'infra-vercel':['vercel','Vercel · Deploy e funções'],
   'infra-git':['github','GitHub · CI e branches'],
   'dev-deploy':['vercel','Gerenciamento de versões'],
-  'infra-jobs':['github','Rotinas automáticas e CI'],
   'mobile':['stores','Aplicativos · Play Store e App Store'],
   'mob-android':['stores','Play Store · Publicações'],
   'mob-ios':['stores','App Store · Publicações'],
-  'mob-update':['stores','Versões e atualizações']};
+  'mob-update':['stores','Versões e atualizações'],
+  'mob-push':['stores','Firebase e notificações nativas']};
  const spec=map[id];if(!spec)return false;
  const [initial,title]=spec;
  const html='<div class="ops-inspector"><div class="ops-eyebrow">CONTROLE TÉCNICO / EVIDÊNCIA DO PROVEDOR</div><p class="ops-intro">Apenas consultas reais autenticadas. Ausência de chave, métrica ou integração nunca aparece como saudável.</p>'+
@@ -119,6 +119,10 @@ function open(id){
   if(id!==sequence||!output.isConnected)return;
   if(!response.ok && !response.data?.module){output.textContent='Consulta falhou: '+(response.error||'HTTP '+response.status)+'. Nenhum status confirmado.';return}
   render(response.data||{},output,selected);
+  const p=response.data||{};
+  const state=p.configured===false?'attention':p.providerOk===false&&selected!=='stores'?'attention':'partial';
+  window.ecoReportNodeEvidence?.(id,{node:id,state,
+   checks:[{state:state==='attention'&&p.configured!==false?'unavailable':'not_configured'}]});
  }
  ov.querySelectorAll('[data-ops-source]').forEach(btn=>btn.addEventListener('click',()=>{
   selected=btn.dataset.opsSource;
