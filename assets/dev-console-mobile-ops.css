@@ -28,3 +28,7 @@
 .ops-mobile-links a{font-size:9px}
 @media(max-width:560px){.ops-mobile-provider-head{flex-wrap:wrap}.ops-mobile-secret-controls{flex-wrap:wrap}.ops-mobile-secret-controls button{min-width:75px}}
 @media(prefers-reduced-motion:reduce){.ops-mobile-provider *{animation:none!important;transition:none!important}}
+
+.ops-mobile-cloud-controls{display:flex;flex-wrap:wrap;gap:8px;border:1px solid #395766;background:#102a38;border-radius:9px;padding:12px}
+.ops-mobile-cloud-controls .ops-subtle,.ops-mobile-cloud-controls .ops-mobile-secret-feedback{width:100%}
+.ops-mobile-cloud-controls button{font-size:10px;font-weight:700}
