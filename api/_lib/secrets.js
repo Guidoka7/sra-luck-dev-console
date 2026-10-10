@@ -70,6 +70,38 @@ const CATALOG = {
       { key:'GEMINI_MODEL', label:'Modelo', secret:false, placeholder:'gemini-2.5-flash' },
     ],
   },
+  mobile_firebase: {
+    name:'Firebase · Android FCM (credencial técnica do Console)',
+    description:'O React já contém Firebase Android. Esta credencial opcional permite diagnóstico independente no Dev; não copia nem modifica a conta de serviço do React.',
+    fields:[
+      {key:'MOBILE_FIREBASE_PROJECT_ID',label:'Firebase Project ID',secret:false},
+      {key:'MOBILE_FIREBASE_SERVICE_ACCOUNT_JSON',label:'Conta de serviço FCM · JSON (somente Dev)',secret:true,format:'service-account-json'},
+    ]
+  },
+  mobile_google_play: {
+    name:'Google Play Developer API',
+    fields:[
+      {key:'MOBILE_PLAY_PACKAGE',label:'Android package ID',secret:false},
+      {key:'MOBILE_PLAY_SERVICE_ACCOUNT_JSON',label:'Conta de serviço Play · JSON',secret:true,format:'service-account-json'},
+    ]
+  },
+  mobile_app_store: {
+    name:'App Store Connect API',
+    fields:[
+      {key:'MOBILE_APPLE_BUNDLE_ID',label:'iOS Bundle ID',secret:false},
+      {key:'MOBILE_APPLE_ISSUER_ID',label:'Issuer ID (chave da equipe)',secret:false},
+      {key:'MOBILE_APPLE_KEY_ID',label:'Key ID',secret:false},
+      {key:'MOBILE_APPLE_PRIVATE_KEY',label:'Chave privada App Store Connect .p8',secret:true,format:'p8-private-key'},
+    ]
+  },
+  mobile_google_cloud: {
+    name:'Google Cloud Build · acompanhamento',
+    fields:[
+      {key:'MOBILE_GCLOUD_PROJECT_ID',label:'Google Cloud Project ID',secret:false},
+      {key:'MOBILE_GCLOUD_LOCATION',label:'Cloud Build Location (ex.: southamerica-east1)',secret:false},
+      {key:'MOBILE_GCLOUD_SERVICE_ACCOUNT_JSON',label:'Conta de serviço Cloud Build · JSON',secret:true,format:'service-account-json'},
+    ]
+  },
   scheduler: {
     name: 'Rotinas do Dev',
     fields: [
@@ -118,6 +150,15 @@ async function saveSecret(name,value,actor){
   const clean=String(value||'').trim();
   if(ALLOWED.get(name).minLength&&clean.length<ALLOWED.get(name).minLength)throw Object.assign(new Error('Use ao menos 32 caracteres aleatórios.'),{status:400});
   if(!clean) throw Object.assign(new Error('Informe o valor.'),{status:400});
+  if(ALLOWED.get(name).format==='service-account-json'){
+    let obj;try{obj=JSON.parse(clean)}catch{}
+    if(!obj||obj.type!=='service_account'||!/^[a-z][a-z0-9-]{4,60}$/.test(String(obj.project_id||''))||
+      !/^[^\s@]+@[^\s@]+\.iam\.gserviceaccount\.com$/.test(String(obj.client_email||''))||
+      typeof obj.private_key!=='string'||!obj.private_key.includes('-----BEGIN PRIVATE KEY-----'))
+       throw Object.assign(new Error('Conta de serviço JSON inválida.'),{status:400});
+  }
+  if(ALLOWED.get(name).format==='p8-private-key'&&!/^-----BEGIN PRIVATE KEY-----[\s\S]+-----END PRIVATE KEY-----\s*$/.test(clean))
+    throw Object.assign(new Error('Chave Apple .p8 inválida.'),{status:400});
   if(ALLOWED.get(name).format==='https-url'){
     let url;try{url=new URL(clean)}catch{}
     if(!url||url.protocol!=='https:'||url.username||url.password||url.search||url.hash)
