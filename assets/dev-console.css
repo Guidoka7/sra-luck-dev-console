@@ -1252,3 +1252,192 @@ button.dc-at-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px
   .dc-integrations-page .dc-int-card{transition:none!important;transform:none!important}
   .dc-integrations-page .dc-int-main-tabs button{transition:none!important}
 }
+
+
+/* ==========================================================================
+   SRA LUCK DEV / OVERVIEW WORKSPACE
+   Explicitly scoped to visao-geral.html; no impact on other pages or drawers.
+   High-density operational interface / premium graphite + restrained teal.
+   ========================================================================== */
+.dc-overview-workspace{
+  --ov-ink:#e7f3fc;--ov-accent:#60d7b7;--ov-soft:#89a9ba;
+  --ov-stroke:#244153;--ov-muted:#66899c;
+  background-image:radial-gradient(ellipse 920px 460px at 70% -235px,rgba(36,100,113,.13),transparent 80%);
+  padding-top:23px;padding-bottom:40px;
+}
+.dc-overview-workspace section{scroll-margin-top:84px}
+.dc-overview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:17px}
+.dc-overview-heading-copy{min-width:0}
+.dc-overview-eyebrow{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px;
+  font:750 9px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;
+  letter-spacing:.1em;color:#83a5b7
+}
+.dc-overview-eyebrow>span:not(.dc-overview-led){color:#385d70}
+.dc-overview-led{width:7px;height:7px;border-radius:50%;background:var(--ov-accent);box-shadow:0 0 0 3px rgba(96,215,183,.12)}
+.dc-overview-heading h1{margin:0;color:var(--ov-ink);font-size:clamp(27px,2.5vw,33px);line-height:1.13;letter-spacing:-.048em;font-weight:770}
+.dc-overview-accent{color:var(--ov-accent)}
+.dc-overview-heading p{max-width:650px;margin:7px 0 0;color:#90aebf;font-size:11px;line-height:1.6}
+.dc-overview-header-status{display:grid;gap:7px;justify-items:end;padding-top:6px}
+.dc-overview-live{
+  min-height:29px;padding:0 9px;display:flex;align-items:center;gap:7px;
+  background:#0d2530;border:1px solid #245044;border-radius:7px
+}
+.dc-overview-live-dot{width:6px;height:6px;border-radius:50%;background:#63dcba;box-shadow:0 0 0 3px rgba(99,220,186,.1)}
+.dc-overview-live .dc-live{margin:0;font-size:9px;font-weight:700}
+.dc-overview-clock{font:600 9px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;color:#7996a8}
+.dc-overview-workspace .dc-overview-hero{
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:18px 20px;min-height:142px;margin-bottom:11px;
+  border:1px solid #2c5160;border-radius:12px;
+  background:radial-gradient(ellipse at 10% 0%,rgba(38,114,108,.12),transparent 47%),linear-gradient(116deg,#102637,#0b1b2b 63%,#0a1928);
+  box-shadow:0 14px 40px rgba(0,0,0,.15);overflow:hidden
+}
+.dc-overview-hero:after{
+  content:"";position:absolute;right:0;top:0;width:38%;height:100%;pointer-events:none;opacity:.16;
+  background-image:linear-gradient(rgba(103,176,174,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(103,176,174,.17) 1px,transparent 1px);
+  background-size:26px 26px;mask-image:linear-gradient(90deg,transparent,#000)
+}
+.dc-overview-hero-primary{z-index:1;display:grid;gap:13px;min-width:0;flex:1 1 auto}
+.dc-overview-overline{
+  display:flex;align-items:center;gap:10px;
+  font:750 8.5px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;
+  color:#7cb9b0;letter-spacing:.105em;white-space:nowrap
+}
+.dc-overview-overline-rule{width:20px;height:1px;background:#3f766e}
+.dc-overview-workspace .dc-ov-hero-state{gap:13px;align-items:flex-start}
+.dc-overview-workspace .dc-ov-dot{width:12px;height:12px;margin-top:5px}
+.dc-overview-workspace .dc-ov-hero h2{font-size:clamp(17px,2vw,22px);letter-spacing:-.025em;color:#f0f9fe;font-weight:760}
+.dc-overview-workspace .dc-ov-hero p{max-width:680px;font-size:10.5px;line-height:1.55;color:#9bb7c9}
+.dc-overview-workspace .dc-ov-hero-side{position:relative;z-index:1;gap:14px;align-items:flex-end}
+.dc-overview-workspace .dc-ov-counts{justify-content:flex-end;gap:5px}
+.dc-overview-workspace .dc-ov-counts .dc-chip{height:24px;font-size:8.5px;border-radius:6px;background:#102c39}
+.dc-overview-hero-actions{justify-content:flex-end}
+.dc-overview-workspace .dc-ov-hero-actions .dc-btn{height:34px;border-radius:7px;font-size:9.5px}
+.dc-overview-workspace .dc-ov-hero-actions .dc-btn.primary{background:#165445;border-color:#2b7d64;color:#d6fdeb}
+.dc-overview-workspace .dc-ov-hero-actions .dc-btn.primary:hover{background:#1d705b}
+.dc-overview-workspace .dc-updated{font-size:9px;color:#7d9eae}
+.dc-overview-workspace .dc-overview-next{
+  display:flex;gap:12px;align-items:center;margin:0 0 11px;padding:10px 13px;border-radius:9px;
+  background:#142b37;border:1px solid #366069;border-left:3px solid #50cbae;
+  box-shadow:none
+}
+.dc-overview-next .dc-ov-next-label{background:#194537;border:1px solid #286550;color:#a9e6ce;border-radius:5px}
+.dc-overview-next .dc-btn.primary{background:#15594b;border-color:#2b8069}
+.dc-overview-section-nav{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px;
+  padding:8px 0 11px;margin-bottom:15px;border-bottom:1px solid #213c4c
+}
+.dc-overview-section-nav>span{
+  margin-right:9px;color:#638d9b;font:750 8.5px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em
+}
+.dc-overview-section-nav a{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:6px;
+  font-size:9px;font-weight:650;color:#91b0c0;border:1px solid transparent
+}
+.dc-overview-section-nav a svg{width:13px;height:13px;color:#669bac}
+.dc-overview-section-nav a:hover{color:#d5fff3;border-color:#2b6359;background:#13352f}
+.dc-overview-section-label{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:19px 0 9px;color:#7398ab
+}
+.dc-overview-section-label>span{display:flex;align-items:center;gap:10px;font:750 9px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.095em}
+.dc-overview-section-label b{font-size:9px;color:#66d2b3;border:1px solid #2a645a;border-radius:5px;padding:4px 6px;letter-spacing:0}
+.dc-overview-section-label small{color:#688a9c;font-size:9px}
+.dc-overview-workspace .dc-ov-grid{gap:11px;margin-bottom:7px;align-items:start}
+.dc-overview-operational-grid{grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr)}
+.dc-overview-engineering-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dc-overview-workspace .dc-overview-panel{
+  background:linear-gradient(160deg,#0e2130,#0b1b2a 90%);border:1px solid #244253;
+  border-radius:11px;box-shadow:0 9px 26px rgba(0,0,0,.09);
+  min-width:0;margin:0;padding:13px 14px 15px
+}
+.dc-overview-panel>.dc-section-head{
+  align-items:flex-start;gap:8px;margin-bottom:12px;padding-bottom:11px;border-bottom:1px solid #223c4e
+}
+.dc-overview-panel .dc-title{align-items:flex-start;gap:9px}
+.dc-overview-panel .dc-title>svg{margin-top:1px;width:16px;height:16px;color:#6bc8b6}
+.dc-overview-panel .dc-title h2{color:#e2f1fa;font-size:12.5px;font-weight:760;letter-spacing:-.015em}
+.dc-overview-panel .dc-title p{color:#7fa0b3;font-size:9px;line-height:1.55;margin-top:3px}
+.dc-overview-panel .dc-overview-link-btn{height:28px;background:#112938;border-color:#2c4c59;font-size:8.5px;flex:none}
+.dc-overview-panel .dc-overview-link-btn svg{width:11px}
+.dc-overview-workspace .dc-ov-components,.dc-overview-workspace .dc-ov-flows{gap:6px}
+.dc-overview-workspace .dc-ov-comp,.dc-overview-workspace .dc-ov-flow{
+  min-height:55px;gap:9px;border:1px solid #234152;background:#0a1a28;
+  border-radius:8px;padding:9px 10px;transition:background .16s,border-color .16s,transform .16s
+}
+.dc-overview-workspace .dc-ov-flow{min-height:47px}
+.dc-overview-workspace .dc-ov-comp:hover,.dc-overview-workspace .dc-ov-flow:hover{background:#102b37;border-color:#4d9c98;transform:translateY(-1px)}
+.dc-overview-workspace .dc-ov-comp.bad,.dc-overview-workspace .dc-ov-comp.warn{background:#151f2a}
+.dc-overview-workspace .dc-ov-comp-main strong{font-size:10px;color:#e6f5fc}
+.dc-overview-workspace .dc-ov-comp-main small{font-size:9px;color:#829faf;line-height:1.42;-webkit-line-clamp:1}
+.dc-overview-workspace .dc-ov-comp-metric{font-size:9px;color:#abc5d5}
+.dc-overview-workspace .dc-ov-icon{background:#102b3c;color:#7fcdb7;border-color:#2b5060}
+.dc-overview-workspace .dc-ov-logo{background:#112535;border-color:#2b4a58}
+.dc-overview-workspace .dc-ov-incidents{gap:7px}
+.dc-overview-workspace .dc-ov-inc{
+  border-radius:8px;padding:10px 11px;background:#0b1b2a;
+  font-size:9.5px;line-height:1.48;border-top:1px solid #283d4c;border-bottom:1px solid #283d4c;border-right:1px solid #283d4c
+}
+.dc-overview-workspace .dc-ov-inc header{flex-wrap:wrap}
+.dc-overview-workspace .dc-ov-inc header strong{font-size:10.5px}
+.dc-overview-workspace .dc-ov-inc footer .dc-btn{height:28px;font-size:8.5px}
+.dc-overview-workspace .dc-ov-sync{border-radius:8px;margin:0 0 10px}
+.dc-overview-workspace .dc-ov-change{padding:9px 3px;gap:8px}
+.dc-overview-workspace .dc-ov-change time{font-size:8.5px;color:#98b4c2}
+.dc-overview-workspace .dc-ov-change-type{font-size:8px}
+.dc-overview-workspace .dc-overview-history{margin:0 0 13px;padding-bottom:17px}
+.dc-overview-workspace .dc-ov-charts{gap:9px}
+.dc-overview-workspace .dc-ov-chart{
+  background:#0b1e2b;border:1px solid #264355;border-radius:9px;padding:11px
+}
+.dc-overview-workspace .dc-ov-chart header strong{font-size:10.5px}
+.dc-overview-workspace .dc-ov-chart header small{font-size:8.8px}
+.dc-overview-history-range{gap:4px;padding:3px;background:#091825;border:1px solid #264352;border-radius:8px}
+.dc-overview-history-range button{
+  min-width:41px;height:26px;padding:0 8px;border:0;border-radius:5px;font-size:9px;color:#88a9b9;background:transparent
+}
+.dc-overview-history-range button.active{color:#caf9e8;background:#174336;border:1px solid #2b6e59}
+.dc-overview-footer{display:flex;align-items:flex-start;gap:7px;color:#648999;font-size:9px;line-height:1.6;padding:5px 1px}
+.dc-overview-footer svg{width:13px;height:13px;flex:none;color:#4cad97}
+.dc-overview-workspace button:focus-visible,.dc-overview-workspace a:focus-visible{
+  outline:2px solid #7bdbc1;outline-offset:2px
+}
+@media(max-width:1280px){
+  .dc-overview-operational-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .dc-overview-workspace .dc-ov-comp-main small{-webkit-line-clamp:2}
+}
+@media(max-width:1000px){
+  .dc-overview-operational-grid,.dc-overview-engineering-grid{grid-template-columns:1fr}
+  .dc-overview-workspace .dc-overview-hero{align-items:flex-start}
+  .dc-overview-workspace .dc-ov-hero-side{max-width:46%}
+}
+@media(max-width:760px){
+  .dc-overview-workspace{padding-top:15px}
+  .dc-overview-heading{flex-direction:column;gap:10px}
+  .dc-overview-header-status{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0}
+  .dc-overview-workspace .dc-overview-hero{padding:14px;min-height:0;flex-direction:column;gap:14px}
+  .dc-overview-workspace .dc-ov-hero-side{max-width:none;width:100%;align-items:flex-start;gap:10px}
+  .dc-overview-workspace .dc-ov-counts{justify-content:flex-start}
+  .dc-overview-hero-actions{justify-content:flex-start}
+  .dc-overview-section-label{margin-top:18px}
+  .dc-overview-workspace .dc-overview-panel{padding:12px}
+  .dc-overview-workspace .dc-ov-charts{grid-template-columns:1fr}
+}
+@media(max-width:450px){
+  .dc-overview-eyebrow{font-size:7.5px;gap:6px}
+  .dc-overview-heading h1{font-size:29px}
+  .dc-overview-heading p{font-size:10px}
+  .dc-overview-section-label small{display:none}
+  .dc-overview-section-nav{gap:2px}
+  .dc-overview-section-nav>span{flex-basis:100%;margin-bottom:4px}
+  .dc-overview-section-nav a{padding:6px 7px;font-size:8.5px}
+  .dc-overview-workspace .dc-ov-comp{grid-template-columns:30px minmax(0,1fr) auto}
+  .dc-overview-panel .dc-section-head{flex-wrap:wrap}
+  .dc-overview-workspace .dc-ov-hero-actions .dc-btn{font-size:8.5px}
+  .dc-overview-workspace .dc-ov-hero-actions .dc-updated{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .dc-overview-workspace .dc-ov-comp,.dc-overview-workspace .dc-ov-flow{transition:none!important;transform:none!important}
+  .dc-overview-workspace .dc-ov-dot.bad{animation:none!important}
+}
