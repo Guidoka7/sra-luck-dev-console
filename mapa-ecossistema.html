@@ -109,7 +109,7 @@ function focusMobile(){
  camera.y=canvas.clientHeight*.49-app.y*camera.k;
  applyCamera();document.getElementById('zoomlabel').textContent='72%';
 }
-new ResizeObserver(()=>{if(!dragging&&initialMapFramed)fit()}).observe(canvas);
+new ResizeObserver(()=>{if(!dragging&&initialMapFramed){fit();if(canvas.clientWidth<650)focusMobile()}}).observe(canvas);
 draw();updateDetails();requestAnimationFrame(()=>{fit();if(canvas.clientWidth<650)focusMobile();initialMapFramed=true});
 </script>
 <script src="assets/dev-console-core.js"></script>
