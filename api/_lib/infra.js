@@ -114,7 +114,7 @@ async function fetchSupabaseProjectMetrics({source,ref,token,snapshotSource=sour
  try{
   const {response,ms}=await timedFetch(url,{headers:{Authorization:`Bearer ${token}`,Accept:'text/plain'}},15000);
   const text=await response.text();
-  if(!response.ok)return {source,configured:true,ok:false,status:'down',httpStatus:response.status,latencyMs:ms,message:`${displayName} Metrics API retornou HTTP ${response.status}.`};
+  if(!response.ok)return {source,configured:true,ok:false,status:'degraded',httpStatus:response.status,latencyMs:ms,message:`${displayName} Metrics API retornou HTTP ${response.status}.`};
   const parsed=parsePrometheus(text); const metrics=deriveSupabaseMetrics(parsed); const previous=await latestSnapshot(snapshotSource);
   let rates=null;
   if(previous?.summary?.rawCounters&&previous.observed_at){rates=deriveRates({cpuCounters:metrics.cpuCounters,ioCounters:metrics.ioCounters},previous.summary.rawCounters,(Date.now()-new Date(previous.observed_at).getTime())/1000)}
@@ -124,7 +124,7 @@ async function fetchSupabaseProjectMetrics({source,ref,token,snapshotSource=sour
    postgresRestartsDelta:metrics.postgresRestarts!=null&&prevRestarts!=null?Math.max(0,metrics.postgresRestarts-prevRestarts):null,
   };
   return {source,configured:true,ok:true,status:'healthy',latencyMs:ms,projectRef:ref,metrics:{...metrics,rates,events},catalog:{seriesCount:metrics.seriesCount,sampleCount:metrics.sampleCount}};
- }catch(e){return {source,configured:true,ok:false,status:'down',message:e?.name==='AbortError'?`Timeout ao consultar ${displayName} Metrics API.`:(e?.message||`Falha ao consultar ${displayName} Metrics API.`)}}
+ }catch(e){return {source,configured:true,ok:false,status:'degraded',message:e?.name==='AbortError'?`Timeout ao consultar ${displayName} Metrics API.`:`Falha ao consultar ${displayName} Metrics API.`}}
 }
 
 async function fetchSupabaseMetrics(){
@@ -211,7 +211,7 @@ async function fetchSupabaseBackups(){
   const ageHours=latest?Math.max(0,(Date.now()-new Date(latest.at).getTime())/3600000):null;
   const status=ageHours==null?'degraded':ageHours>=60?'critical':ageHours>=36?'warning':'healthy';
   return {source:'backups',configured:true,ok:status==='healthy'||status==='warning',status,latencyMs:ms,count:rows.length,latestAt:latest?.at||null,ageHours,latest:latest?.item||null,message:latest?null:'A API não retornou um backup com data identificável.'};
- }catch(e){return {source:'backups',configured:true,ok:false,status:'down',message:e?.name==='AbortError'?'Timeout ao consultar backups do Supabase.':(e?.message||'Falha ao consultar backups do Supabase.')}}
+ }catch(e){return {source:'backups',configured:true,ok:false,status:'degraded',message:e?.name==='AbortError'?'Timeout ao consultar backups do Supabase.':'Falha ao consultar backups do Supabase.'}}
 }
 
 async function fetchGuardianFreshness(){
@@ -268,8 +268,10 @@ function statusFromPct(value,warn,crit){if(value==null)return 'unknown';if(value
 function buildSignals({supabase,devSupabase,cloudflare,runtime,storage,backups,guardian}){
  const out=[]; const add=(source,key,label,value,unit,warn,crit,extra={})=>out.push({source,key,label,value,unit,warn,crit,state:statusFromPct(value,warn,crit),...extra});
  const availability=(provider,source,label)=>{if(provider?.configured!==false)add(source,'provider_unavailable',`${label} · disponibilidade`,provider?.ok?0:1,'flag',1,1,{hidden:true,providerStatus:provider?.status||null})};
- availability(supabase,'supabase','Supabase Sra Luck · fonte de observabilidade');
+ // Falha de Metrics API: sem telemetria; não comprova queda do banco.
+ if(supabase?.configured!==false)add('supabase','telemetry_unavailable','Supabase Sra Luck · telemetria',supabase?.ok?0:1,'flag',1,2,{hidden:true,providerStatus:supabase?.status||null});
  if(devSupabase?.configured!==false)add('dev_supabase','provider_unavailable','Supabase Dev Console · banco de controle',devSupabase?.database?.ok?0:1,'flag',1,1,{hidden:true,providerStatus:devSupabase?.status||null});
+ if(devSupabase?.metricsConfigured&&devSupabase?.database?.ok)add('dev_supabase','telemetry_unavailable','Supabase Dev Console · telemetria',devSupabase?.metrics?0:1,'flag',1,2,{hidden:true,providerStatus:devSupabase?.status||null});
  availability(cloudflare,'cloudflare','Cloudflare Worker · Analytics');
  const sm=supabase?.metrics;
  if(sm?.memory?.usagePercent!=null)add('supabase','memory_usage_percent','Supabase · RAM',sm.memory.usagePercent,'%',85,92,{raw:sm.memory});
