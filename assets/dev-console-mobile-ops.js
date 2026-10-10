@@ -24,8 +24,14 @@ function provider(name,p,root){
   row(section,'Package ID',p?.packageName||'Não informado');
   const arr=(p?.tracks||[]);
   if(arr.length)for(const tr of arr){
-   row(section,'Canal '+tr.track,tr.ok?(tr.releases.length+' versões retornadas'):'HTTP '+tr.httpStatus);
-   for(const rel of tr.releases)row(section,'Versão '+(rel.name||rel.versionCodes?.join(',')||'—'),rel.state);
+   row(section,'Canal '+tr.track,(tr.releases||[]).length+' release(s) oficial(is)');
+   for(const rel of tr.releases||[])row(section,
+     'Versão '+(rel.name||rel.versionCodes?.join(',')||'—'),
+     rel.state+(rel.rolloutPercent!=null?' · '+rel.rolloutPercent+'% rollout':''));
+  }
+  if(p?.configured){
+   row(section,'Consulta API',p.httpStatus?'HTTP '+p.httpStatus:'Sem resposta confirmada');
+   row(section,'Sessão temporária Play',p.cleanupConfirmed===true?'Encerrada sem publicar':p.cleanupConfirmed===false?'Limpeza não confirmada':'Não iniciada');
   }
  } else if(name==='apple'){
   row(section,'Bundle ID',p?.bundleId||'Não informado');
