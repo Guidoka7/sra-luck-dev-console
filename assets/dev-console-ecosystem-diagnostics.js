@@ -1,0 +1,94 @@
+/* Diagnostics inspector for ALL map nodes that do not already have a
+ * specialized inspector. Every action is backed by a real GET or existing UI.
+ * No timers, optimistic health states, fake logs, or credential access.
+ */
+(()=>{'use strict';
+ const api='/api/infra-scan?mode=ecosystem-node&node=';
+ const status={
+  partial:{label:'Resposta parcial · não é QA E2E',css:'attention'},
+  attention:{label:'Atenção · ver evidências',css:'warning'},
+  pending:{label:'Sem teste funcional homologado',css:'unknown'},
+  excluded:{label:'Fora do escopo atual',css:'unknown'}
+ };
+ const checks={
+  responsive:{label:'API respondeu',css:'attention'},stale:{label:'Dados vencidos',css:'warning'},
+  error:{label:'Falha observada',css:'critical'},unavailable:{label:'Indisponível',css:'critical'},
+  blocked:{label:'Permissão insuficiente',css:'warning'},not_configured:{label:'Sem configuração',css:'unknown'},
+  not_tested:{label:'Teste pendente',css:'unknown'},missing:{label:'Sem registros',css:'warning'},
+  partial:{label:'Parcial',css:'attention'},excluded:{label:'Não testar Admin',css:'unknown'}
+ };
+ function make(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!=null)e.textContent=String(value);return e}
+ function fmtDate(v){const t=Date.parse(v||'');return Number.isFinite(t)?new Date(t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Sem hora confirmada'}
+ function render(root,report){
+  root.replaceChildren();
+  if(!report||!report.ok){root.append(make('p','eco-module-alert','Diagnóstico indisponível. Nenhum status confirmado.'));return}
+  const s=status[report.state]||status.pending;
+  const hd=make('div','eco-module-result-heading');
+  hd.append(make('span','eco-module-state '+s.css,s.label),make('time','eco-module-clock','Consultado '+fmtDate(report.checkedAt)));root.append(hd);
+  root.append(make('p','eco-module-explainer',report.feature||'Sem descrição adicional.'));
+  root.append(make('p','eco-module-contract',report.verification||'Teste ponta a ponta pendente.'));
+  const heading=make('h3','eco-module-section','Verificações e evidências');root.append(heading);
+  const list=make('div','eco-module-tests');
+  for(const c of report.checks||[]){
+   const s=checks[c.state]||{label:'Sem evidência',css:'unknown'};
+   const article=make('article','eco-module-test');
+   const header=make('div','eco-module-test-top');
+   header.append(make('strong','',c.label||c.id),make('span','eco-module-check '+s.css,s.label));article.append(header);
+   article.append(make('p','eco-module-evidence',c.evidence||'Evidência não disponível.'));
+   const data=make('div','eco-module-meta');
+   data.append(make('small','',c.source||'Fonte desconhecida'));
+   if(Number.isFinite(c.httpStatus))data.append(make('small','','HTTP '+c.httpStatus));
+   if(Number.isFinite(c.latencyMs))data.append(make('small','',c.latencyMs+' ms'));
+   data.append(make('small','',fmtDate(c.lastAt||c.checkedAt)));
+   article.append(data);list.append(article);
+  }
+  root.append(list);
+  root.append(make('h3','eco-module-section','Funções autorizadas'));
+  const abilities=make('div','eco-module-abilities');
+  for(const cap of report.capabilities||[]){
+   const x=make('div','eco-module-ability');
+   x.append(make('span','eco-module-cap-dot '+(cap.available?'enabled':'disabled'),'●'));
+   const body=make('div','');
+   body.append(make('strong','',cap.name),make('p','',cap.detail));
+   x.append(body);abilities.append(x);
+  }root.append(abilities);
+  root.append(make('h3','eco-module-section','Como finalizar a homologação'));
+  root.append(make('p','eco-module-next',report.next||'Registrar evidência real de teste.'));
+  const links=make('nav','eco-module-links');
+  links.setAttribute('aria-label','Abrir controles do módulo');
+  for(const item of report.links||[]){
+   if(!/^[a-z][a-z0-9-]*\.html$/.test(item.href||''))continue;
+   const a=make('a','dc-btn',item.label+' ↗');
+   a.href=item.href;links.append(a);
+  }root.append(links);
+ }
+ function open(id,title){
+  if(!/^[a-z][a-z0-9-]{0,79}$/.test(id||''))return false;
+  const html='<div class="eco-module-diagnostic">'+
+   '<div class="eco-module-kicker">DEV CONSOLE · CENTRO DE DIAGNÓSTICO</div>'+
+   '<p class="eco-module-intro">Consultas somente leitura. Nenhum teste genérico transforma um módulo em operacional ou altera produção.</p>'+
+   '<div class="eco-module-report" role="status">Consultando fontes autorizadas…</div></div>';
+  const overlay=DC.openDrawer(title||id,html,{footer:
+   '<button type="button" class="dc-btn primary" id="ecoModuleRefresh">Reconsultar evidências</button>'+
+   '<button type="button" class="dc-btn" id="ecoModuleClose">Fechar</button>'});
+  overlay.querySelector('.dc-drawer')?.classList.add('wide','eco-module-specific');
+  let seq=0;
+  const target=overlay.querySelector('.eco-module-report'),refresh=overlay.querySelector('#ecoModuleRefresh');
+  async function run(){
+   const n=++seq;refresh.disabled=true;target.textContent='Verificando o módulo '+(title||id)+'…';
+   try{
+    const r=await DC.api(api+encodeURIComponent(id),{timeout:23000});
+    if(n!==seq||!target.isConnected)return;
+    if(!r.ok){target.replaceChildren(make('p','eco-module-alert','Falha na consulta: '+(r.error||'HTTP '+r.status)+'. Nenhuma conexão confirmada.'));return}
+    render(target,r.data);
+    // Cor de uma consulta parcial nunca será verde "funcionando perfeitamente".
+    window.ecoReportNodeEvidence?.(id,r.data);
+   }catch{if(n===seq&&target.isConnected)target.textContent='A consulta falhou. Estado não confirmado.'}
+   finally{if(n===seq)refresh.disabled=false}
+  }
+  refresh.addEventListener('click',run);
+  overlay.querySelector('#ecoModuleClose')?.addEventListener('click',()=>overlay.querySelector('[data-close]')?.click());
+  run();return true;
+ }
+ window.openEcosystemDiagnostics=open;
+})();
