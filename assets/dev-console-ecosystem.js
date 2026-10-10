@@ -121,7 +121,7 @@
   admin:'sistema.html',financeiro:'financeiro.html',console:'visao-geral.html','dev-overview':'visao-geral.html',
   infra:'infraestrutura.html','infra-supabase':'infraestrutura.html','infra-vercel':'infraestrutura.html',
   integracoes:'integracoes.html','int-rd':'integracoes.html','int-ca':'integracoes.html',
-  marketing:'sistema.html',bi:'bi.html',mobile:'app-cliente.html',seguranca:'dev-acessos.html',roadmap:'problemas.html'
+  marketing:'marketing-senha.html',bi:'bi.html',mobile:'app-cliente.html',seguranca:'dev-acessos.html',roadmap:'problemas.html'
  };
  function destination(id){let s=id;while(s && !moduleLinks[s])s=parents[s];return moduleLinks[s]||'visao-geral.html'}
  const ESTADOS=[['AC','Acre'],['AL','Alagoas'],['AP','Amapá'],['AM','Amazonas'],['BA','Bahia'],['CE','Ceará'],['DF','Distrito Federal'],['ES','Espírito Santo'],['GO','Goiás'],['MA','Maranhão'],['MT','Mato Grosso'],['MS','Mato Grosso do Sul'],['MG','Minas Gerais'],['PA','Pará'],['PB','Paraíba'],['PR','Paraná'],['PE','Pernambuco'],['PI','Piauí'],['RJ','Rio de Janeiro'],['RN','Rio Grande do Norte'],['RS','Rio Grande do Sul'],['RO','Rondônia'],['RR','Roraima'],['SC','Santa Catarina'],['SP','São Paulo'],['SE','Sergipe'],['TO','Tocantins']];
