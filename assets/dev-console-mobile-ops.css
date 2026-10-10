@@ -1,0 +1,30 @@
+/* Mobile release operations: compact, source-based and safe. */
+.ops-mobile-heading{font-size:15px;letter-spacing:-.02em;color:#f0f7f8;font-weight:750;margin:5px 0 0}
+.ops-mobile-provider{border:1px solid #315364;border-radius:12px;background:linear-gradient(150deg,#0e2636,#0c1d2b);padding:13px;display:grid;gap:9px}
+.ops-mobile-provider-head{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.ops-mobile-provider-head strong{font-size:12px;color:#ebf7f8}
+.ops-mobile-pill{border:1px solid #436173;background:#243a49;color:#a7bdca;padding:6px 8px;border-radius:8px;font-size:9px;font-weight:750;text-align:right}
+.ops-mobile-pill.ok{background:#163d35;border-color:#397d65;color:#91ebc6}
+.ops-mobile-pill.warn{background:#402c27;border-color:#7b5846;color:#facb9c}
+.ops-mobile-pill.unknown{background:#203541;color:#acb9c7}
+.ops-mobile-explainer{font-size:10px;color:#a3bac6;line-height:1.7;margin:0}
+.ops-mobile-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #294552;padding:7px 0;font-size:10px}
+.ops-mobile-row span{color:#8baab8}
+.ops-mobile-row strong{font-weight:730;color:#d3e9eb;text-align:right;overflow-wrap:anywhere}
+.ops-mobile-config{margin-top:6px;border:1px solid #355464;border-radius:9px;overflow:hidden}
+.ops-mobile-config>summary{padding:12px;color:#a9f2d4;cursor:pointer;font-size:10px;font-weight:700;background:#14313a}
+.ops-mobile-config-form{padding:12px;background:#0a1e2d;display:grid;gap:10px}
+.ops-mobile-secret-row{display:grid;gap:7px}
+.ops-mobile-secret-row label{font-size:9px;color:#b6cad2}
+.ops-mobile-secret-controls{display:flex;gap:6px}
+.ops-mobile-secret-controls input,.ops-mobile-test input{min-width:0;flex:1;color:#ebf5f7;background:#0b2430;border:1px solid #3b5a67;border-radius:7px;padding:10px;font-size:10px}
+.ops-mobile-secret-controls input:focus-visible,.ops-mobile-test input:focus-visible{outline:2px solid #8ce6c1;outline-offset:1px}
+.ops-mobile-secret-controls button{font-size:9px}
+.ops-mobile-secret-feedback{font-size:9.5px;color:#c7d6db;line-height:1.6;margin:0}
+.ops-mobile-test{padding:13px;display:grid;gap:10px}
+.ops-mobile-test button{justify-self:start}
+.ops-mobile-policy{border:1px solid #355465;padding:12px;background:#0b222f;border-radius:10px}
+.ops-mobile-links{display:flex;flex-wrap:wrap;gap:6px}
+.ops-mobile-links a{font-size:9px}
+@media(max-width:560px){.ops-mobile-provider-head{flex-wrap:wrap}.ops-mobile-secret-controls{flex-wrap:wrap}.ops-mobile-secret-controls button{min-width:75px}}
+@media(prefers-reduced-motion:reduce){.ops-mobile-provider *{animation:none!important;transition:none!important}}
