@@ -138,6 +138,7 @@
   <div class="eco-option"><div><strong>CPF — identificação inicial</strong><span>Obrigatório na versão atual. Removê-lo exige outro método de identificação validado no aplicativo.</span></div><input type="checkbox" checked disabled aria-label="CPF obrigatório no fluxo atual"/></div>
   <div class="eco-option"><div><strong>Data de nascimento — verificação adicional</strong><span>Obrigatória no login publicado. Acesso somente com CPF não é seguro e não será habilitado.</span></div><input type="checkbox" checked disabled aria-label="Data de nascimento obrigatória no fluxo atual"/></div>
   <div class="eco-option"><div><strong>Biometria para próximos acessos</strong><span>Requer autenticação vinculada a dispositivo e contrato de WebAuthn/passkey homologado no React.</span></div><input type="checkbox" disabled aria-label="Biometria indisponível até homologação"/></div>
+  <div id="ecoCapabilityReport" class="eco-note" role="status">Consultando contrato de autenticação do aplicativo…</div>
   <div id="ecoRemoteNotice" class="eco-note">Carregando opções disponíveis no backend…</div>
   <div class="eco-option"><div><strong>PIN de acesso</strong><span>Após configurar um PIN, o backend deve exigir a credencial nas próximas autenticações.</span></div><input id="ecoPin" type="checkbox" disabled aria-label="Habilitar PIN"/></div>
   <div class="eco-option"><div><strong>UF e cidade no cadastro inicial</strong><span>Coleta manual da localização declarada pela cliente; nunca localização por GPS.</span></div><input id="ecoLocation" type="checkbox" disabled aria-label="Habilitar UF e cidade"/></div>
@@ -162,7 +163,33 @@
    if(!q('ecoLocation').checked)q('ecoRequired').checked=false;
    q('ecoSaveFeature').disabled=!ready || JSON.stringify(features())===JSON.stringify(original);
   }
+  async function loadLoginReadiness(){
+   const report=q('ecoCapabilityReport');if(!report)return;
+   report.textContent='Conferindo as capacidades do aplicativo com o servidor…';
+   // New API is public/read-only and has no customer data. Proxy still requires
+   // the Dev Console role app.inspect and a configured Sra. Luck base URL.
+   const endpoint='/api/sra-proxy?path='+encodeURIComponent('/api/cliente/login-capabilities');
+   const reply=await DC.api(endpoint,{timeout:13000});
+   const payload=reply.data;
+   if(!reply.ok||!payload||payload.contractVersion!==1||!payload.authentication){
+    report.textContent='Sem contrato homologado do aplicativo nesta versão. PIN, biometria e UF/cidade ficam bloqueados. '+
+      (reply.error||'Aguardar publicação e teste da API de capacidades.');
+    return;
+   }
+   const features=[
+    ['CPF + nascimento','cpf','dataNascimento'],
+    ['PIN','pin'],['Biometria/passkey','passkeyBiometrics']
+   ];
+   const status=features.map(([name,...fields])=>{
+     const ok=fields.every(f=>payload.authentication?.[f]?.status==='available');
+     return name+': '+(ok?'suportado no backend':'não implementado');
+   });
+   const location=payload.registration?.ufCidade?.status==='available'?'suportado':'não implementado';
+   report.textContent='Contrato do React v'+payload.contractVersion+' · '+status.join(' · ')+
+    ' · UF/cidade: '+location+'. Configurações não são ativadas sem contrato de edição e homologação E2E.';
+  }
   async function loadFeature(){
+   loadLoginReadiness().catch(()=>{const report=q('ecoCapabilityReport');if(report)report.textContent='Sem resposta válida da API de capacidades; alteração bloqueada.'});
    ready=false;q('ecoSaveFeature').disabled=true;
    const msg=q('ecoRemoteNotice');msg.textContent='Conferindo configuração protegida…';
    const r=await DC.api('/api/admin/regras-operacionais');
