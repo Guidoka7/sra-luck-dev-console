@@ -78,11 +78,13 @@ test('inspector usa somente reteste específico e nunca correção automática',
  assert.match(src,/state==='observed'|s\.css|labels|status\[/);
 });
 
-test('clique em pai abre drawer e +/- expande, sem nó inerte',()=>{
- const h=read('mapa-ecossistema.html');
+test('clique no nó pai expande/recolhe, folha abre drawer e inspector preserva acesso ao pai',()=>{
+ const h=read('mapa-ecossistema.html'),js=read('assets/dev-console-ecosystem.js');
  assert.match(h,/data-expander/);
- assert.match(h,/const expander=n\.children\?\.length/);
+ assert.match(h,/aria-expanded/);
+ assert.match(h,/if\(n\.children\?\.length\)\{expanded\.has\(id\)/);
  assert.match(h,/window\.openEcosystemNode\?\.\(id\)/);
- assert.match(h,/if\(expander\)/);
+ assert.match(h,/if\(e\.key==='Enter'\|\|e\.key===' '\)/);
+ assert.match(js,/\$\('inspectNode'\)\.onclick=\(\)=>window\.openEcosystemNode\(selectedHealth\)/);
  assert.match(h,/Conexão técnica testada/);
 });
