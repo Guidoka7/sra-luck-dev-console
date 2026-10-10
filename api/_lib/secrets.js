@@ -100,6 +100,8 @@ const CATALOG = {
       {key:'MOBILE_GCLOUD_PROJECT_ID',label:'Google Cloud Project ID',secret:false},
       {key:'MOBILE_GCLOUD_LOCATION',label:'Cloud Build Location (ex.: southamerica-east1)',secret:false},
       {key:'MOBILE_GCLOUD_SERVICE_ACCOUNT_JSON',label:'Conta de serviço Cloud Build · JSON',secret:true,format:'service-account-json'},
+      {key:'MOBILE_GCLOUD_TRIGGER_ID',label:'Trigger ID homologado (Cloud Build)',secret:false},
+      {key:'MOBILE_GCLOUD_BUILD_BRANCH',label:'Branch de compilação manual (ex.: main)',secret:false},
     ]
   },
   scheduler: {
