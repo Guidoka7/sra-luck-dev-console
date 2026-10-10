@@ -15,7 +15,7 @@
  section.append(head,grid,stamp);
  const old=document.querySelector('.dc-overview-section-nav');
  if(old)old.before(section);else page.append(section);
- const labels={recent:'Leitura recente',stale:'Dados vencidos',missing:'Sem histórico',unavailable:'Consulta indisponível'};
+ const labels={recent:'Leitura recente',stale:'Dados vencidos',missing:'Sem histórico',unavailable:'Consulta indisponível',historical:'Histórico eventual'};
  let loading=false;
  function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
  async function load(){
@@ -32,7 +32,7 @@
     return;
    }
    for(const row of rows){
-    const state=['recent','stale','missing','unavailable'].includes(row.state)?row.state:'unavailable';
+    const state=['recent','stale','missing','unavailable','historical'].includes(row.state)?row.state:'unavailable';
     const item=element('div','dc-v2-source '+state);
     const top=element('div','dc-v2-source-top');
     top.append(element('strong','',row.label||row.key),element('span','dc-v2-source-state',labels[state]));
