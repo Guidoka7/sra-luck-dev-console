@@ -44,9 +44,42 @@ test('drawer styling is isolated, responsive and respects reduced motion', () =>
 });
 
 test('integration page preserves existing JS entrypoints and cache busting', () => {
-  assert.match(page, /dev-console-integracoes\.js\?v=12/);
-  assert.match(page, /dev-console-integracoes-editor\.js\?v=2/);
-  assert.match(page, /dev-console\.css\?v=3/);
+  assert.match(page, /dev-console-integracoes\.js\?v=13/);
+  assert.match(page, /dev-console-integracoes-editor\.js\?v=3/);
+  assert.match(page, /dev-console\.css\?v=4/);
   assert.match(page, /function renderGeminiDrawer\(/);
   assert.match(page, /dc-gemini-drawer/);
+});
+
+test('all catalogued integrations share the same compact navigation and provider overview', () => {
+  assert.match(editor, /const catalogado = Boolean\(DCIntegracoes\.integracao\(id\)\)/);
+  assert.match(editor, /dc-int-universal-hero/);
+  assert.match(editor, /DCIntegracoes\.abrir\(id,/);
+  assert.match(editor, /DCIntegracoes\.abrirLivre\(id, x\.nome,/);
+  assert.match(integration, /function abrirLivre\(/);
+  assert.match(integration, /\['CONFIGURAÇÃO', \['visao', 'credenciais', 'funcoes', 'dados'\]\]/);
+  assert.match(integration, /\['OPERAÇÃO', \['mensagem',/);
+  assert.match(integration, /function montarDrawer\(/);
+});
+
+test('non-CRM providers have compact vault, grouped fields and preconditions', () => {
+  assert.match(editor, /dc-int-provider-stack/);
+  assert.match(editor, /dc-int-prereqs/);
+  assert.match(editor, /dc-int-provider-vault/);
+  assert.match(editor, /opcionais\.map\(\(campo\) => credencialHtml\(campo\)\)/);
+  assert.match(editor, /obrigatorias\.map\(\(campo\) => credencialHtml\(campo\)\)/);
+  assert.match(editor, /toggleProvider\('\$\{id\}',this\.checked,this\)/);
+  assert.match(editor, /dc-int-vapid-stack/);
+  for (const action of ['generateVapid','testVapid','importVapid']) {
+    assert.match(editor, new RegExp('DCIntegrationEditor\\.'+action+'\\(this\\)'));
+  }
+});
+
+test('Gemini preserves publishing workflow with separate history tab', () => {
+  assert.match(page, /DCIntegracoes\.abrirLivre\('gemini-mensagem'/);
+  assert.match(page, /\['mensagem','Mensagem do dia',geminiDrawerBody\(\)\]/);
+  assert.match(page, /\['historico','Histórico',geminiHistoryBody\(\)\]/);
+  for(const action of ['geminiPrepare','geminiAnother','geminiPublish','geminiAsk']) {
+    assert.match(page, new RegExp(action+'\\(this\\)|'+action+'\\(\\)'));
+  }
 });
