@@ -46,6 +46,9 @@
    if(!root.isConnected)return;
    if(!r.ok){root.textContent='Falha na consulta: '+(r.error||'HTTP '+r.status)+'. Todos os itens ficam não verificados.';return}
    render(root,r.data);
+   // Concilia resultados da homologação com os pontos específicos do SVG,
+   // preservando a distinção: fonte respondeu != E2E do negócio aprovado.
+   window.ecoUseMatrixReport?.(r.data);
   }
   overlay.querySelector('#qaRefreshNow')?.addEventListener('click',verify);
   verify();
