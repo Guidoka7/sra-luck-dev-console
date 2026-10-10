@@ -71,12 +71,9 @@ async function github(){
  }catch{return{module:'github',observedAt:NOW(),configured:Boolean(token),providerOk:false,state:'unavailable',warning:'GitHub Actions não pôde ser consultado.',workflows:[]}}
  finally{clearTimeout(timeout)}
 }
-function stores(){
- return {module:'stores',observedAt:NOW(),configured:false,providerOk:false,state:'not_configured',
-  apps:[{store:'Google Play',state:'unverified',label:'Status não disponível',lastChecked:null},
-        {store:'App Store',state:'unverified',label:'Status não disponível',lastChecked:null}],
-  note:'Não há integração autenticada implementada com Google Play Developer API nem App Store Connect API. Sem credenciais autorizadas, não afirmar enviado, em revisão, aprovado ou publicado.',
-  required:['Identificação do aplicativo Android/iOS','Permissão de leitura nos consoles das lojas','Consulta de versões e estados das submissões com logs e data/hora','Validação de acesso mínimo e rotação de credenciais']};
+async function stores(){
+ const {mobileStatus}=require('./mobile-providers');
+ return mobileStatus();
 }
 async function getModuleOperations(module){
  if(module==='supabase'||module==='supabase-dev')return supabase(module);
