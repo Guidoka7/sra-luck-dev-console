@@ -58,3 +58,18 @@ O botão "Homologar módulos" do mapa consulta APIs/metadata sem disparar corre�
 - **B4:** contas Play/App Store/Cloud Build ainda requerem credenciais e IAM; sem dados de revisão antes de conectar.
 - **B5:** React branch PR #162 pendente de publicação; ainda não suportados PIN, passkey e localização.
 - **B6:** app Android em QA; **não** há pipeline AAB assinado e iOS homologado. Publicação automática em loja não deve ser exibida como ativa.
+
+## Atualização: Mapa operacional com 66 módulos
+- A camada `api/_lib/ecosystem-modules.js` contém uma **allowlist explícita com os 66 IDs** do HTML aprovado. Cada nó tem destino de navegação válido, critério de diagnóstico, próximo passo e política de teste; Admin/Marketing seguem fora do escopo E2E atual.
+- `GET /api/infra-scan?mode=ecosystem-node&node=<id>` exige `infrastructure.view`, rejeita nó não conhecido e retorna estados com fonte, data, HTTP/latência e indicação de *conectividade vs. funcionalidade*. Nenhuma leitura retorna CPF, token, credenciais ou corpo financeiro.
+- Os nós com fonte real têm botão de **reteste controlado** no drawer, chamando o mecanismo existente `POST /api/problemas {teste:<id>}`. Isso só faz GET remoto e tenta salvar latência no banco Dev; exibe se houve persistência, sem anunciar correção nem sucesso E2E.
+- Para **RD Station, Conta Azul, Gemini e Web Push**, a fonte `/api/admin/integrations/status` do React produz o status individual baseado em credenciais, persistência, atividade, último teste e estado de validação. Ausência de M2M → `blocked`/`not_configured`, nunca verde. Sem verificação recente → `stale`; conectividade recente é no máximo `partial` no mapa.
+- Vercel, GitHub, Supabase e Android/iOS continuam abrindo drawers específicos (incluindo gráficos de memória, releases, FCM `validate_only` e Cloud Build). Os demais abrem o inspector técnico genérico com links reais para os módulos existentes.
+- **Importante**: a tabela de incidentes é orientada a evento, não um heartbeat periódico. `dev_incidents` antigo não é indicador de coletor parado. `dev_infra_scans`, `dev_metric_snapshots` e `dev_job_runs` continuam sujeitos a verificação de frescor.
+- Testes automáticos: `tests/ecosystem-modules.test.js` valida cobertura dos 66 IDs, páginas existentes, RBAC, escopo excluído e que módulos sem teste não são marcados como saudáveis. Aprovação de CI cobre código/contratos, não produção.
+
+### Homologação ainda necessária
+- Deploy no Vercel Dev Console com commit atual na `main` e verificação autenticada dos 66 cliques, inclusive permissões viewer/operator/developer.
+- Validar token M2M com React publicado; `/api/admin/integrations/status` precisa realmente retornar estados por provedor sem expor dados privados.
+- Corrigir coleta Guardian: verificar secrets GitHub e cron até haver evidência nova persistida no Supabase Dev.
+- PIN, passkey, UF/cidade, Play/App Store e demais integrações com chaves faltantes não podem ser marcados completos enquanto não houver backend e testes reais.
