@@ -4,6 +4,7 @@
 (() => {
   'use strict';
   let animations = [];
+  let initialRevealDone = false;
   const canAnimate = () => typeof Element !== 'undefined'
     && typeof Element.prototype.animate === 'function'
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,7 +24,8 @@
   }
   // Executar apenas após render completo; não recolher estado de forms ou listeners.
   function onRender() {
-    if (!canAnimate()) return;
+    if (!canAnimate() || initialRevealDone) return;
+    initialRevealDone = true;
     stop();
     reveal(document.getElementById('ovHero'), 0, 260);
     const containers = ['components', 'flows'];
