@@ -59,7 +59,13 @@
   const label=$('live-state');if(label)label.textContent='Verificando…';
   const btn=$('refreshHealth');if(btn){btn.disabled=true;btn.textContent='↻ Verificando…'}
   try{
-   if(!await DC.guard()){if(label)label.textContent='Autenticação necessária';return}
+   const auth=await DC.api('/api/auth/session',{timeout:12000});
+   const perm=auth?.data?.user?.permissions||[];
+   if(!auth?.ok||!auth.data?.autenticado||!(perm.includes('*')||perm.includes('monitoring.view'))){
+     if(label)label.textContent='Acesso não autorizado';
+     location.replace('mapa-acesso.html');
+     return;
+   }
    const [p,i,r]=await Promise.all([
     DC.api('/api/problemas',{timeout:25000}),
     DC.api('/api/infra-overview',{timeout:25000}),
@@ -211,6 +217,11 @@
  $('inspectNode').onclick=()=>window.openEcosystemNode(selectedHealth);
  $('refreshHealth').onclick=verify;
  selectedHealth=typeof selected==='string'?selected:'cliente';
- updateView();
- verify();
+ const start=()=>{updateView();verify();};
+ if(window.ecoAccessReady){
+   window.ecoAccessReady.then(ok=>{if(ok)start()});
+ }else{
+   // Fallback apenas para builds legados; ambiente local continua demonstrativo.
+   start();
+ }
 })();
