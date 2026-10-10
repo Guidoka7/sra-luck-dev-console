@@ -1,7 +1,8 @@
 /* Operations control: read-only, permission gated in infra-scan.
  * No credentials or mutation actions returned. States require independent evidence.
  */
-const {fetchSupabaseMetrics,fetchDevSupabaseMetrics,fetchVercel,runtimeMetrics}=require('./infra');
+const {fetchSupabaseMetrics,fetchDevSupabaseMetrics,fetchVercel}=require('./infra');
+const {getSecret}=require('./secrets');
 const NOW=()=>new Date().toISOString();
 function percent(value,label,warning=80,critical=92){
  const n=value==null?null:Number(value);
@@ -54,19 +55,20 @@ async function vercel(){
 }
 async function github(){
  const endpoint='https://api.github.com/repos/Guidoka7/sra-luck-dev-console/actions/runs?per_page=12';
+ const token=await getSecret('GITHUB_TOKEN');
  const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),10000);
  try{
-  const response=await fetch(endpoint,{signal:ctrl.signal,headers:{Accept:'application/vnd.github+json','User-Agent':'Sra-Luck-Dev-Console'}});
-  if(!response.ok)return {module:'github',observedAt:NOW(),state:'unavailable',configured:true,providerOk:false,warning:'GitHub Actions HTTP '+response.status,workflows:[]};
+  const response=await fetch(endpoint,{signal:ctrl.signal,headers:{Accept:'application/vnd.github+json','User-Agent':'Sra-Luck-Dev-Console',...(token?{Authorization:'Bearer '+token}:{})}});
+  if(!response.ok)return {module:'github',observedAt:NOW(),state:'unavailable',configured:Boolean(token),providerOk:false,warning:'GitHub Actions HTTP '+response.status,workflows:[]};
   const json=await response.json();
   const runs=Array.isArray(json.workflow_runs)?json.workflow_runs:[];
-  return {module:'github',observedAt:NOW(),configured:true,providerOk:true,state:'observed',
-   provenance:'GitHub Actions API · Guidoka7/sra-luck-dev-console',
+  return {module:'github',observedAt:NOW(),configured:Boolean(token),providerOk:true,state:'observed',
+   provenance:'GitHub Actions API · Guidoka7/sra-luck-dev-console'+(token?' · token existente no cofre':' · endpoint público'),
    workflows:runs.map(x=>({id:x.id,name:x.name,status:x.status,conclusion:x.conclusion,branch:x.head_branch,
     sha:x.head_sha?.slice(0,12)||null,createdAt:x.created_at,url:x.html_url})),
    returnedCount:runs.length,returnedLimit:12,
    note:'GitHub Actions executa CI, mas não prova que Vercel implantou nem que a varredura gravou métricas. Confira conclusão e carimbo de data.'};
- }catch{return{module:'github',observedAt:NOW(),configured:true,providerOk:false,state:'unavailable',warning:'GitHub Actions não pôde ser consultado.',workflows:[]}}
+ }catch{return{module:'github',observedAt:NOW(),configured:Boolean(token),providerOk:false,state:'unavailable',warning:'GitHub Actions não pôde ser consultado.',workflows:[]}}
  finally{clearTimeout(timeout)}
 }
 function stores(){
