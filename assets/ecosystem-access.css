@@ -20,13 +20,14 @@ a:hover{text-decoration:none}
 .eco-scene-wordmark small{font:600 7px/1.5 ui-sans-serif,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#c8adaf;margin-top:7px}
 .eco-scene-series{font:650 9px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;color:#b9a2ab;white-space:nowrap}
 .eco-scene-series span{color:#795662}
-.eco-scene-main{align-self:start;transform:translateY(-17px);max-width:720px;margin:0 0 22px}
+.eco-scene-main{align-self:start;transform:translateY(-40px);max-width:720px;margin:0 0 22px}
+.eco-scene-main:before{content:"";position:absolute;inset:-45px -80px -52px -55px;z-index:-1;background:radial-gradient(ellipse at 26% 43%,rgba(34,17,30,.94),rgba(34,17,30,.78) 40%,rgba(34,17,30,.19) 67%,transparent 80%);pointer-events:none}
 .eco-scene-caption{display:flex;align-items:center;gap:10px;font:700 9px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.17em;color:#dfb3aa}
 .eco-scene-led{width:7px;height:7px;display:inline-block;border-radius:50%;background:#f3b7aa;box-shadow:0 0 0 5px rgba(240,174,168,.09)}
 .eco-scene-main h1{font:400 clamp(45px,4.25vw,76px)/1.055 Georgia,"Times New Roman",serif;letter-spacing:-.05em;max-width:710px;margin:25px 0 20px;text-wrap:balance}
 .eco-scene-main h1 em{font-weight:400;color:#e6b9b4}
 .eco-scene-main>p{color:#cbb7ba;max-width:420px;font-size:13px;line-height:1.9;margin:0;letter-spacing:.005em}
-.eco-scene-network{position:absolute;left:46%;top:57%;width:770px;height:510px;transform:translate(-50%,-40%);z-index:1;pointer-events:none}
+.eco-scene-network{position:absolute;left:52%;top:62%;width:770px;height:510px;transform:translate(-50%,-40%);z-index:1;pointer-events:none}
 .eco-scene-network-aura{position:absolute;left:50%;top:50%;width:570px;height:570px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(225,126,143,.18),rgba(222,122,139,.045) 39%,transparent 73%);filter:blur(12px)}
 .eco-scene-network svg{position:relative;overflow:visible}
 .eco-orbit-ring{fill:none;stroke:#edb7b1;stroke-width:.8;opacity:.1;stroke-dasharray:2 8}
