@@ -6,6 +6,7 @@ const {sraConnection}=require('./sra-config');
 const {telemetryFreshness}=require('./telemetry-freshness');
 const {catalogStatus}=require('./secrets');
 const {fetchVercel}=require('./infra');
+const {sraFetch}=require('./problems');
 const now=()=>new Date().toISOString();
 function entry(id,label,status,evidence,next,source='Dev Console'){
  return{id,label,status,evidence,next,source,checkedAt:now()};
@@ -41,7 +42,45 @@ async function remoteChecks(){
    link.base+'/api/cliente/login-capabilities')
  ];
 }
-async function runHomologation(){
+// Catálogo único do React: uma leitura read-only oferece status individual de
+// conectores, sem testar cobrança, enviar push nem disparar sincronização.
+async function providerChecks(actor){
+ const ids=['rd_station','conta_azul','web_push','gemini','meta_ads','google_calendar'];
+ const r=await sraFetch('/api/admin/integrations/status',{
+  method:'GET',actor:{id:actor.id,role:'viewer'},timeoutMs:12000
+ });
+ if(!r?.ok){
+  return ids.map(id=>entry('integration:'+id,'Integração · '+id,'unverified',
+   'Catálogo de integrações indisponível ou sem autorização · HTTP '+(r?.status||'rede')+'. Não significa falha do provedor.',
+   'Conferir autenticação técnica com o React e retestar somente leitura.',
+   '/api/admin/integrations/status'));
+ }
+ const list=Array.isArray(r.data?.integracoes)?r.data.integracoes:[];
+ return ids.map(id=>{
+  const x=list.find(item=>item?.id===id);
+  if(!x)return entry('integration:'+id,'Integração · '+id,'not_tested',
+   'Provedor não retornado pelo catálogo. Sem prova de conexão ou de falha.',
+   'Verificar se o provedor existe no registro do React.','/api/admin/integrations/status');
+  const last=x.ultimaVerificacao||null;
+  const age=last?Date.now()-Date.parse(last):Infinity;
+  const recent=Number.isFinite(age)&&age>=0&&age<=24*3600000;
+  const failure=x.persistenciaPronta===false||
+   ['erro_autenticacao','erro_configuracao','indisponivel'].includes(x.estadoValidacao);
+  const state=failure?'failed':
+   x.credenciaisConfiguradas===false?'not_configured':
+   x.conexaoLiveVerificada===true?(recent||id==='web_push'?'observed':'stale'):
+   'unverified';
+  const evidence='Credenciais '+(x.credenciaisConfiguradas===true?'cadastradas':x.credenciaisConfiguradas===false?'ausentes':'não confirmadas')+
+   ' · persistência '+(x.persistenciaPronta===true?'pronta':x.persistenciaPronta===false?'falhou':'não verificada')+
+   ' · conexão testada '+(x.conexaoLiveVerificada===true?'sim':'não')+
+   ' · última verificação '+(last||'ausente')+
+   ' · estado '+(x.estadoValidacao||'não registrado')+'. Não comprova jornada E2E.';
+  return entry('integration:'+id,'Integração · '+(x.nome||id),state,evidence,
+   'Conferir o módulo individual, permissões e teste funcional QA antes da aprovação.',
+   '/api/admin/integrations/status');
+ });
+}
+async function runHomologation(actor){
  const started=Date.now();
  const checks=await Promise.allSettled([
   (async()=>{await rest('dev_metric_snapshots?select=observed_at&limit=1',{method:'GET'});
@@ -64,7 +103,8 @@ async function runHomologation(){
     mobile.map(x=>x.id+': '+(x.configured?'cadastrado, não testado':x.missing.length+' campo(s) pendente(s)')).join(' · '),
     'Abra Aplicativos no mapa; configure chaves pelo cofre e teste APIs oficiais. Sem release assinado não há publicação.',
     'Cofre Dev (metadados)')})(),
-  (async()=>remoteChecks())()
+  (async()=>remoteChecks())(),
+  (async()=>providerChecks(actor))()
  ]);
  const fixed=['dev_database','collectors','vercel','mobile_credentials','remote'].map((key,i)=>{
   const r=checks[i];
@@ -82,10 +122,16 @@ async function runHomologation(){
   entry('cloud','Google Cloud Build','not_tested','Compilar e publicar em loja são etapas independentes.','Autorizar trigger específico e testar execução manual em QA.'),
   entry('admin','Painel administrativo','excluded','Excluído desta homologação por solicitação expressa.','Validar em etapa posterior.')
  ];
- const items=[...fixed,...manual],count=s=>items.filter(x=>x.status===s).length;
+ const integrations=checks[5].status==='fulfilled'?checks[5].value:
+  ['rd_station','conta_azul','web_push','gemini','meta_ads','google_calendar'].map(id=>
+   entry('integration:'+id,'Integração · '+id,'unverified',
+    'Consulta ao catálogo falhou sem prova de estado do provedor.',
+    'Rever permissão técnica e repetir o diagnóstico.'));
+ const items=[...fixed,...integrations,...manual],count=s=>items.filter(x=>x.status===s).length;
  return{ok:true,asOf:now(),durationMs:Date.now()-started,items,
   counts:{observed:count('observed'),stale:count('stale'),notConfigured:count('not_configured'),
-   unverified:count('unverified'),notTested:count('not_tested'),excluded:count('excluded')},
+   unverified:count('unverified'),notTested:count('not_tested'),excluded:count('excluded'),
+   failed:count('failed')},
   note:'Observed significa apenas o probe descrito e NÃO homologação E2E. Nenhuma alteração de credenciais, login, bancos ou deploy foi executada.'};
 }
 module.exports={runHomologation};
