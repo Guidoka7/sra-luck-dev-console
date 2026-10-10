@@ -180,7 +180,7 @@
    if(!ready)msg.textContent='Configuração somente leitura: o backend não confirmou a versão de contrato e a homologação exigidas para alterar o login no React.';
    original=features();
    q('ecoPin').disabled=!ready;q('ecoLocation').disabled=!ready;q('ecoRequired').disabled=!ready||!a.appLocalizacaoHabilitada;
-   msg.textContent=ready?'Configuração disponível para Dev autorizado. Alterações exigem confirmação do servidor.':'Somente o Dev autorizado pode editar estas opções.';
+   msg.textContent=ready?'Configuração disponível para Dev autorizado. Alterações exigem confirmação do servidor.':'Somente leitura: aguarda versão de contrato confirmada no React e permissão técnica. Nada foi alterado.';
    updatePreview();
   }
   for(const key of ['ecoPin','ecoLocation','ecoRequired'])q(key).addEventListener('change',updatePreview);
