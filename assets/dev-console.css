@@ -659,6 +659,7 @@ button.dc-at-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px
 
 /* === Integrações / Developer workstation — drawer compacto (2026-10-09) ===
    Escopo restrito aos drawers de integrações, sem modificar a lógica. */
+.dc-drawer.wide.dc-integration-drawer{width:min(920px,96vw)}
 .dc-integration-drawer{
   --int-accent:#57dab9;
   --int-line:rgba(105,156,185,.16);
@@ -713,7 +714,7 @@ button.dc-at-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px
   width:100%;min-height:33px;display:flex;align-items:center;gap:8px;
   padding:6px 9px;text-align:left;position:relative;
   border:1px solid transparent;border-radius:7px;background:transparent;
-  color:#a1b8cb;font:600 10.5px/1.4 inherit;cursor:pointer;
+  color:#a1b8cb;font-family:inherit;font-weight:600;font-size:10.5px;line-height:1.4;cursor:pointer;
   transition:color .15s ease,border-color .15s ease,background .15s ease;
 }
 .dc-int-nav-group [data-aba]::before{
@@ -817,7 +818,14 @@ button.dc-at-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px
   from{opacity:.4;transform:translateY(5px)}
   to{opacity:1;transform:translateY(0)}
 }
+/* Gemini compartilha acabamento e densidade, sem a navegação de provedores. */
+.dc-drawer.dc-gemini-drawer{width:min(600px,96vw)}
+.dc-gemini-drawer .dc-drawer-body{padding:13px 15px 18px}
+.dc-gemini-drawer .dc-inspect-field{margin-top:9px}
+.dc-gemini-drawer .dc-row{gap:6px}
+.dc-gemini-drawer .dc-note{border-color:rgba(105,156,185,.16);background:#0e202e}
 @media(max-width:780px){
+  .dc-drawer.wide.dc-integration-drawer{width:min(100vw,780px)}
   .dc-integration-drawer{width:min(100vw,780px)}
   .dc-int-drawer-layout{grid-template-columns:minmax(0,1fr)}
   .dc-int-drawer-nav{
