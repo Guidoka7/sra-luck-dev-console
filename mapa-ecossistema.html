@@ -84,8 +84,22 @@ function draw(){layout();world.replaceChildren();const edges=el('g',{class:'edge
  el('rect',{class:'box',x:-w/2,y:-h/2,width:w,height:h,rx:isTop?13:10,stroke: selected===id?'#c8fff3':c},g);el('rect',{x:-w/2,y:-h/2,width:3,height:h,rx:2,fill:c,opacity:.93},g);
  el('circle',{cx:-w/2+18,cy:-1,r:5.2,fill:(window.ecoHealth?.[id]?.tone||'#63798f')},g);
  txt(g,-w/2+30,isTop?-3:4,trunc(n.title,isTop?27:29),'node-name');if(isTop){txt(g,-w/2+30,14,`${n.children.length} tópicos  ·  ${n.priority==='Crítica'?'Alta prioridade':'Explorar'}`,'secondary')}
- if(n.children?.length){const x=w/2-17;el('circle',{cx:x,cy:0,r:10,stroke:c,'stroke-width':1,fill:'#193041'},g);txt(g,x,3.7,expanded.has(id)?'−':'+','node-name').setAttribute('text-anchor','middle')}
- const activate=(e)=>{e?.stopPropagation?.();select(id);if(n.children?.length){expanded.has(id)?expanded.delete(id):expanded.add(id);draw();fit(550)}else{draw();window.openEcosystemNode?.(id)}};g.addEventListener('click',activate);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e)}})
+ if(n.children?.length){const x=w/2-17;
+  const toggle=el('circle',{cx:x,cy:0,r:13,stroke:c,'stroke-width':1,fill:'#193041','data-expander':'1'},g);
+  toggle.setAttribute('aria-label','Expandir ou recolher '+n.title);
+  const plus=txt(g,x,3.7,expanded.has(id)?'−':'+','node-name');plus.setAttribute('text-anchor','middle');plus.setAttribute('data-expander','1');
+ }
+ const activate=e=>{
+  e?.stopPropagation?.();
+  // Tocar no texto/retângulo de QUALQUER módulo abre o drawer.
+  // Somente o controle lateral +/- alterna os filhos do nó.
+  const expander=n.children?.length&&e?.target?.closest?.('[data-expander="1"]');
+  select(id);
+  if(expander){expanded.has(id)?expanded.delete(id):expanded.add(id);draw();fit(550);return}
+  draw();window.openEcosystemNode?.(id);
+ };
+ g.addEventListener('click',activate);
+ g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e)}})
  });applyCamera();}
 function applyCamera(){world.setAttribute('transform',`translate(${camera.x} ${camera.y}) scale(${camera.k})`)}
 function fit(padding=70){const w=canvas.clientWidth,h=canvas.clientHeight;let minX=-130,maxX=130,minY=-55,maxY=55;Object.values(positions).forEach(p=>{minX=Math.min(minX,p.x-126);maxX=Math.max(maxX,p.x+126);minY=Math.min(minY,p.y-40);maxY=Math.max(maxY,p.y+40)});
