@@ -121,8 +121,9 @@ async function cloudBuild(){
   const tok=await googleAccess(a,'https://www.googleapis.com/auth/cloud-platform');
   const url='https://cloudbuild.googleapis.com/v1/projects/'+encodeURIComponent(project)+'/locations/'+encodeURIComponent(location)+'/builds?pageSize=10';
   const r=await fetchJson(url,{Authorization:'Bearer '+tok});
+  const trigger=await require('./mobile-cloud-control').inspect();
   return{...result('cloud',true,r.ok?'Cloud Build respondeu com execuções reais.':'Cloud Build HTTP '+r.status,{projectId:project,location,httpStatus:r.status,
-   builds:r.ok?(r.data?.builds||[]).map(x=>({id:x.id,status:x.status,createTime:x.createTime,finishTime:x.finishTime||null,logUrl:x.logUrl||null})):[]}),
+   builds:r.ok?(r.data?.builds||[]).map(x=>({id:x.id,status:x.status,createTime:x.createTime,finishTime:x.finishTime||null,logUrl:x.logUrl||null})):[],trigger}),
    state:r.ok?'observed':'error'};
  }catch{return{...result('cloud',true,'Não foi possível consultar o Cloud Build.'),state:'error'};}
 }
