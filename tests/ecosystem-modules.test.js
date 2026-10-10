@@ -77,3 +77,12 @@ test('inspector usa somente reteste específico e nunca correção automática',
  assert.ok(!src.includes('setInterval'));
  assert.match(src,/state==='observed'|s\.css|labels|status\[/);
 });
+
+test('clique em pai abre drawer e +/- expande, sem nó inerte',()=>{
+ const h=read('mapa-ecossistema.html');
+ assert.match(h,/data-expander/);
+ assert.match(h,/const expander=n\.children\?\.length/);
+ assert.match(h,/window\.openEcosystemNode\?\.\(id\)/);
+ assert.match(h,/if\(expander\)/);
+ assert.match(h,/Conexão técnica testada/);
+});
