@@ -1,0 +1,4 @@
+# Exceção histórica pontual: identificador literal de formato PEM em validação de schema.
+# Não houve chave privada material, apenas um marcador textual; código atual foi reescrito.
+# NÃO adicionar regras genéricas, diretórios ou padrões que ocultem segredos.
+476e1065d46c9d405deb0428c6ce75576863a4e5:api/_lib/secrets.js:private-key:157
