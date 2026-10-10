@@ -1,0 +1,40 @@
+/* Sra. Luck Developer Control Plane V2 — presentational scope only */
+body.dc-v2{--bg:#091622;--side:#0a1825;--panel:#0f2231;--line:#2b4554;--line2:#223d4d;--blue:#68dbc0;--green:#63ddbb;--yellow:#efc47c;--red:#f37f88;--soft:#9fb5c3;--radius:11px;}
+body.dc-v2 .dc-side{width:245px;padding:21px 12px 14px;background:linear-gradient(170deg,#111d2b,#081824 75%);border-right:1px solid #365162;box-shadow:3px 0 35px rgba(0,0,0,.1)}
+body.dc-v2 .dc-brand{border-color:#344653;padding-bottom:16px;margin-bottom:12px}
+body.dc-v2 .dc-brandmark{background:linear-gradient(120deg,#794759,#294b57);box-shadow:0 0 25px #79475928;border:1px solid #a57885}
+body.dc-v2 .dc-brand-title{font:italic 21px Georgia,serif;color:#f5e7eb}
+body.dc-v2 .dc-brand-sub{font:750 8px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.13em;color:#caa5b2}
+body.dc-v2 .dc-nav{gap:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3d5969 transparent;padding:3px 0 18px}
+body.dc-v2 .dc-v2-section{border-bottom:1px solid #2b3f4c;padding:4px 0 8px}
+body.dc-v2 .dc-v2-category{color:#7495a7;font:750 8px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.12em;padding:12px 9px 5px}
+body.dc-v2 .dc-nav a.dc-v2-main-link{min-height:35px;height:auto;padding:9px 10px;color:#cadbe4;font-size:10.5px;letter-spacing:.005em}
+body.dc-v2 .dc-nav a.dc-v2-main-link:hover{background:#173644}
+body.dc-v2 .dc-nav a.dc-v2-main-link.active{background:linear-gradient(90deg,#20463f,#183041);box-shadow:inset 3px 0 #76e3c2;border:1px solid #2d635b;color:#e3fff8}
+body.dc-v2 .dc-nav a.dc-v2-main-link svg{width:15px;height:15px;color:#8bbdc0}
+body.dc-v2 .dc-v2-submenu{padding:1px 0 2px 23px}
+body.dc-v2 .dc-v2-submenu>summary{display:flex;align-items:center;cursor:pointer;color:#789aab;padding:5px 8px;font-size:8.5px;list-style:none;gap:7px}
+body.dc-v2 .dc-v2-submenu>summary:before{content:'+';font:700 11px ui-monospace,monospace;color:#70bead}
+body.dc-v2 .dc-v2-submenu[open]>summary:before{content:'−'}
+body.dc-v2 .dc-v2-sub-links{display:grid;gap:1px;border-left:1px solid #2b5260;padding:3px 0 3px 7px;margin-left:5px}
+body.dc-v2 .dc-nav a.dc-v2-sub-link,body.dc-v2 .dc-v2-legacy a{height:auto;min-height:28px;font-size:9.5px;padding:6px 7px;white-space:normal;color:#8daabb}
+body.dc-v2 .dc-nav a.dc-v2-sub-link svg{width:13px;height:13px}
+body.dc-v2 .dc-nav a.dc-v2-sub-link.active{color:#d7fff1;background:#133b35;box-shadow:inset 2px 0 #6ed7b4}
+body.dc-v2 .dc-side .dc-env{background:#112b34;border:1px solid #31565d;border-radius:9px;padding:10px}
+body.dc-v2 .dc-side .dc-env-foot{color:#7dacae;line-height:1.55}
+body.dc-v2 .dc-side .dc-dot{background:#8d9fa7;box-shadow:none}
+body.dc-v2 .dc-top{height:65px;border-bottom:1px solid #2a4253;background:#0d2030}
+body.dc-v2 .dc-main{margin-left:245px;background:radial-gradient(ellipse 900px 460px at 90% -140px,#71455d25,transparent 76%),#091826}
+body.dc-v2 .dc-content{max-width:1780px}
+body.dc-v2 .dc-card{background:linear-gradient(165deg,#102636,#0d1c2c);border-color:#294758;box-shadow:0 8px 26px #030a1320}
+body.dc-v2 .dc-btn.primary{background:linear-gradient(95deg,#1c5546,#194738);border-color:#367b69}
+body.dc-v2 .dc-chip.ok{background:#173d37;color:#8bf1cb}
+body.dc-v2 .dc-chip.warn{background:#373027;color:#f0d091}
+body.dc-v2 .dc-drawer{background:linear-gradient(165deg,#0e2434,#091923);border-left:1px solid #365466;box-shadow:-24px 0 65px #030b15a3}
+body.dc-v2 .dc-drawer-head{background:#10283a;border-color:#314c5c}
+body.dc-v2 .dc-drawer-foot{background:#102638;border-color:#294556}
+body.dc-v2 :is(.dc-nav a,.dc-btn,.dc-v2-submenu summary):focus-visible{outline:2px solid #95e5c9;outline-offset:2px}
+@media(max-width:900px){body.dc-v2 .dc-side{width:220px}body.dc-v2 .dc-main{margin-left:220px}}
+@media(max-width:760px){body.dc-v2 .dc-side{width:100%;position:relative;inset:auto;max-height:none;padding:12px}body.dc-v2 .dc-main{margin-left:0}body.dc-v2 .dc-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}body.dc-v2 .dc-v2-section{border-bottom:0}body.dc-v2 .dc-v2-submenu{padding-left:0}body.dc-v2 .dc-v2-category{font-size:7px}body.dc-v2 .dc-side .dc-env{display:none}body.dc-v2 .dc-app{display:block}}
+@media(max-width:480px){body.dc-v2 .dc-nav{grid-template-columns:repeat(2,minmax(0,1fr))}body.dc-v2 .dc-nav a.dc-v2-main-link{font-size:9px}body.dc-v2 .dc-top{height:auto;min-height:52px;padding:8px 10px}body.dc-v2 .dc-content{padding:13px 12px}}
+@media(prefers-reduced-motion:reduce){body.dc-v2 *,body.dc-v2 *:before,body.dc-v2 *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
