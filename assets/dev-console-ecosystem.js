@@ -5,7 +5,7 @@
 (() => {
  'use strict';
  const status = {
-  ok:{label:'Normal · testado',tone:'#65e3bf',key:'ok'},
+  ok:{label:'Conexão técnica validada · QA funcional pendente',tone:'#65e3bf',key:'ok'},
   warn:{label:'Atenção',tone:'#edbd6b',key:'warn'},
   bad:{label:'Falha observada',tone:'#fc7081',key:'bad'},
   unknown:{label:'Sem evidência',tone:'#7993a7',key:'unknown'}
@@ -18,12 +18,16 @@
  const esc = v=>DC.esc(v);
  function setObserved(id,state,note,proof){
   if(!(id in byId) || !status[state]) return;
-  observed[id]={...status[state],note:String(note||''),proof:proof||null};
+  const strength={unknown:0,ok:1,warn:2,bad:3};
+  if(observed[id]&&(strength[observed[id].key]||0)>(strength[state]||0))return;
+  observed[id]={...status[state],note:String(note||''),proof:proof||null,observedAt:new Date().toISOString()};
  }
  const getHealth=id=>observed[id]||{...status.unknown,note:'Nenhum teste específico e autenticado desta função foi encontrado.'};
  function toneFromProbe(test){
   if(!test || test.naoConfigurado) return null;
-  return test.ok===true?'ok':test.ok===false?'bad':null;
+  if(test.ok===true&&test.naoConfigurado!==true)return 'ok';
+  if([401,403].includes(Number(test.status)))return 'warn';
+  return Number(test.status)>=500?'bad':test.ok===false?'warn':null;
  }
  function updateView(){
   document.querySelectorAll('#world .node').forEach(g=>{
@@ -67,14 +71,38 @@
    ]);
    currentData={problems:p,infra:i,ready:r};
    Object.keys(observed).forEach(k=>delete observed[k]);
-   // Só colore verde um nó se o probe específico foi executado e retornou OK.
-   // /api/ready comprova somente a API, não o Dev Console inteiro.
-   if(r?.status>=500)setObserved('infra','bad','A API de prontidão retornou falha HTTP '+r.status+'.','/api/ready');
+   // Verde = conectividade técnica específica observada, não conclusão de QA E2E.
+   // /api/ready é do próprio Console (não do React).
+   if(r?.ok&&r.data?.ok===true&&r.data?.checks?.database===true)
+    setObserved('console','ok','Prontidão e banco do Dev Console responderam; os fluxos de negócio ainda exigem QA.','/api/ready · Dev Console');
+   else if(r?.status>=500)setObserved('console','bad','Prontidão do Dev Console retornou HTTP '+r.status+'.','/api/ready');
+   // Aproveita somente os resultados realmente consultados pela Central de Problemas.
+   const sourceNodes={
+    app:['cliente'],v46:['cliente-jornada'],previsoes:['cliente-liberacao'],
+    financeiroResumo:['financeiro','fin-contas','fin-conciliacao'],
+    validacoes:['fin-liberacao'],notificacoes:['cliente-notificacoes'],
+    vapid:['mob-push'],integracoes:['integracoes']
+   };
+   const sourceStatus=f=>{
+    if(f.naoConfigurado)return 'unknown';
+    if(f.ok===true&&Number(f.status)>=200&&Number(f.status)<300)return 'ok';
+    if(Number(f.status)>=500)return 'bad';
+    if([401,403,404,429].includes(Number(f.status))||f.ok===false)return 'warn';
+    return 'unknown';
+   };
    const fontes=p?.ok?p.data?.fontes:[];
    if(Array.isArray(fontes)){
+    for(const f of fontes){
+     const nodes=sourceNodes[f.id]||[];
+     const state=sourceStatus(f);
+     const message=state==='ok'?'Endpoint técnico '+f.label+' respondeu HTTP '+f.status+'. Login, valores e jornadas ainda exigem teste funcional.':
+      state==='bad'?'Falha HTTP '+f.status+' observada no endpoint '+f.label+'.':
+      'Diagnóstico parcial/sem autorização do endpoint '+f.label+' (HTTP '+(f.status||'rede')+').';
+     for(const node of nodes)setObserved(node,state,message,'/api/problemas · '+f.id);
+    }
     const exact=(ids)=>fontes.find(f=>ids.includes(String(f.id||'').toLowerCase()))||null;
     const app=exact(['app']);
-    if(app)setObserved('cliente',app.ok?'unknown':'bad',app.ok?'O endpoint respondeu, mas login, segurança e demais jornadas não estão comprovados individualmente.':'O teste de disponibilidade do App falhou; inspecione a Central de Problemas.','/api/problemas · app');
+    if(app&&!app.ok)setObserved('cliente',sourceStatus(app),'A consulta do endpoint de monitoramento do App não confirmou funcionamento (HTTP '+(app.status||'rede')+').','/api/problemas · app');
     const login=exact(['cliente-login','login-cliente','client-login','login']);
     if(login)setObserved('cliente-login',toneFromProbe(login)||'unknown',login.ok?'Teste de login executado com sucesso. Não confirma segurança de todas as sessões.':'Teste de login reportou falha.','/api/problemas · login');
     const agenda=exact(['agenda','agendamento']);
@@ -290,8 +318,50 @@ const moduleProbes={
   else if(s==='attention'){
    const failed=(report.checks||[]).some(x=>['error','unavailable'].includes(x.state));
    setObserved(id,failed?'bad':'warn','Evidência específica de falha ou atenção. Abra o inspector para conferir a fonte e o horário.','/api/infra-scan · ecosystem-node');
-  }else if(s==='partial')setObserved(id,'warn','Endpoint respondeu. Funcionalidade completa ainda não homologada.','/api/infra-scan · ecosystem-node');
+  }else if(s==='partial'){
+   const confirmed=(report.checks||[]).some(x=>x.state==='responsive'&&
+    ['connectivity','provider-specific','provider','telemetry'].includes(x.level));
+   setObserved(id,confirmed?'ok':'warn',
+    confirmed?'A origem técnica deste módulo respondeu ao teste específico. QA da funcionalidade ainda pendente.':
+     'A consulta foi parcial e não comprovou conectividade do recurso completo.',
+    '/api/infra-scan · ecosystem-node');
+  }
   else setObserved(id,'unknown','Sem testes completos deste recurso.','/api/infra-scan · ecosystem-node');
+  updateView();
+ };
+ // A matriz de 12 verificações também atualiza os nós correspondentes.
+ // Não distribuir "API respondeu" para módulos sem relação direta.
+ window.ecoUseMatrixReport=report=>{
+  if(!report?.ok||!Array.isArray(report.items))return;
+  const mapping={
+    dev_database:['console'],
+    collectors:['dev-health','infra-jobs'],
+    react_ready:['cliente'],
+    client_auth:['cliente-login'],
+    vercel:['infra-vercel'],
+    mobile_credentials:['mobile'],
+    crm:['int-rd'],
+    payments:['fin-ca'],
+    webpush:['mob-push'],
+    stores:['mob-android','mob-ios'],
+    cloud:['mob-update']
+  };
+  for(const result of report.items){
+   const ids=mapping[result.id]||[];
+   let state='unknown';
+   if(result.status==='observed')state='ok';
+   else if(result.status==='stale')state='warn';
+   else if(result.status==='unverified'||result.status==='configured_unverified')state='warn';
+   // Sem chave / teste específico pendente continua cinza.
+   const note=String(result.evidence||'')+' · '+String(result.next||'');
+   for(const id of ids){
+    // Não deixar readiness remoto da API colorir o login individual.
+    if(result.id==='react_ready'&&id==='cliente')setObserved(id,state,
+     'API do React respondeu ao readiness; login e demais fluxos da cliente ainda não homologados. '+note,
+     String(result.source||'matriz de homologação'));
+    else setObserved(id,state,note,String(result.source||'matriz de homologação'));
+   }
+  }
   updateView();
  };
  window.openEcosystemNode=id=>{
