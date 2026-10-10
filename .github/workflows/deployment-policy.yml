@@ -1,0 +1,63 @@
+name: Política de deploy · solicitar mudança
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Modo Vercel Git do Dev Console'
+        required: true
+        type: choice
+        options:
+          - manual
+          - automatic
+      confirmation:
+        description: 'Digite ALTERAR para criar uma proposta auditável, sem aplicar imediatamente'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  propose:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validar e preparar proposta
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRMATION" != "ALTERAR" || ! "$MODE" =~ ^(manual|automatic)$ ]]; then
+            echo "::error::Escolha modo permitido e digite ALTERAR."; exit 1
+          fi
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const mode=process.env.MODE;
+          const path='vercel.json';
+          const obj=JSON.parse(fs.readFileSync(path,'utf8'));
+          obj.git={...(obj.git||{}),deploymentEnabled:mode==='automatic'};
+          fs.writeFileSync(path,JSON.stringify(obj,null,2)+'\n');
+          JS
+          if git diff --quiet -- vercel.json; then echo "Modo já está configurado; nenhuma PR necessária."; exit 0; fi
+          echo "CHANGE_PENDING=1" >> "$GITHUB_ENV"
+      - name: Criar PR, sem publicar
+        if: env.CHANGE_PENDING == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="ops/deploy-policy-$MODE-${{ github.run_id }}-${{ github.run_attempt }}"
+          git switch -c "$branch"
+          git add vercel.json
+          git commit -m "chore(vercel): solicitar modo $MODE"
+          git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "$branch"
+          gh pr create --base main --head "$branch" --title "Deploy Vercel Dev Console: modo $MODE" --body "Alteração de política solicitada manualmente. Revisar limites, CI e custos antes do merge. Não altera Sra Luck React. Esta PR não cria deploy por si quando o modo atual é manual."
