@@ -12,7 +12,7 @@
    out.append(e('p','qa-error','O servidor não forneceu evidências suficientes. Nenhuma área foi homologada.'));return;
   }
   const info=e('p','qa-meta','Consulta: '+new Date(report.asOf).toLocaleString('pt-BR')+
-   ' · '+report.durationMs+' ms · itens consultados: '+report.items.length);
+   ' · '+report.durationMs+' ms · verificações técnicas: '+report.items.length+' (o mapa tem 66 nós; testes pendentes permanecem cinza)');
   out.append(info);
   const counts=e('div','qa-counts');
   for(const [state,title] of [['observed','Fontes respondendo'],['stale','Desatualizados'],
