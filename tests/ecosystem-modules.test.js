@@ -20,12 +20,19 @@ test('todos os links dos inspectors são páginas existentes e internas',()=>{
   assert.ok(fs.existsSync(path.join(root,spec.page)),spec.id+': '+spec.page);
  }
 });
-test('mapa é conservador: não dá verde a GET e mantém Admin fora de escopo',()=>{
+test('mapa distingue API testada (verde) de QA funcional pendente e não marca sem prova',()=>{
  const src=read('assets/dev-console-ecosystem.js');
- assert.match(src,/Endpoint respondeu\. Funcionalidade completa ainda não homologada/);
- assert.match(src,/s==='partial'\)setObserved\(id,'warn'/);
+ assert.match(src,/Conexão técnica validada · QA funcional pendente/);
+ assert.match(src,/const sourceNodes=/);
+ assert.match(src,/sourceStatus\(f\)/);
+ assert.match(src,/s==='partial'/);
+ assert.match(src,/confirmed\?'ok':'warn'/);
+ assert.match(src,/window\.ecoUseMatrixReport=/);
+ assert.match(src,/\[401,403,404,429\]/);
  assert.match(src,/openEcosystemDiagnostics/);
  assert.match(src,/openEcosystemOperations/);
+ assert.match(read('assets/dev-console-homologation.js'),/window\.ecoUseMatrixReport\?\.\(r\.data\)/);
+ assert.match(html,/Conexão técnica testada/);
 });
 test('catálogo só permite GET a endpoints previamente allowlist, sem segredos nem dados de clientes',()=>{
  const c=read('api/_lib/ecosystem-modules.js');
