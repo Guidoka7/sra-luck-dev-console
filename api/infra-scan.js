@@ -245,6 +245,14 @@ module.exports=async function handler(req,res){
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const actor=await requireSession(req,res,'infrastructure.view');if(!actor)return;
 
+  if(mode==='ecosystem-node'){
+   const {inspectNode}=require('./_lib/ecosystem-modules');
+   const node=String(req.query?.node||'');
+   if(!/^[a-z][a-z0-9-]{0,79}$/.test(node))return json(res,400,{ok:false,erro:'Identificador de módulo inválido.'});
+   const report=await inspectNode(node,actor);
+   return report?json(res,200,report):json(res,404,{ok:false,erro:'Módulo não reconhecido.'});
+  }
+
   if(mode==='qa-matrix'){
    const {runHomologation}=require('./_lib/homologation-matrix');
    const report=await runHomologation();
