@@ -17,3 +17,5 @@
 .qa-error{background:#472c36;padding:10px;border-radius:8px;color:#ffd4da}
 @media(max-width:650px){.qa-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.qa-item-head{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.qa-dashboard *{animation:none!important;transition:none!important}}
+
+.qa-tag.bad{border:1px solid #aa4d60;background:#44232e;color:#ffafbd}

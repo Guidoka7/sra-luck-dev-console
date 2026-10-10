@@ -11,16 +11,29 @@
   unknown:{label:'Sem evidência',tone:'#7993a7',key:'unknown'}
  };
  const observed = {};
+ // Cada fonte técnica tem uma evidência própria: alertas do mesmo ciclo prevalecem,
+ // mas uma nova varredura pode recuperar um nó de vermelho/amarelo para verde.
+ const evidenceByNode=Object.create(null);
+ const strength={unknown:0,ok:1,warn:2,bad:3};
  window.ecoHealth = observed;
  let selectedHealth = 'cliente-login';
+ let verifying=false;
  let currentData = {problems:null,infra:null,ready:null,at:null};
  const $ = id=>document.getElementById(id);
  const esc = v=>DC.esc(v);
  function setObserved(id,state,note,proof){
-  if(!(id in byId) || !status[state]) return;
-  const strength={unknown:0,ok:1,warn:2,bad:3};
-  if(observed[id]&&(strength[observed[id].key]||0)>(strength[state]||0))return;
-  observed[id]={...status[state],note:String(note||''),proof:proof||null,observedAt:new Date().toISOString()};
+  if(!Object.hasOwn(byId,id) || !status[state])return;
+  const source=String(proof||'inspector');
+  const records=evidenceByNode[id]||(evidenceByNode[id]=Object.create(null));
+  records[source]={state,note:String(note||''),proof:source,observedAt:new Date().toISOString()};
+  // Nunca promover um nó por evidência indireta: prevalece a pior prova específica
+  // no mesmo ciclo; cada fonte substitui sua leitura anterior, não acumula alertas.
+  const worst=Object.values(records).sort((a,b)=>strength[b.state]-strength[a.state])[0];
+  observed[id]={...status[worst.state],note:worst.note,proof:worst.proof,observedAt:worst.observedAt};
+ }
+ function resetEvidence(){
+  for(const id of Object.keys(evidenceByNode))delete evidenceByNode[id];
+  for(const id of Object.keys(observed))delete observed[id];
  }
  const getHealth=id=>observed[id]||{...status.unknown,note:'Nenhum teste específico e autenticado desta função foi encontrado.'};
  function toneFromProbe(test){
@@ -31,12 +44,12 @@
  }
  function updateView(){
   document.querySelectorAll('#world .node').forEach(g=>{
-   const a=g.getAttribute('aria-label');
-   const entry=Object.values(byId).find(n=>n.title===a);
-   const h=getHealth(entry?.id||'');
+   const id=g.getAttribute('data-node-id');
+   const entry=byId[id];
    if(!entry)return;
+   const h=getHealth(id);
    g.dataset.health=h.key;
-   g.setAttribute('aria-label',a+' — '+h.label);
+   g.setAttribute('aria-label',entry.title+' — '+h.label);
    const marker=g.querySelector('circle:not([stroke])');
    if(marker)marker.setAttribute('fill',h.tone);
   });
@@ -60,17 +73,20 @@
  const oldDraw=draw;
  draw=function(){oldDraw();updateView()};
  async function verify(){
+  if(verifying)return;
+  verifying=true;
   const label=$('live-state');if(label)label.textContent='Verificando…';
   const btn=$('refreshHealth');if(btn){btn.disabled=true;btn.textContent='↻ Verificando…'}
   try{
    if(!await DC.guard()){if(label)label.textContent='Autenticação necessária';return}
-   const [p,i,r]=await Promise.all([
+   const [p,i,r,h]=await Promise.all([
     DC.api('/api/problemas',{timeout:25000}),
     DC.api('/api/infra-overview',{timeout:25000}),
-    DC.api('/api/ready',{timeout:12000})
+    DC.api('/api/ready',{timeout:12000}),
+    DC.api('/api/infra-scan?mode=qa-matrix',{timeout:30000})
    ]);
    currentData={problems:p,infra:i,ready:r};
-   Object.keys(observed).forEach(k=>delete observed[k]);
+   resetEvidence();
    // Verde = conectividade técnica específica observada, não conclusão de QA E2E.
    // /api/ready é do próprio Console (não do React).
    if(r?.ok&&r.data?.ok===true&&r.data?.checks?.database===true)
@@ -113,7 +129,13 @@
     const providers=inf.providers||{};
     for(const [id,key] of [['infra-supabase','supabase'],['infra-vercel','vercel'],['infra-backup','backups']]){
      const x=providers[key];
-     if(x && x.configured!==false && typeof x.ok==='boolean')setObserved(id,'warn',x.ok?'API do provedor respondeu, mas os fluxos e limites ainda exigem verificação das métricas.':'API do provedor falhou; isso não comprova queda do serviço. Confira os sinais e os logs.','/api/infra-overview · '+key);
+     if(x && x.configured!==false && typeof x.ok==='boolean'){
+      const state=x.ok&&key!=='backups'?'ok':'warn';
+      setObserved(id,state,x.ok?
+       (key==='backups'?'API de backups respondeu; restauração e retenção NÃO foram comprovadas.':
+       'Conexão técnica com a API '+key+' respondeu; não comprova saúde de todas as métricas, banco ou funcionalidades.'):
+       'API de observabilidade do provedor falhou. Isso não comprova queda do serviço.','/api/infra-overview · '+key);
+     }
     }
     const signals=Array.isArray(inf.signals)?inf.signals:[];
     if(signals.length){
@@ -136,13 +158,19 @@
      else if(matches.length)setObserved(id,'warn',matches.length+' problema(s) ou aviso(s) reportado(s) pelo monitoramento.','/api/problemas');
     }
    }
+   // Matriz automática na abertura e em cada nova varredura: somente IDs
+   // explicitamente correlacionados; demais 66 nós permanecem neutros.
+   if(h?.ok&&h.data?.ok)window.ecoUseMatrixReport?.(h.data);
    // Pais só recebem verde por prova direta; nenhuma agregação otimista.
-   if(!p?.ok || !i?.ok){$('live-state').textContent='Monitoramento parcial';}
+   if(!p?.ok || !i?.ok || !h?.ok){$('live-state').textContent='Monitoramento parcial';}
    draw();updateView();
   }catch(e){
    if(label)label.textContent='Sem leitura atual';
    DC.toast('Não foi possível consultar os testes do mapa; o sistema não será marcado como saudável.',true);
-  }finally{if(btn){btn.disabled=false;btn.textContent='↻ Verificar'}}
+  }finally{
+   verifying=false;
+   if(btn){btn.disabled=false;btn.textContent='↻ Verificar'}
+  }
  }
  const moduleLinks={
   cliente:'app-cliente.html', 'cliente-login':'app-cliente.html', 'cliente-contrato':'app-cliente.html','cliente-jornada':'app-cliente.html',
@@ -344,12 +372,19 @@ const moduleProbes={
     payments:['fin-ca'],
     webpush:['mob-push'],
     stores:['mob-android','mob-ios'],
-    cloud:['mob-update']
+    cloud:['mob-update'],
+    'integration:rd_station':['int-rd'],
+    'integration:conta_azul':['int-ca','fin-ca'],
+    'integration:web_push':['mob-push','cliente-notificacoes'],
+    'integration:gemini':['int-gemini'],
+    'integration:meta_ads':['int-meta'],
+    'integration:google_calendar':['int-google']
   };
   for(const result of report.items){
    const ids=mapping[result.id]||[];
    let state='unknown';
    if(result.status==='observed')state='ok';
+   else if(result.status==='failed')state='bad';
    else if(result.status==='stale')state='warn';
    else if(result.status==='unverified'||result.status==='configured_unverified')state='warn';
    // Sem chave / teste específico pendente continua cinza.
@@ -376,4 +411,7 @@ const moduleProbes={
  selectedHealth=typeof selected==='string'?selected:'cliente';
  updateView();
  verify();
+ // Releitura moderada: não consultar 66 endpoints a cada clique nem saturar o banco.
+ // O mapa mantém os últimos indicadores até a próxima leitura visível/autorizada.
+ window.setInterval(()=>{if(document.visibilityState==='visible')verify()},300000);
 })();
