@@ -47,3 +47,17 @@ Foi possível executar **194 testes Node, zero falhas**, além de validação es
 - **Verificação de segurança estática:** whitelist de páginas/assets, checagem de symlinks, extensões sensíveis, diretórios internos, cobertura das páginas e configuração Wrangler apontando apenas para `dist`.
 - Este deploy ocorreu em Vercel apenas para execução da suíte; **não** é prova de deploy Cloudflare, não resolve o check remoto vermelho nem autoriza merge em produção.
 - A primeira execução desse gate identificou que o runner de QA havia ignorado `wrangler.jsonc`; a segunda identificou uma asserção que não diferenciava `outputDirectory=dist` da Preview isolada. Ambos foram corrigidos apenas onde cabível, mantendo intacto o fluxo normal de Functions Vercel.
+
+## Atualização — GitHub público, Actions restabelecido e validação Cloudflare independente
+**13/10/2026.** O repositório `Guidoka7/sra-luck-dev-console` passou a estar **público** por alteração do proprietário. O segundo retry dos runs anteriores, já com repositório público, terminou com **success**:
+- `Validate Dev Console`: run [38378732063](https://github.com/Guidoka7/sra-luck-dev-console/actions/runs/38378732063), sucesso de `npm ci` e `npm run check`.
+- `Repository security`: run [38378732145](https://github.com/Guidoka7/sra-luck-dev-console/actions/runs/38378732145), `Secret scan`/Gitleaks no histórico completo e `Dependency audit` com sucesso.
+- Os runners finalmente foram provisionados; por isso o problema anterior de **zero steps** não permanece como bloqueio ativo. O diagnóstico de faturamento privado é hipótese consistente, não uma conclusão comprovada.
+
+Adicionado workflow com permissão mínima e Actions pinadas por SHA: `.github/workflows/cloudflare-static.yml` (sem token Cloudflare e **sem deploy**). Valida código, testes, higiene básica de segredos, construção de `dist/`, whitelist de arquivos públicos e ausência de backend; por fim envia o resultado como artefato por sete dias.
+
+Evidência atual: [Cloudflare Static Build QA — run 38381031787](https://github.com/Guidoka7/sra-luck-dev-console/actions/runs/38381031787), status **success**. Passaram as etapas `npm run check`, `npm run check:cloudflare`, confirmação dos arquivos estáticos e upload do artefato. Artefato GitHub ID `11803154294`, `sha256:d2213f289460f7dfad4cc23bc25fa8bc7e4c32edd9d70f551b3c0c8e377afca3` (hash do pacote de artefato; não é credencial).
+
+A checagem remota **Workers Builds** ainda está vermelha e não há acesso autenticado aos logs pela integração. A documentação Cloudflare confirma que o serviço ignora o custom build de Wrangler; no Dashboard, configurar **Build command** `npm run check && npm run check:cloudflare` e **Deploy command** `npx wrangler deploy`. Revisar logs do build antes de declarar essa hipótese como causa conclusiva. Não mesclar PR nem alterar produção com base só no build local.
+
+**Segurança de repositório público:** mesmo com Gitleaks passando, inspecionar adequação da exposição de documentação operacional e futuros commits. GitHub Actions em repositório público não dispensa RBAC, cofre de segredos, aprovação de mudanças ou uso de ambientes isolados.
