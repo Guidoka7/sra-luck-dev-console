@@ -41,6 +41,7 @@
   const spec=report.configuration;if(!spec)return;
   const section=el('section','eco-settings');section.append(el('h3','eco-module-section',spec.title));
   const notice=el('p','eco-module-intro','Consultando configuração publicada…');notice.setAttribute('role','status');section.append(notice);
+  if(spec.warning)section.append(el('p','eco-module-alert',spec.warning));
   const form=el('form','eco-settings-form'),inputs=new Map();
   for(const field of spec.fields||[]){
    const label=el('label','eco-settings-field'),input=el('input');input.type=field.type==='boolean'?'checkbox':field.type;
