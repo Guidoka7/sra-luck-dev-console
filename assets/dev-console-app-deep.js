@@ -133,7 +133,8 @@
   const footer=make('div','eco-deep-footer');
   footer.append(make('span','','Diagnóstico específico · leitura protegida · sem ações financeiras automáticas'));
   content.append(footer);
-  const ov=DC.openDrawer(node.title,content,{});
+  const ov=DC.openDrawer(node.title,'',{});
+  ov.querySelector('.dc-drawer-body')?.replaceChildren(content);
   ov.querySelector('.dc-drawer')?.classList.add('wide','eco-deep-drawer');
   return true;
  }
