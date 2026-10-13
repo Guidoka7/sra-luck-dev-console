@@ -1,12 +1,12 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {SPEC}=require('../api/_lib/ecosystem-catalog');
-function load({readFails=false,persistFails=false,remote=async()=>({ok:true,status:200,data:{conectado:true,tipoValidacao:'api_real'}})}={}){
+function load({readFails=false,persistFails=false,contractOk=false,remote=async()=>({ok:true,status:200,data:{conectado:true,tipoValidacao:'api_real'}})}={}){
  const saved=new Map();let count=0;
  const rest=async(path,init={})=>{if(init.method==='POST'){if(persistFails)throw Error('db');const row={id:'qa-'+(++count),created_at:new Date().toISOString(),...JSON.parse(init.body)};saved.set(row.id,row);return[row]}
   if(readFails)return[];const id=path.match(/id=eq\.([^&]+)/)?.[1];return id?[saved.get(id)].filter(Boolean):[...saved.values()].reverse();};
  const module={exports:{}};vm.runInNewContext(fs.readFileSync('api/_lib/ecosystem-functional-qa.js','utf8'),{module,Date,Map,Set,Object,Array,String,Number,JSON,Promise,require:n=>{
-  if(n==='crypto')return require('node:crypto');if(n==='./supabase')return{rest};if(n==='./problems')return{sraFetch:remote};if(n==='./sra-config')return{sraConnection:async()=>({base:'https://real.example'})};if(n==='./ecosystem-catalog')return{SPEC};if(n==='./rbac')return require('../api/_lib/rbac');throw Error(n);
+  if(n==='crypto')return require('node:crypto');if(n==='./supabase')return{rest};if(n==='./problems')return{sraFetch:remote};if(n==='./sra-config')return{sraConnection:async()=>({base:'https://real.example'})};if(n==='./ecosystem-catalog')return{SPEC};if(n==='./ecosystem-modules')return{inspectNode:async id=>({ok:true,node:id,contractVerified:contractOk,checks:[{id:'source',level:'contract',state:contractOk?'responsive':'not_tested'}]})};if(n==='./rbac')return require('../api/_lib/rbac');throw Error(n);
  }});return module.exports;
 }
 const owner={id:'authenticated-qa-actor',role:'owner'};
@@ -52,4 +52,22 @@ test('HTTP success without persisted config is a failed alteration QA',async()=>
  const qa=load({remote:async()=>({ok:true,status:200,data:{configuracoes:{tema_cor_primaria:'#445566'}}})});
  const out=await qa.saveConfiguration('marketing',{temaCorPrimaria:'#556677'},{temaCorPrimaria:'#445566'},owner);
  assert.equal(out.report.passed,false);assert.equal(out.report.moduleApproved,false);
+});
+
+test('todos os 66 módulos têm cenário de QA individual, real e somente leitura',async()=>{
+ const qa=load({contractOk:true});
+ for(const id of Object.keys(SPEC)){
+  const scenario=qa.plan(id).scenarios.find(x=>x.id==='source_contract');
+  assert.ok(scenario,id+' sem cenário');
+  assert.equal(scenario.executable,true);
+  assert.equal(scenario.scope,'contract');
+ }
+ const pass=await qa.run('sec-rls','source_contract',owner);
+ assert.equal(pass.report.passed,true);
+ assert.equal(pass.evidenceSaved,true);
+ assert.equal(pass.report.moduleApproved,false,'QA de contrato não aprova E2E de RLS');
+ assert.equal(qa.evidenceFor('sec-rls',await qa.history()).moduleApproved,false);
+ const fail=await load({contractOk:false}).run('int-meta','source_contract',owner);
+ assert.equal(fail.report.passed,false);
+ assert.equal(fail.report.moduleApproved,false);
 });
