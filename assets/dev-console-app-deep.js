@@ -43,6 +43,7 @@
   const branch=make('div','eco-deep-grid');
   const children=isGroup?(node.children||[]):[node];
   const openRelated=(n)=>{
+   if(window.EcoPwaControls?.open(n.id))return;
    if(n.children?.length){window.ecoFocusConnection?.(n.id);open(n.id,n.id);return}
    if(n.viewOnly&&n.qaManual){window.openEcosystemNode?.(n.targetId,n.id,true);return}
    window.openEcosystemNode?.(n.targetId||n.id,n.id,true);
@@ -55,7 +56,7 @@
    const status=make('span','eco-deep-status','Não consultado');
    header.append(status);c.append(header);
    c.append(make('p','eco-deep-card-desc',n.summary||'Consulte o módulo para ver o contrato e a origem da evidência.'));
-   const manual=n.qaManual===true;
+   const manual=n.qaManual===true&&!window.EcoPwaControls?.views[n.id];
    if(manual)c.append(make('p','eco-deep-warn','Não existe controle editável específico confirmado. A verificação vinculada não aprova este fluxo.'));
    const actions=make('div','eco-deep-card-actions');
    const target=n.targetId||n.id;
@@ -69,7 +70,8 @@
      const ticket=++seq;probe.disabled=true;status.textContent='Consultando…';
      try{
       if(!await DC.guard()){status.textContent='Sessão requerida';return}
-      const result=await DC.api(api+encodeURIComponent(target),{timeout:29000});
+      const pwa=Boolean(window.EcoPwaControls?.views[n.id]);
+      const result=await DC.api(pwa?'/api/infra-scan?mode=ecosystem-pwa&node='+encodeURIComponent(n.id):api+encodeURIComponent(target),{timeout:29000});
       if(ticket!==seq||!c.isConnected)return;
       if(!result.ok||!result.data?.ok){
        status.textContent='Não confirmado';
@@ -87,7 +89,7 @@
        proof.append(row);
       }
       // The existing indicator is updated only from that canonical, authenticated report.
-      window.ecoReportNodeEvidence?.(target,report);
+      window.ecoReportNodeEvidence?.(pwa?n.id:target,report);
       if(report.configuration&&!manual&&!actions.querySelector('[data-real-settings]')){
        const attach=make('button','dc-btn','Carregar campos reais deste módulo');attach.dataset.realSettings='1';
        attach.type='button';attach.addEventListener('click',()=>{

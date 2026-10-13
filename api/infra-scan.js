@@ -303,6 +303,12 @@ module.exports=async function handler(req,res){
    return json(res,200,await inspectAll(actor,{year}));
   }
 
+  if(mode==='ecosystem-pwa'){
+   const {inspectPwa}=require('./_lib/pwa-inspector');
+   const report=await inspectPwa(String(req.query?.node||''));
+   return report?json(res,200,report):json(res,400,{ok:false,erro:'Controle PWA inválido.'});
+  }
+
   if(mode==='ecosystem-node'){
    const {inspectNode}=require('./_lib/ecosystem-modules');
    const node=String(req.query?.node||'');
