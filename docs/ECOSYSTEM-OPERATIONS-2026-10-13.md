@@ -60,3 +60,11 @@ Nenhuma regra comercial, cor, orçamento, credencial, parcela ou cliente foi alt
 `contractVerified` significa somente que as consultas descritas responderam com o contrato esperado. A sessão da cliente inclui teste negativo de rejeição de uma consulta sem cookie; isso não valida login positivo nem isolamento entre duas contas. `functionalVerified` permanece falso sem um cenário ponta a ponta comprovado. Credenciais cadastradas, catálogo, HTTP 200, merge ou deploy não substituem essa evidência.
 
 As linhas agregam alertas da árvore, inclusive nós recolhidos, e abrem o diagnóstico correspondente. Verde técnico permanece estático; alertas têm uma linha contínua com destaque em movimento. Sem evidência completa, cinza. Animações respeitam movimento reduzido.
+
+## Verificação final nesta sessão
+
+Produção `READY`, SHA `06cc9609c2a1936720a740db5fc592d221cc2259`. Relatório `365772fb-4080-46f2-8936-35d8aff25401`, gravado em 13/10/2026 01:18:19 UTC e confirmado por SQL: 66 nós, 28 contratos verificados, 30 com bloqueios, 8 pendentes e zero nós com QA funcional integral certificado. Os totais reconciliam os 66 nós.
+
+Os nove formulários foram conferidos no navegador autenticado após corrigir a seleção por busca. Todos carregaram seus campos reais habilitados para owner e mantiveram Salvar desabilitado sem mudanças. Leitura e renderização confirmadas; não foi realizado teste positivo de alteração comercial em produção.
+
+Prints entregues: mapa final, editor RD, regras de elegibilidade e resultado da verificação. A homologação integral dos 66 módulos permanece pendente pelas dependências da tabela acima.
