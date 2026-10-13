@@ -50,3 +50,10 @@ test('sinalizadores funcionam sem bloquear cliques e sem sobrescrever cores de s
  assert.match(css,/focus-visible/);
  assert.match(html,/window\.openEcosystemNode\?\.\(n\.targetId\|\|id,id\)/);
 });
+
+test('itens com QA manual pendente ficam discretos, sem tornar erro invisível',()=>{
+ for(const id of ['nav-app-payment-visibility','nav-app-pin','nav-app-uf','nav-pwa-worker','nav-ios-faceid']){
+  assert.equal(s(id).state,'pending',id);
+ }
+ assert.equal(s('nav-android-fcm').state,'normal','diagnóstico técnico por provedor não é um QA manual fictício');
+});
