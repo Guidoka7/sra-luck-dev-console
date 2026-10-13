@@ -12,7 +12,7 @@ Resultado Vercel: **READY**.
 Resultado do build: `npm run check && node scripts/build-static.mjs`.
 - Validação estrutural: **PASS** — 29 HTML, 70 JS, 12/12 funções Vercel.
 - Varredura básica de segredos: **PASS** — 149 arquivos analisados.
-- Testes Node: **192 passaram, 0 falhas, 0 ignorados**.
+- Testes Node da primeira execução: **192 passaram, 0 falhas, 0 ignorados**.
 - Build estático: **PASS** — 87 arquivos em `dist/` (29 páginas HTML + assets).
 - Isolamento: não executou pagamento, envio de mensagens, importação RD, sincronização Conta Azul, rotação VAPID, mudança de RLS, chaves, gateway nem deploy de produção.
 
@@ -40,3 +40,11 @@ Resultado do build: `npm run check && node scripts/build-static.mjs`.
 - **QA técnico de contrato disponível em cada módulo**: implementado; execução autenticada individual ainda não realizada nesta entrega.
 - **QA funcional completo de cada operação**: não concluído. A matriz deve manter esses itens pendentes até evidência real e auditada do ambiente correto.
 - PR aberto e Preview READY não implicam merge, domínio de produção atualizado ou homologação E2E.
+
+## Continuação — revisão do painel de integração e controle de ativação
+- O catálogo de integração e os contratos React foram conferidos em `worker/web-push-config.ts`, `worker/integrations-core.ts` e nos formulários administrativos.
+- **Web Push / VAPID**: o formulário de configuração passa a renderizar também no fluxo normal do catálogo `DCIntegracoes.abrir` (antes só no fallback), mantendo teste, geração/importação e proteção contra rotação automática. Nenhuma chave foi gerada/alterada nesta intervenção.
+- **Meta Ads e Google Calendar**: desabilitados os comandos genéricos de teste/ativação sem adapter operacional; detalhes do catálogo e diagnóstico continuam consultáveis, sem falso status funcional.
+- Adicionados dois testes de regressão verificando o Web Push com catálogo completo e a recusa de ativação/QA cosméticos da Meta.
+- Deploy isolado de validação `dpl_VoRrEQLQUBmSBRtjQy45pL5H84eE`, commit `55c2828649040981a5c539d13cebb332c3270890`, status **READY**, resultado **194 testes PASS, 0 FAIL**, sem ações contra clientes ou fornecedores.
+- GitHub Actions continua sem inicializar steps e o check de Cloudflare Workers permanece falhando; não houve acesso autenticado aos logs do Cloudflare para resolver a causa de infraestrutura.
