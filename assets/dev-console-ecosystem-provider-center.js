@@ -190,7 +190,7 @@
     default:return;
    }
    reply=await DC.api(endpoint,options);
-   if(!reply.ok){feedback('Servidor recusou a operação: '+lookupError(reply));return}
+   if(!reply.ok){popup?.close();feedback('Servidor recusou a operação: '+lookupError(reply));return}
    if(action==='save'){
     if(input)input.value='';
     const verify=await DC.api('/api/admin/integrations/credenciais',{timeout:20000});
@@ -208,7 +208,13 @@
    }
    feedback('Resposta real: '+(reply.data?.mensagem||reply.data?.detalhe||reply.data?.status||'Operação aceita; execução completa não comprovada.')+
      '. Consulte o histórico e reteste antes de homologar.');
-  }catch{feedback('A execução não pôde ser confirmada. Confira o histórico antes de repetir.')}
+   const canonical={rd_station:'int-rd',conta_azul:'int-ca',gemini:'int-gemini',
+    web_push:'cliente-notificacoes',meta_ads:'int-meta',google_calendar:'int-google'}[id];
+   if(canonical){
+    const proof=await DC.api('/api/infra-scan?mode=ecosystem-node&node='+canonical,{timeout:29000});
+    if(proof.ok&&proof.data?.node===canonical)window.ecoReportNodeEvidence?.(canonical,proof.data);
+   }
+  }catch{popup?.close();feedback('A execução não pôde ser confirmada. Confira o histórico antes de repetir.')}
   finally{btn.disabled=false}
  }
  document.addEventListener('click',e=>{
