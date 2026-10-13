@@ -58,6 +58,7 @@
    path.setAttribute('stroke',h.key==='unknown'?'#526a81':h.tone);
    path.setAttribute('opacity',h.key==='unknown'?'0.27':h.key==='bad'?'0.9':'0.66');
   });
+  window.EcoConnections?.decorate(byId,observed,selectedHealth);
   const label=$('live-state');
   const monitored=Object.values(observed).filter(item=>item.key!=='unknown').length;
   if(label)label.textContent=monitored?monitored+' nós com evidências técnicas':'Sem leitura comprovada';
@@ -423,3 +424,4 @@ const moduleProbes={
  // O mapa mantém os últimos indicadores até a próxima leitura visível/autorizada.
  window.setInterval(()=>{if(document.visibilityState==='visible')verify()},300000);
 })();
+
