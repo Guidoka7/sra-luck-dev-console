@@ -158,5 +158,6 @@
   "git": {
     "deploymentEnabled": false
   },
-  "buildCommand": "npm run check"
+  "buildCommand": "npm run check && node scripts/build-static.mjs",
+  "outputDirectory": "dist"
 }
