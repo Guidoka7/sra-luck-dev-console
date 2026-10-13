@@ -58,7 +58,7 @@
   if(catalogado)items.push(actionButton(id,'enable','Validar e ativar',can),actionButton(id,'disable','Desativar',can));
   return '<div class="eco-provider-actions">'+items.join('')+'</div><p class="eco-provider-result" data-eco-provider-result role="status">Nenhuma operação de alteração foi executada.</p>';
  }
- function fallbackHtml(id,st,entry,events){
+ async function fallbackHtml(id,st,entry,events){
   const ov=DC.openDrawer(nameOf(id),'',{});
   ov.querySelector('.dc-drawer')?.classList.add('wide','eco-provider-drawer');
   const target=ov.querySelector('.dc-drawer-body');
@@ -67,6 +67,30 @@
    '<section class="eco-provider-section"><h4>Credenciais autorizadas</h4>'+credentialHtml(entry,id)+'</section>'+
    '<section class="eco-provider-section"><h4>Auditoria real</h4>'+historyHtml(events,id)+'</section>'+
    actionsHtml(id,false)+'</div>';
+  if(id==='web_push'){
+   const area=document.createElement('section');area.className='eco-provider-section';
+   area.innerHTML='<h4>Configuração VAPID · Web Push</h4><p role="status" data-eco-vapid-status>Consultando chaves e assinaturas…</p>';
+   const local=target.querySelector('.eco-provider-inline');
+   local.insertBefore(area,local.querySelector('.eco-provider-actions'));
+   const r=await DC.api('/api/admin/integrations/web-push/vapid',{timeout:20000});
+   if(!area.isConnected)return true;
+   const v=r.ok?r.data:null;
+   if(!v){area.querySelector('[data-eco-vapid-status]').textContent='Configuração VAPID indisponível.';return true}
+   area.querySelector('[data-eco-vapid-status]').textContent=
+    'Chaves '+(v.configurado?'presentes':'ausentes')+' · Validação '+(v.validado?'OK':'pendente')+' · '+Number(v.assinaturas||0)+' assinaturas';
+   const form=document.createElement('div');form.className='eco-provider-vapid';
+   for(const [key,label,value] of [['subject','Subject VAPID',v.subject||''],['public','Chave pública para importação',''],['private','Chave privada para importação','']]){
+    const wrap=document.createElement('label');wrap.textContent=label;
+    const input=document.createElement('input');input.type=key==='private'?'password':'text';input.autocomplete='off';
+    input.value=value;input.dataset.ecoVapid=key;input.disabled=!writes();wrap.append(input);form.append(wrap);
+   }
+   const actions=document.createElement('div');actions.className='eco-provider-actions';
+   for(const [key,label] of [['vapid-test','Testar VAPID'],['vapid-generate','Gerar par'],['vapid-import','Importar par']]){
+    const btn=document.createElement('button');btn.type='button';btn.className='dc-btn';btn.textContent=label;
+    btn.dataset.ecoProvider='web_push';btn.dataset.ecoProviderAction=key;btn.disabled=!writes();actions.append(btn);
+   }
+   form.append(actions);area.append(form);
+  }
   return true;
  }
  async function open(id){
@@ -89,13 +113,13 @@
    const credentials='<section class="eco-provider-section"><h4>Credenciais específicas · cofre protegido</h4>'+credentialHtml(entry,id)+'</section>';
    const history=historyHtml(events,id);
    if(!provider){
-    fallbackHtml(id,st.ok?st.data:null,entry,events);
+    await fallbackHtml(id,st.ok?st.data:null,entry,events);
     return true;
    }
    const parts={topo:top,credenciais:credentials,extras:'<div class="eco-provider-note">As funcionalidades a seguir são geradas exclusivamente pelo catálogo de funções publicado pelo backend.</div>',
     eventos:history,rodape:actionsHtml(id,true)};
    const mounted=window.DCIntegracoes.abrir(id,parts,()=>open(id));
-   if(!mounted)fallbackHtml(id,st.ok?st.data:null,entry,events);
+   if(!mounted)await fallbackHtml(id,st.ok?st.data:null,entry,events);
   }catch{
    if(seq===loadSequence&&overlay.isConnected)overlay.querySelector('.dc-drawer-body').textContent='Não foi possível confirmar a conexão. Nenhuma alteração está disponível.';
   }
@@ -114,6 +138,8 @@
   const value=String(input?.value||'').trim();
   if(action==='save'&&(!key||!seenFields.get(id)?.has(key)||!value))return feedback('Campo vazio ou não autorizado; nenhuma credencial alterada.');
   const sensitive={
+    'vapid-generate':['GERAR VAPID','A troca do par pode exigir novas inscrições em todos os dispositivos.'],
+    'vapid-import':['IMPORTAR VAPID','Chaves novas podem invalidar as assinaturas atuais.'],
     'enable':['ATIVAR','A ativação executará os fluxos já agendados dessa integração.'],
     'disable':['DESATIVAR','A desativação pode interromper sincronizações.'],
     'rd-import':['IMPORTAR','A importação cria ou atualiza dados operacionais no Sra. Luck.'],
@@ -129,6 +155,28 @@
   try{
    let endpoint=null,options={timeout:35000},reply=null;
    switch(action){
+    case 'vapid-test':
+    case 'vapid-generate':
+    case 'vapid-import':{
+     if(id!=='web_push')return;
+     const form=btn.closest('.eco-provider-section');
+     const vals={};for(const input of form?.querySelectorAll('[data-eco-vapid]')||[])vals[input.dataset.ecoVapid]=input.value.trim();
+     const subject=vals.subject||'';
+     if(action!=='vapid-test'&&!subject)return feedback('Informe um Subject VAPID válido.');
+     if(action==='vapid-import'&&(!vals.public||!vals.private))return feedback('Informe as duas chaves para importar.');
+     const payload=action==='vapid-test'?{acao:'testar'}:action==='vapid-generate'?{acao:'gerar',subject}:
+      {acao:'salvar',subject,publicKey:vals.public,privateKey:vals.private};
+     const call=body=>DC.api('/api/admin/integrations/web-push/vapid',{method:'POST',body,timeout:30000});
+     reply=await call(payload);
+     const privateInput=form?.querySelector('[data-eco-vapid="private"]');if(privateInput)privateInput.value='';
+     if(reply.status===409&&reply.data?.codigo==='ROTACAO_VAPID_COM_ASSINATURAS'){
+      if(window.prompt('Há assinaturas ativas. Digite ROTACIONAR VAPID para substituí-las:')==='ROTACIONAR VAPID')
+       reply=await call({...payload,confirmarRotacao:true});
+     }
+     feedback(reply.ok?'Fonte VAPID respondeu. '+(reply.data?.validado?'Par validado.':'Validação não comprovada.')+
+      ' A entrega no dispositivo ainda exige QA.':'Falha de VAPID: '+lookupError(reply));
+     return;
+    }
     case 'save':endpoint='/api/admin/integrations/credenciais';options={method:'POST',body:{provedor:id,chave:key,valor:value},timeout:30000};break;
     case 'test':endpoint=id==='rd_station'?'/api/admin/integrations/rd-station/test':'/api/admin/integrations/testar-conexao';options={method:'POST',body:id==='rd_station'?{}:{provedor:id},timeout:30000};break;
     case 'oauth':endpoint=id==='rd_station'?'/api/admin/integrations/rd-station/authorize-url':'/api/admin/integrations/conta-azul/authorize-url';break;
