@@ -8,6 +8,7 @@
   const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=String(value);return e;
  };
  const sectionTitles={
+  'cliente':'APP DA CLIENTE · CENTRO DE CONTROLE',
   'nav-app-platforms':'DISTRIBUIÇÃO POR PLATAFORMA',
   'nav-app-core':'MESMA ORIGEM · TRÊS APLICATIVOS',
   'nav-pwa':'PWA · NAVEGADOR',
