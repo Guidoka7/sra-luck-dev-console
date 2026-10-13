@@ -33,7 +33,7 @@ function renderGauge(g,container){
  });
  container.append(metric);
 }
-function render(result,root,key){
+function render(result,root,key,contextNode){
  root.replaceChildren();
  const state=result?.state||'unavailable';
  const top=text('div','','ops-status-line');
@@ -91,7 +91,7 @@ function render(result,root,key){
   root.append(link('https://github.com/Guidoka7/sra-luck-dev-console/actions','Abrir ações e logs'));
  }
  if(key==='stores'){
-  if(window.renderMobileOps)window.renderMobileOps(result,root);
+  if(window.renderMobileOps)window.renderMobileOps(result,root,contextNode);
   else tag(root,'p','Interface de monitoramento mobile indisponível. Sem status comprovado.','ops-warning');
  }
 }
@@ -118,7 +118,7 @@ function open(id){
   const response=await DC.api(API+encodeURIComponent(selected),{timeout:29000});
   if(requestSequence!==sequence||!output.isConnected)return;
   if(!response.ok && !response.data?.module){output.textContent='Consulta falhou: '+(response.error||'HTTP '+response.status)+'. Nenhum status confirmado.';return}
-  render(response.data||{},output,selected);
+  render(response.data||{},output,selected,id);
   const p=response.data||{};
   const state=p.configured===false?'attention':p.providerOk===false&&selected!=='stores'?'attention':'partial';
   window.ecoReportNodeEvidence?.(id,{node:id,state,
