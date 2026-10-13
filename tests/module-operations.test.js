@@ -63,3 +63,21 @@ test('todos os gráficos exibem origem, estado real e suporte a acesso por tecla
  assert.match(css,/ops-gauge:focus-visible/);
  assert.match(css,/prefers-reduced-motion:reduce/);
 });
+
+test('CI só é aprovado no SHA corrente quando os dois workflows realmente passam',()=>{
+ const sha='a'.repeat(40),older='b'.repeat(40);
+ const run=(name,conclusion='success',head_sha=sha,status='completed')=>({name,head_sha,head_branch:'main',event:'push',status,conclusion,id:12,html_url:'https://github.com/example'});
+ const ok=ops.assessCI([run('Validate Dev Console'),run('Repository security')],sha);
+ assert.equal(ok.state,'passed');
+ assert.equal(ops.assessCI([run('Validate Dev Console','failure'),run('Repository security')],sha).state,'failed');
+ assert.equal(ops.assessCI([run('Validate Dev Console'),run('Repository security','success',older)],sha).state,'unverified');
+ assert.equal(ops.assessCI([run('Validate Dev Console','',sha,'in_progress'),run('Repository security')],sha).state,'pending');
+ assert.equal(ops.assessCI([run('Validate Dev Console'),run('Repository security')],null).state,'unverified');
+});
+test('mapa não pode promover falha de CI a conectividade saudável',()=>{
+ const server=read('api/_lib/ecosystem-modules.js'),ui=read('assets/dev-console-module-ops.js');
+ assert.match(server,/key==='github'&&p\?\.providerOk===true/);
+ assert.match(server,/p\.state==='ci_failed'\?'error'/);
+ assert.match(ui,/const ciFailed=selected==='github'&&p\.state==='ci_failed'/);
+ assert.match(ui,/ciFailed\?'error'/);
+});
