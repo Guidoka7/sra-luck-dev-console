@@ -55,5 +55,5 @@ test('módulos mobile renderizam somente provedores relevantes e não enviam pus
  assert.match(ui,/'mob-ios':\['apple','firebase'\]/);
  assert.match(ui,/if\(allow\.includes\('firebase'\)\)fcmPanel\(root\)/);
  assert.match(ui,/validate_only/);
- assert.match(controller,/window\.renderMobileOps\(result,root,contextNode\)/);
+ assert.match(controller,/window\.renderMobileOps\(result,root,contextNode,embedded\)/);
 });

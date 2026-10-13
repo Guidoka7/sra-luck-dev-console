@@ -7,6 +7,7 @@ const {SPEC}=require('./ecosystem-catalog');
 const {hasPermission}=require('./rbac');
 const VERSION=1;
 const CASES={
+ source_contract:{label:'Reconsultar contrato e evidências reais do módulo',nodes:Object.keys(SPEC),permission:'infrastructure.view',scope:'contract'},
  configuration_change:{label:'Gravar alteração desejada e reler configuração',nodes:Object.keys(SPEC).filter(id=>SPEC[id].configuration),permission:'agents.run',scope:'configuration'},
  audit_roundtrip:{label:'Gravar e reler auditoria com ator e identificador',nodes:['sec-auditoria'],permission:'agents.run',scope:'module'},
  rd_connection:{label:'Autenticar na API real do RD Station',nodes:['int-rd','admin-comercial','mkt-funil','mkt-atribuicao'],permission:'integrations.manage',scope:'connection'},
@@ -31,7 +32,18 @@ async function run(node,scenario,actor){
  const report={node,scenario,label:definition.label,scope:definition.scope,runnerVersion:VERSION,target:conn.base||null,startedAt:stamp(),finishedAt:null,passed:false,steps:[],moduleApproved:false};
  const step=(label,passed,detail)=>report.steps.push({label,passed:passed===true,detail});
  try{
-  if(scenario==='audit_roundtrip'){
+  if(scenario==='source_contract'){
+   // Explicit, non-mutating scenario for all 66 canonical IDs. A successful
+   // probe records only contract evidence and NEVER approves functional E2E.
+   const {inspectNode}=require('./ecosystem-modules');
+   const inspected=await inspectNode(node,{id:actor.id,role:actor.role});
+   const items=Array.isArray(inspected?.checks)?inspected.checks:[];
+   step('Módulo cadastrado no contrato allowlist',inspected?.ok===true&&inspected.node===node,
+    'Consulta à fonte do módulo e verificação de identificação.');
+   step('Todas as verificações específicas responderam',inspected?.contractVerified===true&&items.length>0,
+    'Fontes consultadas: '+items.length+'; respostas confirmadas: '+items.filter(x=>x.state==='responsive').length+
+    '. Resposta HTTP isolada ou credencial presente não equivale a homologação.');
+  }else if(scenario==='audit_roundtrip'){
    const marker=crypto.randomUUID();
    const rows=await rest('dev_audit_logs',{method:'POST',body:JSON.stringify({actor_user_id:actor.id,action:'ecosystem.qa.audit_probe',resource:'ecosystem',resource_id:marker,details:{marker,runnerVersion:VERSION}})});
    const row=rows?.[0];step('Gravação real no banco',Boolean(row?.id),'Registro criado na auditoria técnica.');

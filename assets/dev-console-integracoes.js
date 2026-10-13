@@ -27,7 +27,7 @@
     return S.catalogo;
   }
   const integracao = (id) => (S.catalogo?.integracoes || []).find((i) => i.id === id) || null;
-  const podeConfigurar = () => Boolean(DC.currentUser);
+  const podeConfigurar = () => {const u=DC.currentUser;return u?.role==='owner'||u?.role==='developer'||u?.permissions?.includes('*')||u?.permissions?.includes('integrations.manage')};
   const chip = (s) => DC.chip(...(SITUACAO[s] || [s, 'neutral']));
   const quando = (v) => (v ? DC.dateTimeFmt.format(new Date(v)) : '—');
   const STATUS_RD = { won: 'ganhas', ongoing: 'em andamento', lost: 'perdidas', paused: 'pausadas' };

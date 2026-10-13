@@ -184,3 +184,40 @@
  .eco-axis-tabs>.dc-btn{min-width:calc(50% - 6px)}
 }
 @media(prefers-reduced-motion:reduce){.eco-axis-tabs>.dc-btn{transition:none!important}}
+
+/* Provider-first controls: full CRM/ERP configuration stays in a native drawer. */
+.eco-provider-drawer{width:min(1060px,98vw);max-width:1060px}
+.eco-provider-drawer .dc-drawer-body{padding:12px}
+.eco-provider-inline{display:grid;gap:13px;padding:9px}
+.eco-provider-loading{padding:22px;color:#b9cdd5}
+.eco-provider-head{border:1px solid #31586a;background:linear-gradient(140deg,#153441,#0d2339);padding:16px;border-radius:12px;display:grid;gap:7px}
+.eco-provider-kicker{color:#71e6c6;font:700 10px/1.4 ui-monospace,monospace;letter-spacing:.12em}
+.eco-provider-head h3{font-size:18px;line-height:1.4;color:#ecfefb;margin:0}
+.eco-provider-head p{font-size:11px;line-height:1.6;color:#b2ccd6;margin:0}
+.eco-provider-status{display:flex;flex-wrap:wrap;gap:7px}
+.eco-provider-status span{border:1px solid #4c6878;padding:6px 9px;border-radius:20px;color:#b6d1db;font-size:10px}
+.eco-provider-section{padding:13px;border:1px solid #315263;border-radius:10px;background:#0f2535;display:grid;gap:11px}
+.eco-provider-section h4{font-size:12px;color:#d2fff0;margin:0}
+.eco-provider-fields{display:grid;gap:8px}
+.eco-provider-field{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,1.2fr);gap:12px;align-items:center;border-bottom:1px solid #244352;padding:9px 0}
+.eco-provider-field>div:first-child{display:grid;gap:4px}
+.eco-provider-field strong{font-size:11px;color:#e4f5f0}
+.eco-provider-field span,.eco-provider-safe{font-size:10px;color:#99b8c8;line-height:1.6;word-break:break-word}
+.eco-provider-input{display:flex;gap:6px;min-width:0}
+.eco-provider-input input,.eco-provider-vapid input{width:100%;min-width:0;border:1px solid #466775;background:#0b1b29;border-radius:8px;padding:9px;color:#e7fbfa;font-size:11px}
+.eco-provider-input input:focus,.eco-provider-vapid input:focus{outline:2px solid #71d5c2;outline-offset:2px}
+.eco-provider-history{display:grid;grid-template-columns:130px 1fr auto;gap:8px;align-items:center;padding:9px;border-bottom:1px solid #264552;font-size:10px;color:#acc7d1}
+.eco-provider-history time{font:500 9px/1.3 ui-monospace,monospace;color:#8da8b6}
+.eco-provider-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.eco-provider-result{margin:0;font-size:10px;color:#a7d7bf;padding:8px 10px;border:1px solid #38615c;border-radius:8px;line-height:1.55;overflow-wrap:anywhere}
+.eco-provider-safe,.eco-provider-note{border:1px dashed #385667;border-radius:7px;padding:9px;color:#a2c5cf;font-size:10px;line-height:1.5}
+.eco-provider-vapid{display:grid;gap:8px}
+.eco-provider-vapid label{display:grid;gap:5px;font-size:10px;color:#bed8df}
+.dc-integration-drawer .eco-provider-head{margin-bottom:9px}
+.dc-integration-drawer .eco-provider-section{margin-top:10px}
+@media(max-width:660px){
+ .eco-provider-field{grid-template-columns:1fr}
+ .eco-provider-history{grid-template-columns:1fr auto}
+ .eco-provider-history time{grid-column:1/-1}
+ .eco-provider-input{flex-wrap:wrap}
+}

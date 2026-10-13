@@ -236,6 +236,18 @@ async function inspectNode(nodeId,actor,options={}){
  if(!checks.length)checks.push(result('no_probes','Teste específico','not_tested',
   'Ainda não existe contrato de diagnóstico que comprove esta função ponta a ponta. Nenhum teste inventado.',
   'mapa / contrato técnico',{level:'manual'}));
+ // Generic GET shape is insufficient for high-risk business/security workflows.
+// These checks remain unverified until a dedicated independent functional proof
+// (RLS negative tests, billing dispatch, CRM-meeting reconciliation or Ads insights).
+ const requiresIndependentQA={
+  'sec-rls':'Testar isolamento RLS com dois tokens autenticados de QA e acesso cruzado negado.',
+  'fin-campanhas':'Executar campanha com destinatário QA autorizado e conferir fila, deduplicação e entrega sem cobranças em massa.',
+  'bi-reunioes':'Conciliar reuniões brutas RD vs. dataset, datas, origem e responsável em amostra representativa.',
+  'int-meta':'Consultar Insights da Meta com escopo concedido, conta real permitida e relatório de atribuição rastreável.'
+ };
+ if(requiresIndependentQA[id]&&!checks.some(x=>x.id==='functional-proof'&&x.state==='responsive'))
+  checks.push(result('functional-proof','QA independente obrigatório','not_tested',
+   requiresIndependentQA[id],'Teste E2E específico e evidência persistida',{level:'manual'}));
  const hasBad=checks.some(x=>['error','unavailable'].includes(x.state)),
   hasMissing=checks.some(x=>['not_configured','blocked','missing','stale','not_tested'].includes(x.state));
  const contractVerified=checks.every(x=>x.state==='responsive'&&x.level!=='configuration');
