@@ -44,8 +44,8 @@
   const children=isGroup?(node.children||[]):[node];
   const openRelated=(n)=>{
    if(n.children?.length){window.ecoFocusConnection?.(n.id);open(n.id,n.id);return}
-   if(n.viewOnly&&n.qaManual){window.openEcosystemNode?.(n.targetId);return}
-   window.openEcosystemNode?.(n.targetId||n.id);
+   if(n.viewOnly&&n.qaManual){window.openEcosystemNode?.(n.targetId,n.id,true);return}
+   window.openEcosystemNode?.(n.targetId||n.id,n.id,true);
   };
   function card(n){
    const c=make('article','eco-deep-card');
