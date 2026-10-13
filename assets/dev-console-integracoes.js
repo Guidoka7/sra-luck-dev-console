@@ -58,7 +58,8 @@
     const lidas = Number(p.lidas || 0);
     const total = typeof p.total === 'number' && p.total > 0 ? p.total : null;
     const de = total ? ` de ${total.toLocaleString('pt-BR')} (${Math.min(100, Math.floor((lidas / total) * 100))}%)` : '';
-    return p.concluida ? ` · leitura completa do RD (${lidas.toLocaleString('pt-BR')} negociações)` : ` · passada em andamento: ${lidas.toLocaleString('pt-BR')}${de} negociações lidas até agora, continua sozinha a cada 5 min`;
+    const tipo = p.modo === 'incremental' ? 'leitura de alterações' : 'carga inicial dos funis selecionados';
+    return p.concluida ? ` · ${tipo} concluída (${lidas.toLocaleString('pt-BR')} negociações)` : ` · ${tipo} em andamento: ${lidas.toLocaleString('pt-BR')}${de} negociações lidas; continua do mesmo ponto`;
   };
 
   // ------------------------------------------------------------------ formulário genérico
@@ -237,7 +238,7 @@
           <div class="dc-rd-group-label"><span>Selecionados</span><small>${selecionados.length} funil(is)</small></div>
           <div class="dc-rd-funnel-list">${selecionados.map(funilHtml).join('')}</div>
         </div>`
-      : `<div class="dc-rd-fallback-note"><b>Todos os funis</b><span>Nenhum funil específico foi marcado: a importação lê todos com a leitura automática. ${explicito ? 'Marque os funis para escolher filtros e a origem de cada dado.' : ''}</span></div>`;
+      : `<div class="dc-rd-fallback-note"><b>${valores.todosFunis ? 'Todos os funis selecionados explicitamente' : 'Nenhum funil selecionado'}</b><span>${valores.todosFunis ? 'A seleção explícita de todos os funis está ligada. O filtro de negociações encerradas continua valendo.' : 'Nada será importado até você marcar os funis desejados.'} ${explicito ? 'Marque os funis para escolher filtros e a origem de cada dado.' : ''}</span></div>`;
 
     const seletorRestantes = restantes.length
       ? `<details class="dc-rd-more-funnels">
@@ -312,7 +313,7 @@
         ${uso ? `<small class="dc-muted">${esc(uso)}</small>` : ''}
         <div class="dc-rd-config-stack">
           <section class="dc-rd-block">
-            <div class="dc-rd-block-head"><div><b>Importação automática</b><small>Ativação, frequência e status das negociações lidas no RD.</small></div></div>
+            <div class="dc-rd-block-head"><div><b>Importação automática</b><small>Somente negociações encerradas dos funis selecionados: ganhas, perdidas ou ambas. Carga inicial completa; depois, apenas novas ou alteradas, com contatos em cache.</small></div></div>
             <div class="dc-ip-grid dc-rd-control-grid">${principais.map((campo) => campoHtml(f, campo, c, op, dis)).join('')}</div>
           </section>
           ${padrao.length ? `<section class="dc-rd-block dc-rd-block-flat">${padrao.map((campo) => campoHtml(f, campo, c, op, dis)).join('')}</section>` : ''}
