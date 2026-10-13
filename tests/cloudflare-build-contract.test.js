@@ -27,7 +27,7 @@ test('verificador impede incluir scripts, API, credenciais, testes ou migrations
 });
 test('Cloudflare não é homologacao E2E do Dev Console',()=>{
  const builder=read('scripts/build-static.mjs');
- assert.match(builder,/As Functions não existem neste Worker/);
+ assert.match(builder,/as Functions não existem neste Worker/i);
  assert.ok(!builder.includes('fs.cpSync(path.join(root, \'api\')'));
  assert.match(read('scripts/verify-static.mjs'),/Sem APIs Vercel neste Worker/);
 });
