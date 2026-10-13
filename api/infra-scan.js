@@ -275,7 +275,19 @@ module.exports=async function handler(req,res){
   let evidence=null;
   try{
    const rows=await rest('dev_audit_logs',{method:'POST',body:JSON.stringify({actor_user_id:actor.id,action:'ecosystem.homologation',resource:'ecosystem',resource_id:'all',details:{report}})});
-   const row=rows?.[0];if(row?.id)evidence={id:row.id,createdAt:row.created_at};
+   const row=rows?.[0];
+   if(row?.id){
+    // A successful INSERT response alone is not persisted audit evidence.
+    // Re-read the exact record and check actor, report scope and measurement time.
+    const persisted=await rest('dev_audit_logs?id=eq.'+encodeURIComponent(row.id)+
+      '&select=id,actor_user_id,action,resource_id,created_at,details',{method:'GET'});
+    const verified=persisted?.[0];
+    if(verified?.id===row.id&&verified?.actor_user_id===actor.id&&
+      verified?.action==='ecosystem.homologation'&&verified?.resource_id==='all'&&
+      verified?.details?.report?.asOf===report.asOf&&
+      verified?.details?.report?.counts?.total===report.counts.total&&
+      report.counts.total===66)evidence={id:row.id,createdAt:verified.created_at};
+   }
   }catch{}
   return json(res,200,{...report,evidenceSaved:Boolean(evidence),evidence});
  }
