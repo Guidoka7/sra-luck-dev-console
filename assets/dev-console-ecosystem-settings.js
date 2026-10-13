@@ -41,6 +41,7 @@
   const spec=report.configuration;if(!spec)return;
   const section=el('section','eco-settings');section.append(el('h3','eco-module-section',spec.title));
   const notice=el('p','eco-module-intro','Consultando configuração publicada…');notice.setAttribute('role','status');section.append(notice);
+  if(spec.warning)section.append(el('p','eco-module-alert',spec.warning));
   const form=el('form','eco-settings-form'),inputs=new Map();
   for(const field of spec.fields||[]){
    const label=el('label','eco-settings-field'),input=el('input');input.type=field.type==='boolean'?'checkbox':field.type;
@@ -71,6 +72,10 @@
    const baseline={...original};
    const list=Object.keys(patch).map(key=>inputs.get(key).field.label).join(', ');
    if(!confirm('Aplicar no aplicativo: '+list+'? Os valores passam a valer após a gravação.'))return;
+   // This specific switch can lead to financial reminders on the next cron run.
+   if(spec.title==='Automação financeira de notificações'&&patch.atraso_habilitado===true){
+    if(window.prompt('Esta configuração pode disparar cobranças automáticas. Digite ATIVAR AVISOS para confirmar:')!=='ATIVAR AVISOS')return;
+   }
    busy=true;changed();
    try{
     // Compare the same fields immediately before writing; never overwrite a concurrent edit silently.
