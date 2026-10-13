@@ -180,7 +180,7 @@
   admin:'sistema.html',financeiro:'financeiro.html',console:'visao-geral.html','dev-overview':'visao-geral.html',
   infra:'infraestrutura.html','infra-supabase':'infraestrutura.html','infra-vercel':'infraestrutura.html',
   integracoes:'integracoes.html','int-rd':'integracoes.html','int-ca':'integracoes.html',
-  marketing:'marketing-senha.html',bi:'bi.html',mobile:'app-cliente.html',seguranca:'dev-acessos.html',roadmap:'problemas.html'
+  marketing:'marketing-senha.html',bi:'bi.html',notificacoes:'notificacoes.html',mobile:'app-cliente.html',seguranca:'dev-acessos.html',roadmap:'problemas.html'
  };
  function destination(id){let s=id;while(s && !moduleLinks[s])s=parents[s];return moduleLinks[s]||'visao-geral.html'}
 const moduleProbes={
@@ -312,10 +312,19 @@ const moduleProbes={
   for(const node of report.nodes)window.ecoReportNodeEvidence(node.node,node);
   draw();updateView();
  };
- window.openEcosystemNode=id=>{
+ window.openEcosystemNode=(id,viewId)=>{
   if(id==='root'){$('homologateAll')?.click();return}
-  if(typeof selected==='string'&&selected!==id&&byId[id])window.ecoFocusConnection?.(id);
-  selectedHealth=id;
+  if(byId[id]?.targetId){viewId=id;id=byId[id].targetId}
+  // Views are navigation, not new technical integrations or fake evidence.
+  // The final card routes to the canonical module contract; no extra API endpoints.
+  const visual=byId[viewId||id];
+  if(visual?.viewOnly&&visual.children?.length){
+   expanded.add(visual.id);window.ecoFocusConnection?.(visual.id);return;
+  }
+  if(typeof selected==='string'&&selected!==id&&!viewId&&byId[id])window.ecoFocusConnection?.(id);
+  selectedHealth=viewId||id;
+  // Web Push demands its own provider evidence, not the native-store operations drawer.
+  if(viewId==='nav-webpush-vapid'&&window.openEcosystemDiagnostics?.(id,'Web Push · VAPID e assinatura'))return;
   if(id==='cliente-login'||id==='mob-biometria'){window.openEcosystemDiagnostics?.(id,byId[id]?.title||id);return}
   if(window.openEcosystemOperations?.(id))return;
   if(window.openEcosystemDiagnostics?.(id,byId[id]?.title||id))return;

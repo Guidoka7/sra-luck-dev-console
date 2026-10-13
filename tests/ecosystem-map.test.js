@@ -6,7 +6,13 @@ test('mapa mantém os 11 eixos do HTML original do usuário',()=>{
  assert.ok(m,'dataset original ausente');
  const data=JSON.parse(m[1]);
  assert.equal(data.branches.length,11);
- assert.equal(data.branches.find(n=>n.id==='cliente').children.find(n=>n.id==='cliente-login').title,'Login e perfil');
+ const app=data.branches.find(n=>n.id==='cliente');
+ assert.deepEqual(app.children.map(n=>n.title),['PWA','Android','iOS']);
+ assert.equal(app.children[0].children.find(n=>n.id==='cliente-login').title,'Login e perfil');
+ const notification=data.branches.find(n=>n.id==='notificacoes');
+ assert.deepEqual(notification.children.map(n=>n.title),['Web Push','Firebase']);
+ assert.equal(data.branches.some(n=>n.id==='bi'),false);
+ assert.ok(data.branches.find(n=>n.id==='infra').children.some(n=>n.id==='bi'),'Power BI deve permanecer acessível em Infraestrutura e Dados');
  assert.match(html,/Mapa do Ecossistema/i);
 });
 test('mapa não considera saudável um módulo sem prova',()=>{

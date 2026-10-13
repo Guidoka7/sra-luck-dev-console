@@ -31,3 +31,24 @@
 @keyframes ecoLinkFlow{to{stroke-dashoffset:-52}}
 @media(prefers-reduced-motion:reduce){.eco-link-flow{animation:none!important}.eco-link>path[data-target]{transition:none}}
 
+
+/* Platform/router cards only: presentation groups carry no artificial health. */
+#world .node.eco-nav-group rect.box{
+ fill:#102633;stroke-width:1.35;stroke-dasharray:3 3;
+}
+#world .node.eco-nav-group:hover rect.box,#world .node.eco-nav-group.selected rect.box{
+ fill:#173a47;stroke-dasharray:none;filter:drop-shadow(0 0 9px #65e3bf1a);
+}
+#world .node.eco-nav-group .secondary{fill:#9ab8c7}
+#world .node.eco-alias rect.box{fill:#0d2130;stroke-opacity:.60}
+#world .node.eco-alias:hover rect.box{stroke-opacity:1}
+#world .node.eco-nav-group{cursor:zoom-in}
+#world .node.eco-nav-group[aria-expanded="true"]{cursor:zoom-out}
+#world .node.eco-alias{cursor:pointer}
+#world .node.eco-nav-group:focus-visible rect.box,
+#world .node.eco-alias:focus-visible rect.box{
+ stroke:#eefbf7;stroke-width:2;stroke-dasharray:none;
+}
+@media(prefers-reduced-motion:reduce){
+ #world .node.eco-nav-group rect.box,#world .node.eco-alias rect.box{transition:none!important}
+}

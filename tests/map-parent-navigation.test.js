@@ -19,17 +19,17 @@ function harness(node){
   select:id=>calls.select.push(id),
   draw:()=>{calls.draw++},
   fit:ms=>calls.fit.push(ms),
-  window:{openEcosystemNode:id=>calls.drawer.push(id)}
+  window:{openEcosystemNode:(id,viewId)=>calls.drawer.push({id,viewId}),EcoTreeMotion:{reveal(){}}}
  };
  const activate=vm.runInNewContext('(e=>{'+src[1]+'\n})',ctx);
  const click=target=>activate({target,stopPropagation:()=>calls.stops++});
  return{calls,expanded,click,activate};
 }
 
-test('um toque em cada um dos 11 eixos expande cinco filhos, sem abrir drawer',()=>{
+test('um toque em cada um dos 11 eixos expande seus filhos, sem abrir drawer',()=>{
  assert.equal(map.branches.length,11);
  for(const node of map.branches){
-  assert.equal(node.children.length,5,node.id);
+  assert.ok(node.children.length>=2,node.id);
   const h=harness(node);
   h.click({closest:()=>null});
   assert.ok(h.expanded.has(node.id),node.id+' deve expandir ao tocar no corpo');
@@ -53,13 +53,28 @@ test('toque em +/- também expande e recolhe, igual ao corpo do módulo',()=>{
  assert.deepEqual(h.calls.drawer,[]);
 });
 
-test('subtópico final abre drawer e não dispara expansão nem zoom',()=>{
- for(const node of map.branches){
-  const leaf=node.children[0],h=harness(leaf);
+test('folhas finais abrem o inspector do módulo real e não iniciam expansão',()=>{
+ const leaves=[];
+ const visit=n=>{if(!n.children?.length)leaves.push(n);else n.children.forEach(visit)};
+ map.branches.forEach(visit);
+ for(const leaf of leaves){
+  const h=harness(leaf);
   h.click({closest:()=>null});
-  assert.deepEqual(h.calls.drawer,[leaf.id],leaf.id);
+  assert.deepEqual(h.calls.drawer,[{id:leaf.targetId||leaf.id,viewId:leaf.id}],leaf.id);
   assert.equal(h.expanded.size,0,leaf.id);
   assert.deepEqual(h.calls.fit,[],leaf.id);
+ }
+});
+test('PWA, Android, iOS, Web Push e Firebase expandem os respectivos módulos',()=>{
+ const app=map.branches.find(x=>x.id==='cliente');
+ const not=map.branches.find(x=>x.id==='notificacoes');
+ assert.deepEqual(app.children.map(x=>x.id),['nav-pwa','nav-android','nav-ios']);
+ assert.deepEqual(not.children.map(x=>x.id),['nav-webpush','nav-firebase']);
+ for(const group of [...app.children,...not.children]){
+  const h=harness(group);
+  h.click({closest:()=>null});
+  assert.equal(h.expanded.has(group.id),true);
+  assert.deepEqual(h.calls.drawer,[]);
  }
 });
 

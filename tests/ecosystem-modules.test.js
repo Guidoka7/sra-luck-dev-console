@@ -6,13 +6,19 @@ const {REGISTRY,inspectNode}=require('../api/_lib/ecosystem-modules');
 const html=read('mapa-ecossistema.html');
 const raw=html.match(/<script type="application\/json" id="map-data">([\s\S]*?)<\/script>/);
 const map=JSON.parse(raw[1]);
-const ids=[];
-function walk(n){ids.push(n.id);(n.children||[]).forEach(walk)}
+const ids=[],operational=[],aliases=[];
+function walk(n){
+ ids.push(n.id);
+ if(n.targetId)aliases.push(n);
+ else if(!n.viewOnly)operational.push(n.id);
+ (n.children||[]).forEach(walk);
+}
 map.branches.forEach(walk);
 test('TODOS os 66 nós do mapa aprovado têm contrato operacional próprio no servidor',()=>{
- assert.equal(ids.length,66);
- assert.deepEqual(Object.keys(REGISTRY).sort(),ids.slice().sort());
- assert.equal(new Set(ids).size,66);
+ assert.equal(operational.length,66);
+ assert.deepEqual(Object.keys(REGISTRY).sort(),operational.slice().sort());
+ assert.equal(new Set(ids).size,ids.length);
+ for(const n of aliases)assert.ok(REGISTRY[n.targetId],n.id+' precisa apontar para contrato real');
 });
 test('todos os links dos inspectors são páginas existentes e internas',()=>{
  for(const spec of Object.values(REGISTRY)){
@@ -80,7 +86,7 @@ test('clique no nó pai expande/recolhe, folha abre drawer e inspector preserva 
  assert.match(h,/data-expander/);
  assert.match(h,/aria-expanded/);
  assert.match(h,/if\(n\.children\?\.length\)\{expanded\.has\(id\)/);
- assert.match(h,/window\.openEcosystemNode\?\.\(id\)/);
+ assert.match(h,/window\.openEcosystemNode\?\.\(n\.targetId\|\|id,id\)/);
  assert.match(h,/if\(e\.key==='Enter'\|\|e\.key===' '\)/);
  assert.match(js,/\$\('inspectNode'\)\.onclick=\(\)=>window\.openEcosystemNode\(selectedHealth\)/);
  assert.match(h,/Conexão técnica testada/);
