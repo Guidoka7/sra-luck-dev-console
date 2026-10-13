@@ -39,3 +39,11 @@ Foi possível executar **194 testes Node, zero falhas**, além de validação es
 - **Cloudflare implantado:** somente quando o build remoto passar e a URL servidora responder corretamente.
 - **Dev Console funcional:** requer ambiente Vercel com API, autenticação e QAs reais; o Worker estático sozinho jamais comprova isso.
 - **GitHub Actions liberado:** somente com runner executando e jobs completando com logs e resultado verde.
+
+## Atualização de QA — build estático reproduzível
+- Branch de runner `qa/full-ecosystem-verification-20261013`, deploy isolado `dpl_2ozWfmFtSLofxKLL2nbVVnshAkPg`, SHA `4993a2d9cf8cb79e10638acd7de2131e9e471778`, status **READY**.
+- O gate `npm run check && npm run check:cloudflare` executou **197 testes Node, zero falhas**.
+- `Cloudflare static: OK`: **89 arquivos**, entre eles **29 páginas HTML e 58 assets**, além de `_headers` e `_redirects`.
+- **Verificação de segurança estática:** whitelist de páginas/assets, checagem de symlinks, extensões sensíveis, diretórios internos, cobertura das páginas e configuração Wrangler apontando apenas para `dist`.
+- Este deploy ocorreu em Vercel apenas para execução da suíte; **não** é prova de deploy Cloudflare, não resolve o check remoto vermelho nem autoriza merge em produção.
+- A primeira execução desse gate identificou que o runner de QA havia ignorado `wrangler.jsonc`; a segunda identificou uma asserção que não diferenciava `outputDirectory=dist` da Preview isolada. Ambos foram corrigidos apenas onde cabível, mantendo intacto o fluxo normal de Functions Vercel.
