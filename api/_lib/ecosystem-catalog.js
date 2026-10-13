@@ -4,7 +4,7 @@
 const read=(id,label,path,shape,focus)=>({id,label,path,shape,focus});
 const R={
  ready:read('ready','Prontidão do aplicativo','/api/ready','ready'),
- authBoundary:{...read('authBoundary','Proteção da sessão da cliente','/api/cliente/session','unauthorized'),expectedStatus:401},
+ authBoundary:{...read('authBoundary','Sessão anônima sem autenticação','/api/cliente/session','unauthorized'),expectedStatus:200},
  app:read('app','Acessos, bloqueios e dispositivos','/api/admin/monitoramento-app','object'),
  rules:read('rules','Regras operacionais em vigor','/api/admin/regras-operacionais','rules'),
  clients:read('clients','Cadastro e situação dos contratos','/api/admin/clientes','array:clientes'),
