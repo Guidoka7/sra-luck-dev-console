@@ -95,7 +95,7 @@ function provider(name,p,root){
        const response=await DC.api('/api/infra-scan?mode=mobile-cloud-control',{method:'POST',body:{action,confirmation:typed},timeout:27000});
        feedback.textContent=response.data?.reason||response.error||'Google Cloud não confirmou a operação.';
        if(response.ok){const data=await DC.api('/api/infra-scan?mode=module-ops&module=stores',{timeout:29000});
-        if(data.ok&&root.isConnected)window.renderMobileOps(data.data,root,root.dataset.platformContext);}
+        if(data.ok&&root.isConnected)window.renderMobileOps(data.data,root,root.dataset.platformContext,root.dataset.ecoEmbedded==='1');}
       }finally{button.disabled=false}
     });controls.append(button);
    }
@@ -167,6 +167,7 @@ function fcmPanel(root){
 function render(data,root,context,embedded=false){
  context=context||root.dataset.platformContext||'mobile';
  root.dataset.platformContext=context;
+ root.dataset.ecoEmbedded=embedded?'1':'0';
  root.replaceChildren();
  const providers=data?.providers||{};
  const titles={'mob-android':'Android · Play Store, assinatura e FCM',
