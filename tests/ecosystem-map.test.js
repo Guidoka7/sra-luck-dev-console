@@ -7,8 +7,13 @@ test('mapa mantém os 11 eixos do HTML original do usuário',()=>{
  const data=JSON.parse(m[1]);
  assert.equal(data.branches.length,11);
  const app=data.branches.find(n=>n.id==='cliente');
- assert.deepEqual(app.children.map(n=>n.title),['PWA','Android','iOS']);
- assert.equal(app.children[0].children.find(n=>n.id==='cliente-login').title,'Login e perfil');
+ assert.deepEqual(app.children.map(n=>n.title),['Plataformas','Núcleo compartilhado']);
+ const platforms=app.children.find(n=>n.id==='nav-app-platforms');
+ const core=app.children.find(n=>n.id==='nav-app-core');
+ assert.deepEqual(platforms.children.map(n=>n.title),['PWA','Android','iOS']);
+ assert.deepEqual(core.children.map(n=>n.title),['Regras','Processos','Configurações gerais']);
+ assert.ok(core.children.find(n=>n.id==='nav-app-settings').children.some(n=>n.id==='cliente-login'));
+ assert.ok(platforms.children.find(n=>n.id==='nav-pwa').children.some(n=>n.id==='nav-pwa-worker'));
  const notification=data.branches.find(n=>n.id==='notificacoes');
  assert.deepEqual(notification.children.map(n=>n.title),['Web Push','Firebase']);
  assert.equal(data.branches.some(n=>n.id==='bi'),false);
