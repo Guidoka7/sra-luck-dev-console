@@ -1,0 +1,55 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {SPEC}=require('../api/_lib/ecosystem-catalog');
+function load({readFails=false,persistFails=false,remote=async()=>({ok:true,status:200,data:{conectado:true,tipoValidacao:'api_real'}})}={}){
+ const saved=new Map();let count=0;
+ const rest=async(path,init={})=>{if(init.method==='POST'){if(persistFails)throw Error('db');const row={id:'qa-'+(++count),created_at:new Date().toISOString(),...JSON.parse(init.body)};saved.set(row.id,row);return[row]}
+  if(readFails)return[];const id=path.match(/id=eq\.([^&]+)/)?.[1];return id?[saved.get(id)].filter(Boolean):[...saved.values()].reverse();};
+ const module={exports:{}};vm.runInNewContext(fs.readFileSync('api/_lib/ecosystem-functional-qa.js','utf8'),{module,Date,Map,Set,Object,Array,String,Number,JSON,Promise,require:n=>{
+  if(n==='crypto')return require('node:crypto');if(n==='./supabase')return{rest};if(n==='./problems')return{sraFetch:remote};if(n==='./sra-config')return{sraConnection:async()=>({base:'https://real.example'})};if(n==='./ecosystem-catalog')return{SPEC};if(n==='./rbac')return require('../api/_lib/rbac');throw Error(n);
+ }});return module.exports;
+}
+const owner={id:'authenticated-qa-actor',role:'owner'};
+test('every node has a QA plan; unimplemented scenarios cannot be submitted as a success',async()=>{
+ const qa=load();for(const id of Object.keys(SPEC)){const p=qa.plan(id);assert.ok(p.requirements.length>=3,id)}
+ assert.equal((await qa.run('mob-ios','arbitrary_success',owner)).status,400);
+ assert.equal((await qa.run('int-gemini','audit_roundtrip',owner)).status,400);
+ assert.equal((await qa.run('sec-auditoria','audit_roundtrip',{id:'v',role:'viewer'})).status,403);
+});
+test('functional audit requires independent reread of both real operation and evidence',async()=>{
+ const qa=load();const out=await qa.run('sec-auditoria','audit_roundtrip',owner);
+ assert.equal(out.report.passed,true);assert.equal(out.evidenceSaved,true);assert.equal(out.report.moduleApproved,true);
+ assert.equal(qa.evidenceFor('sec-auditoria',await qa.history()).moduleApproved,true);
+ const missing=await load({readFails:true}).run('sec-auditoria','audit_roundtrip',owner);
+ assert.equal(missing.report.passed,false);assert.equal(missing.report.moduleApproved,false);
+ const failed=await load({persistFails:true}).run('sec-auditoria','audit_roundtrip',owner);
+ assert.equal(failed.evidenceSaved,false);assert.equal(failed.report.moduleApproved,false);
+});
+test('Gemini models response never certifies inference or the entire module',async()=>{
+ const qa=load();const out=await qa.run('int-gemini','gemini_models',owner);
+ assert.equal(out.report.passed,true);assert.equal(out.report.moduleApproved,false);
+ assert.equal(qa.evidenceFor('int-gemini',await qa.history()).moduleApproved,false);
+ const malformed=await load({remote:async()=>({ok:true,status:200,data:{}})}).run('int-gemini','gemini_models',owner);
+ assert.equal(malformed.report.passed,false);
+});
+test('latest failure revokes prior approval and evidence cannot certify a different node',()=>{
+ const qa=load();const rows=[{node:'sec-auditoria',scenario:'audit_roundtrip',passed:false},{node:'sec-auditoria',scenario:'audit_roundtrip',passed:true}];
+ assert.equal(qa.evidenceFor('sec-auditoria',rows).moduleApproved,false);
+ assert.equal(qa.evidenceFor('sec-sessoes',rows).moduleApproved,false);
+});
+test('desired config change needs actual changed value, permissions, baseline and a separate read',async()=>{
+ let value='#445566';const calls=[];
+ const qa=load({remote:async(path,init)=>{calls.push(init);if(init.method==='PATCH')value=init.body.temaCorPrimaria;return{ok:true,status:200,data:{configuracoes:{tema_cor_primaria:value}}}}});
+ const unchanged=await qa.saveConfiguration('marketing',{temaCorPrimaria:value},{temaCorPrimaria:value},owner);assert.equal(unchanged.status,400);assert.equal(calls.length,0);
+ const denied=await qa.saveConfiguration('marketing',{temaCorPrimaria:'#556677'},{temaCorPrimaria:value},{id:'v',role:'viewer'});assert.equal(denied.status,403);
+ const conflict=await qa.saveConfiguration('marketing',{temaCorPrimaria:'#556677'},{temaCorPrimaria:'#000000'},owner);assert.equal(conflict.status,409);assert.equal(calls.filter(x=>x.method==='PATCH').length,0);
+ const out=await qa.saveConfiguration('marketing',{temaCorPrimaria:'#556677'},{temaCorPrimaria:value},owner);
+ assert.equal(out.report.passed,true);assert.equal(out.evidenceSaved,true);assert.equal(out.report.moduleApproved,false);
+ assert.deepEqual(calls.slice(-3).map(x=>x.method),['GET','PATCH','GET']);
+ assert.equal(JSON.stringify(out).includes('#556677'),false);
+});
+test('HTTP success without persisted config is a failed alteration QA',async()=>{
+ const qa=load({remote:async()=>({ok:true,status:200,data:{configuracoes:{tema_cor_primaria:'#445566'}}})});
+ const out=await qa.saveConfiguration('marketing',{temaCorPrimaria:'#556677'},{temaCorPrimaria:'#445566'},owner);
+ assert.equal(out.report.passed,false);assert.equal(out.report.moduleApproved,false);
+});

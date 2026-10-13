@@ -5,6 +5,7 @@ function controller(fetcher){
  const module={exports:{}};
  const context={module,exports:module.exports,require:name=>{
   if(name==='./ecosystem-catalog')return require('../api/_lib/ecosystem-catalog');
+  if(name==='./ecosystem-functional-qa')return{history:async()=>[],evidenceFor:()=>({moduleApproved:false,results:[]})};
   if(name==='./problems')return{SOURCES:[],sraFetch:fetcher};
   if(name==='./secrets')return{catalogStatus:async()=>[]};
   if(name==='./telemetry-freshness')return{telemetryFreshness:async()=>({sources:[{key:'jobs',label:'jobs',state:'recent',explanation:'Recent',lastAt:new Date().toISOString()}]})};

@@ -21,6 +21,9 @@
    item.append(header);
    for(const check of node.checks||[])item.append(e('p','qa-evidence',check.label+' · '+check.evidence));
    item.append(e('p','qa-next','QA · '+(node.next||'Repetir o diagnóstico do módulo.')));
+   item.append(e('p','qa-evidence',node.functionalVerified?'QA funcional comprovado para a função de auditoria.':'QA funcional do módulo ainda não concluído.'));
+   for(const proof of node.qa?.results||[])item.append(e('p','qa-evidence',(proof.passed?'✓ ':'✕ ')+proof.label+' · alcance '+proof.scope+' · evidência '+proof.id));
+   const qa=e('button','dc-btn','QA funcional e evidências');qa.type='button';qa.addEventListener('click',()=>window.openEcosystemDiagnostics?.(node.node,node.title));item.append(qa);
    const button=e('button','dc-btn','Abrir '+(node.title||node.node));button.type='button';button.addEventListener('click',()=>window.openEcosystemNode?.(node.node));item.append(button);list.append(item);
   }out.append(list,e('p','qa-footnote',report.note));
   window.ecoUseNodeReport?.(report);

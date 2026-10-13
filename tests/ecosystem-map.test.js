@@ -21,7 +21,8 @@ test('configurações do mapa usam campos existentes e são confirmadas por rele
  const specs=fs.readFileSync(p+'/api/_lib/ecosystem-catalog.js','utf8');
  for(const field of ['appExigeParcela','appExigeProcedimento','percentual12a24x','prazoLiberacaoDiasUteis','tetoMensalOperacional'])assert.ok(specs.includes(field),field);
  const ui=fs.readFileSync(p+'/assets/dev-console-ecosystem-settings.js','utf8');
- assert.match(ui,/DC.api\(spec.path,\{method:spec.method,body:patch/);
+ assert.match(ui,/ecosystem-qa-save/);
+ assert.match(fs.readFileSync('api/_lib/ecosystem-functional-qa.js','utf8'),/sraFetch\(spec.path,\{method:spec.method,body:patch/);
  assert.match(ui,/if\(!await load\(\)\)/);
  assert.ok(!ui.includes('localStorage'));
 });

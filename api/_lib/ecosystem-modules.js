@@ -224,6 +224,8 @@ async function inspectNode(nodeId,actor,options={}){
  const year=Number(options.year||new Date().getFullYear());
  if(!Number.isInteger(year)||year<2020||year>2100)throw Error('ECOSYSTEM_YEAR_INVALID');
  const context=options.context;
+ const functionalQA=require('./ecosystem-functional-qa');
+ const qa=functionalQA.evidenceFor(id,await memo(context,'functional-history',()=>functionalQA.history()));
  const extra=def.kind==='qa'?[result('coverage','Cobertura operacional dos módulos','responsive',Object.keys(REGISTRY).length+' módulos registrados; execute a verificação completa para consultar as fontes.','Catálogo operacional',{level:'configuration'})]:def.kind==='rbac'?[result('rbac','Papéis técnicos e permissões','responsive',
   'Papel autenticado: '+String(actor.role||'desconhecido')+'. Permissões validadas pelo servidor em cada ação.','RBAC do Dev Console',{level:'contract'})]:
   (def.kind==='feature'||def.kind==='security'||def.kind==='ui'||def.kind==='bi')?null:
@@ -237,11 +239,12 @@ async function inspectNode(nodeId,actor,options={}){
  const hasBad=checks.some(x=>['error','unavailable'].includes(x.state)),
   hasMissing=checks.some(x=>['not_configured','blocked','missing','stale','not_tested'].includes(x.state));
  const contractVerified=checks.every(x=>x.state==='responsive'&&x.level!=='configuration');
- const state=hasBad||hasMissing?'attention':contractVerified?'partial':'pending';
+ const functionalVerified=qa.moduleApproved&&contractVerified;
+ const state=hasBad||hasMissing?'attention':functionalVerified?'functional':contractVerified?'partial':'pending';
  return{ok:true,node:id,title:def.title,state,checkedAt,feature:def.feature,
-  verification:contractVerified?'Consultas e contratos deste módulo verificados. QA de alteração, usuário e dispositivo ainda precisa dos cenários indicados.':
+  verification:functionalVerified?'Gravação e releitura da auditoria comprovadas com ator, identificador e data. Aprovação restrita à auditoria técnica.':contractVerified?'Consultas e contratos deste módulo verificados. QA de alteração, usuário e dispositivo ainda precisa dos cenários indicados.':
    'Este módulo tem bloqueios ou testes pendentes; consulte cada fonte antes de alterar configurações.',
-  checks,readOnly:true,next:def.next,contractVerified,functionalVerified:false,
+  checks,readOnly:true,next:def.next,contractVerified,functionalVerified,qa,
   capabilities:def.functions.map(name=>({name,available:checks.some(x=>x.state==='responsive'&&x.level!=='manual')&&(!def.provider||!name.startsWith('Configurar')||checks.some(x=>x.id==='provider:'+def.provider&&x.state==='responsive')),type:'module_operation',detail:def.next})),
   configuration:def.configuration||null,editor:def.editor||null,
   testAction:null,links:localLinks(def),year};
@@ -255,7 +258,7 @@ async function inspectAll(actor,options={}){
  await Promise.all(Array.from({length:4},run));
  nodes.sort((a,b)=>ids.indexOf(a.node)-ids.indexOf(b.node));
  const counts={total:nodes.length,verified:nodes.filter(n=>n.contractVerified).length,
-  attention:nodes.filter(n=>n.state==='attention').length,pending:nodes.filter(n=>n.state==='pending').length,functional:0};
+  attention:nodes.filter(n=>n.state==='attention').length,pending:nodes.filter(n=>n.state==='pending').length,functional:nodes.filter(n=>n.functionalVerified).length};
  return{ok:true,asOf:new Date().toISOString(),durationMs:Date.now()-started,nodes,counts,
   note:'Cada módulo usa suas fontes e contratos. Relatório somente leitura: não executa pagamentos, mensagens, mudanças de permissão, restauração ou publicação de lojas.'};
 }
