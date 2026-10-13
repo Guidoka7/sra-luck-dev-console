@@ -25,7 +25,7 @@ test('DOM connections update in place, keyboard opens failing child, redraw keep
  assert.equal(document.querySelector('.eco-link[data-link-target="cliente-login"]').dataset.health,'ok');
  vm.runInContext('toggleAll(true);draw();draw()',ctx);
  const html=fs.readFileSync('mapa-ecossistema.html','utf8');
- const map=JSON.parse(html.match(/<script type="application\\/json" id="map-data">([\\s\\S]*?)<\\/script>/)[1]);
+ const map=JSON.parse(html.match(/<script type="application\/json" id="map-data">([\s\S]*?)<\/script>/)[1]);
  const ids=[];const visit=node=>{ids.push(node.id);(node.children||[]).forEach(visit)};map.branches.forEach(visit);
  assert.equal(document.querySelectorAll('.eco-link').length,ids.length);
  assert.equal(document.querySelectorAll('.eco-link-hit').length,ids.length);
