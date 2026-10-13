@@ -8,7 +8,7 @@
  const profile={
   admin:{title:'Operação administrativa',intro:'Cadastros, agenda, SDR e atendimento. O painel Admin em desenvolvimento permanece fora do aceite E2E.',
    sections:[['Cadastros e contratos','admin-clientes'],['Funil e SDR','admin-comercial'],['Agenda e responsáveis','admin-agenda'],['Atendimento e documentos','admin-atendimento'],['Indicadores','admin-metricas']],
-   configs:[],warning:'O Admin não está homologado neste ciclo. Abrir esta central não executa alterações no painel administrativo.'},
+   configs:['admin-agenda'],warning:'O Admin não está homologado neste ciclo. Abrir esta central não executa alterações no painel administrativo.'},
   financeiro:{title:'Financeiro e cobrança',intro:'Recebíveis, validação documental, conciliação, elegibilidade e régua financeira.',
    sections:[['Recebíveis e vencimentos','fin-contas'],['Comprovantes e divergências','fin-conciliacao'],['Regras de liberação','fin-liberacao'],['Conta Azul, apenas conectividade','fin-ca'],['Campanhas e notificações','fin-campanhas']],
    configs:['fin-liberacao','fin-campanhas'],warning:'Nenhuma consulta efetua baixa, aprova comprovante ou dispara cobrança.'},
@@ -20,7 +20,7 @@
    configs:[],warning:'Backups não são restaurados por este painel. Restauração exige teste em banco isolado.'},
   integracoes:{title:'Integrações externas',intro:'Cada conector usa sua própria origem, credenciais mascaradas e testes de provedor.',
    sections:[['RD Station CRM','int-rd'],['Conta Azul OAuth','int-ca'],['Meta Ads','int-meta'],['Google Calendar','int-google'],['Gemini','int-gemini']],
-   configs:[],warning:'Provedor sem token ou contrato não pode ser marcado conectado por um HTTP genérico.'},
+   configs:['int-rd','int-ca','int-gemini'],warning:'Provedor sem token ou contrato não pode ser marcado conectado por um HTTP genérico.'},
   marketing:{title:'Marketing evolutivo',intro:'Mapa por localização confirmada, origem do CRM, previsão, investimento e funil.',
    sections:[['Vendas por cidade e UF','mkt-mapa'],['Origem e campanhas','mkt-atribuicao'],['Investimento/Meta Ads','mkt-roi'],['Calendário anual','mkt-forecast'],['Funis e oportunidades','mkt-funil']],
    configs:['mkt-roi','mkt-forecast','marketing'],warning:'O painel comercial/Marketing em desenvolvimento não será homologado por uma consulta estrutural.'},
@@ -34,7 +34,7 @@
    sections:[['Sessões e perfis','sec-sessoes'],['RLS e isolamento','sec-rls'],['Cofre e chaves','sec-segredos'],['Auditoria persistida','sec-auditoria'],['Privacidade de documentos','sec-privacidade']],
    configs:[],warning:'RLS habilitada não prova isolamento entre clientes; a verificação exige testes negativos com tokens QA.'},
   roadmap:{title:'Homologação e entregas',intro:'Contratos operacionais, QA de alterações, riscos e critérios de aceite.',
-   sections:[['Checklist técnico','roadmap-checklist'],['Testes funcionais','roadmap-qa'],['Ambiente homologado','roadmap-hml'],['Riscos priorizados','roadmap-riscos'],['Evidência e aceite','roadmap-aceite']],
+   sections:[['Checklist técnico','roadmap-checklist'],['Testes funcionais','roadmap-qa'],['Ambiente homologado','roadmap-hml'],['Riscos priorizados','roadmap-riscos'],['Evidência e aceite','roadmap-aceite'],['Auditoria de QA persistida','sec-auditoria']],
    configs:[],warning:'CI, commit, merge, deploy e HTTP 200 não aprovam automaticamente os 66 módulos.'}
  };
  const routeViews={notificacoes:'cliente-notificacoes','nav-webpush':'cliente-notificacoes','nav-firebase':'mob-push'};
