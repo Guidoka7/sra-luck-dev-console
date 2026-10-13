@@ -151,6 +151,9 @@
    if(window.prompt(note+' Digite '+phrase+' para continuar:')!==phrase)return feedback('Ação cancelada; nenhuma alteração executada.');
   }
   if(action==='save'&&!window.confirm('Salvar apenas a nova credencial '+key+' para '+nameOf(id)+'?'))return;
+  // OAuth consent is the only unavoidable external browser step. Open it
+  // synchronously with the click so popup blockers do not discard the flow.
+  const popup=action==='oauth'?window.open('about:blank','_blank'):null;
   btn.disabled=true;feedback('Executando a operação autenticada…');
   try{
    let endpoint=null,options={timeout:35000},reply=null;
@@ -198,8 +201,9 @@
    if(action==='oauth'){
     const url=reply.data?.url||reply.data?.authorizeUrl||reply.data?.authorizationUrl;
     let valid=null;try{valid=new URL(url)}catch{}
-    if(!valid||valid.protocol!=='https:')return feedback('URL OAuth não confirmada. Não será aberta.');
-    window.open(valid.href,'_blank','noopener,noreferrer');
+    if(!valid||valid.protocol!=='https:'){popup?.close();return feedback('URL OAuth não confirmada. Não será aberta.')}
+    if(popup){popup.opener=null;popup.location.replace(valid.href)}
+    else window.open(valid.href,'_blank','noopener,noreferrer');
     feedback('Consentimento OAuth aberto no provedor. Retorne ao drawer para validar a conexão.');return;
    }
    feedback('Resposta real: '+(reply.data?.mensagem||reply.data?.detalhe||reply.data?.status||'Operação aceita; execução completa não comprovada.')+
@@ -211,5 +215,15 @@
   const btn=e.target.closest?.('[data-eco-provider-action]');
   if(btn)void doAction(btn);
  });
+ // Conta Azul's existing central uses the old editor's OAuth hook. Supply
+ // the same real authorization action, without importing page-specific globals.
+ if(!window.DCIntegrationEditor)window.DCIntegrationEditor={
+  oauthProvider:async(id,button)=>{
+   if(!['rd_station','conta_azul'].includes(id))return;
+   const shadow={dataset:{ecoProvider:id,ecoProviderAction:'oauth'},disabled:false,
+    closest:selector=>button?.closest?.(selector)||document.querySelector('.dc-overlay')};
+   await doAction(shadow);
+  }
+ };
  window.EcoProviderCenter={open,IDS,VALID,CONFIGURED};
 })();
