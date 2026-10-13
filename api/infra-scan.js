@@ -241,6 +241,28 @@ module.exports=async function handler(req,res){
   return json(res,result.ok?200:(result.code==='INVALID_TEST_TOKEN'?400:503),result);
  }
 
+ if(mode==='ecosystem-qa-save'){
+  if(req.method!=='POST')return methodNotAllowed(res,['POST']);
+  if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});
+  const actor=await requireSession(req,res,'agents.run');if(!actor)return;
+  let input;try{input=await body(req,4000)}catch{return json(res,400,{ok:false,erro:'Dados da alteração inválidos.'})}
+  if(!input||Object.keys(input).some(k=>!['node','patch','baseline'].includes(k)))return json(res,400,{ok:false,erro:'Campos inválidos.'});
+  const {saveConfiguration}=require('./_lib/ecosystem-functional-qa');
+  const outcome=await saveConfiguration(String(input.node||''),input.patch,input.baseline,actor);
+  return json(res,outcome.status||200,outcome);
+ }
+
+ if(mode==='ecosystem-qa-run'){
+  if(req.method!=='POST')return methodNotAllowed(res,['POST']);
+  if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});
+  const actor=await requireSession(req,res,'agents.run');if(!actor)return;
+  let input;try{input=await body(req,1000)}catch{return json(res,400,{ok:false,erro:'Dados do teste inválidos.'})}
+  if(!input||Object.keys(input).some(k=>!['node','scenario'].includes(k)))return json(res,400,{ok:false,erro:'Campos inválidos.'});
+  const {run}=require('./_lib/ecosystem-functional-qa');
+  const outcome=await run(String(input.node||''),String(input.scenario||''),actor);
+  return json(res,outcome.status||200,outcome);
+ }
+
  if(mode==='ecosystem-run'){
   if(req.method!=='POST')return methodNotAllowed(res,['POST']);
   if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});

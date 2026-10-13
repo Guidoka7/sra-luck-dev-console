@@ -38,7 +38,9 @@ test('diagnóstico mantém GET e controles usam contrato real sem alterar autent
  assert.match(map,/Consultar evidência real/);
  const settings=file('assets/dev-console-ecosystem-settings.js');
  assert.match(settings,/r\.data\.editavelPorVoce===true/);
- assert.match(settings,/DC\.api\(spec.path,\{method:spec.method,body:patch/);
+ assert.match(settings,/ecosystem-qa-save/);
+ const qa=file('api/_lib/ecosystem-functional-qa.js');
+ assert.match(qa,/sraFetch\(spec.path,\{method:spec.method,body:patch/);
  assert.match(settings,/original\[key\],value/);
  assert.ok(!settings.includes('appPinHabilitado'));
  assert.ok(!settings.includes('/api/cliente/auth'));

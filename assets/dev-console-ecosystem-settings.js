@@ -78,11 +78,12 @@
     if(!before.ok||!row||Object.keys(patch).some(key=>{const f=inputs.get(key).field;const v=row[f.column];return !Object.is(f.type==='color'?String(v).toUpperCase():v,baseline[key])})){
      notice.textContent='A configuração mudou ou não pôde ser relida. Reabra o módulo antes de salvar.';editable=false;return;
     }
-    const r=await DC.api(spec.path,{method:spec.method,body:patch,timeout:25000});
+    const r=await DC.api('/api/infra-scan?mode=ecosystem-qa-save',{method:'POST',body:{node:report.node,patch,baseline:Object.fromEntries(Object.keys(patch).map(key=>[key,baseline[key]]))},timeout:55000});
     if(!r.ok){notice.textContent='Não foi possível salvar: '+(r.error||'HTTP '+r.status);return}
     if(!await load())return;
     const equal=Object.entries(patch).every(([key,value])=>Object.is(original[key],value));
-    notice.textContent=equal?'Configuração gravada e confirmada por nova leitura do aplicativo. Teste o fluxo afetado.':'O servidor respondeu, mas a releitura não confirmou todos os valores. Homologação pendente.';
+    const proof=r.data?.evidenceSaved&&r.data?.report?.passed;
+    notice.textContent=equal?'Configuração gravada e confirmada por nova leitura do aplicativo. '+(proof?'QA de gravação persistido: '+r.data.evidence.id+'.':'Evidência de QA não confirmada.')+' Teste o fluxo afetado.':'O servidor respondeu, mas a releitura não confirmou todos os valores. Homologação pendente.';
    }catch{notice.textContent='Falha na operação. Nenhuma confirmação de gravação disponível.'}
    finally{busy=false;changed()}
   });

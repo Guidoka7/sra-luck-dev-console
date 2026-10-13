@@ -5,6 +5,7 @@
 (()=>{'use strict';
  const api='/api/infra-scan?mode=ecosystem-node&node=';
  const status={
+  functional:{label:'QA funcional de auditoria comprovado',css:'attention'},
   partial:{label:'Consultas verificadas · QA funcional pendente',css:'attention'},
   attention:{label:'Atenção · ver evidências',css:'warning'},
   pending:{label:'Sem teste funcional homologado',css:'unknown'},
@@ -43,6 +44,35 @@
    article.append(data);list.append(article);
   }
   root.append(list);
+  if(report.qa){
+   root.append(make('h3','eco-module-section','QA funcional · operações reais'));
+   root.append(make('p','eco-module-intro',report.qa.note));
+   const results=make('div','eco-module-tests');
+   for(const result of report.qa.results||[]){
+    const card=make('article','eco-module-test');
+    card.append(make('strong','',result.label),make('p','eco-module-evidence',(result.passed?'Cenário executado com sucesso':'Cenário falhou')+' · alcance: '+result.scope+' · '+fmtDate(result.finishedAt)));
+    for(const step of result.steps||[])card.append(make('p','eco-module-evidence',(step.passed?'✓ ':'✕ ')+step.label+' · '+step.detail));
+    card.append(make('small','','Evidência: '+result.id));results.append(card);
+   }root.append(results);
+   for(const scenario of report.qa.scenarios||[]){
+    if(!scenario.executable){root.append(make('p','eco-module-next','QA de alteração é registrado ao salvar uma mudança desejada no formulário abaixo.'));continue}
+    const b=make('button','dc-btn','Executar QA: '+scenario.label);b.type='button';
+    const user=DC.currentUser;b.disabled=!(user?.role==='owner'||user?.permissions?.includes('*')||user?.permissions?.includes(scenario.permission));
+    const message=make('p','eco-module-intro','Este cenário usa a fonte real e registra seu resultado.');message.setAttribute('role','status');
+    b.addEventListener('click',async()=>{
+     b.disabled=true;message.textContent='Executando operação real…';
+     try{
+      const response=await DC.api('/api/infra-scan?mode=ecosystem-qa-run',{method:'POST',body:{node:report.node,scenario:scenario.id},timeout:55000});
+      if(!response.ok){message.textContent='QA não executado: '+(response.error||response.data?.erro||'HTTP '+response.status);return}
+      const outcome=response.data;
+      message.textContent=(outcome.report?.passed?'Cenário passou':'Cenário não passou')+' · '+(outcome.evidenceSaved?'evidência persistida: '+outcome.evidence.id:'SEM confirmação de persistência')+'. '+(outcome.report?.moduleApproved?'Auditoria homologada.':'As demais funções do módulo continuam pendentes.');
+      for(const step of outcome.report?.steps||[])message.append(make('p','eco-module-evidence',(step.passed?'✓ ':'✕ ')+step.label+' · '+step.detail));
+     }catch{message.textContent='A execução não foi confirmada. Reconsulte o histórico antes de repetir.'}
+     finally{b.disabled=false}
+    });root.append(b,message);
+   }
+   for(const requirement of report.qa.requirements||[]){root.append(make('p','eco-module-next',requirement.label+' · '+requirement.evidenceRequired));}
+  }
   window.EcoModuleSettings?.render(root,report);
   root.append(make('h3','eco-module-section','Funções deste módulo'));
   const abilities=make('div','eco-module-abilities');
