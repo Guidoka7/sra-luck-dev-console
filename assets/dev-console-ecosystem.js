@@ -314,6 +314,7 @@ const moduleProbes={
  };
  window.openEcosystemNode=(id,viewId)=>{
   if(id==='root'){$('homologateAll')?.click();return}
+  if(byId[id]?.targetId){viewId=id;id=byId[id].targetId}
   // Views are navigation, not new technical integrations or fake evidence.
   // The final card routes to the canonical module contract; no extra API endpoints.
   const visual=byId[viewId||id];
