@@ -57,9 +57,9 @@ test('rules schema requires every real field and rejects absent/incorrect types'
 
 test('session boundary accepts only the expected unauthenticated rejection',async()=>{
  const rules={appExigeParcela:true,appExigeProcedimento:false,prazoLiberacaoDiasUteis:5,tetoMensalOperacional:100000,percentual12a24x:60,percentual36x:70,percentual48a72x:80};
- const api=controller(async path=>path==='/api/cliente/session'?{ok:false,status:401,data:{autenticado:false}}:
+ const api=controller(async path=>path==='/api/cliente/session'?{ok:true,status:200,data:{autenticado:false}}:
   {ok:true,status:200,data:path.includes('regras-operacionais')?{regras:rules}:{dispositivos:[]}});
  const report=await api.inspectNode('cliente-login',{id:'qa',role:'viewer'});
  assert.equal(report.contractVerified,true);assert.equal(report.functionalVerified,false);
- assert.equal(report.checks.find(c=>c.id==='contract:authBoundary').httpStatus,401);
+ assert.equal(report.checks.find(c=>c.id==='contract:authBoundary').httpStatus,200);
 });
