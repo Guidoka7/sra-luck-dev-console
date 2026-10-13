@@ -43,6 +43,7 @@
   return Number(test.status)>=500?'bad':test.ok===false?'warn':null;
  }
  function updateView(){
+  if(typeof selected==='string')selectedHealth=selected;
   document.querySelectorAll('#world .node').forEach(g=>{
    const id=g.getAttribute('data-node-id');
    const entry=byId[id];
@@ -312,6 +313,8 @@ const moduleProbes={
   draw();updateView();
  };
  window.openEcosystemNode=id=>{
+  if(id==='root'){$('homologateAll')?.click();return}
+  if(typeof selected==='string'&&selected!==id&&byId[id])window.ecoFocusConnection?.(id);
   selectedHealth=id;
   if(id==='cliente-login'||id==='mob-biometria'){window.openEcosystemDiagnostics?.(id,byId[id]?.title||id);return}
   if(window.openEcosystemOperations?.(id))return;

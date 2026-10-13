@@ -30,3 +30,13 @@ test('DOM connections update in place, keyboard opens failing child, redraw keep
  assert.equal(document.querySelectorAll('.eco-node-identity image').length,13);
  for(const image of document.querySelectorAll('.eco-node-identity image'))assert.ok(fs.existsSync(image.getAttribute('href')));
 });
+
+test('search and linked navigation select the matching inspector, not the previous node',()=>{
+ const {window,document,ctx}=mount();
+ vm.runInContext("focusNode('admin-agenda')",ctx);
+ document.getElementById('inspectNode').onclick();
+ assert.equal(window.opened,'admin-agenda');
+ vm.runInContext("focusNode('mkt-forecast')",ctx);
+ document.getElementById('inspectNode').onclick();
+ assert.equal(window.opened,'mkt-forecast');
+});
