@@ -38,3 +38,13 @@ Os testes em `tests/marketing-source-contracts.test.js` demonstram:
 - Zero mutações, zero importações, zero campanhas ou gravação financeira.
 
 **Status:** correção do painel técnico implementada em PR, mas as rotas funcionais de Marketing, inclusive cidade/UF/canal e mapa de calor, ainda não estão implementadas/validadas na `main` inspecionada do React. Não marcar Marketing como concluído.
+
+## Inspeção independente do schema conectado
+Consulta **somente leitura** ao Supabase conectado `sra-luck-production` confirmou que o ambiente tem as colunas `clientes.uf_origem`, `clientes.cidade_origem`, `clientes.municipio_ibge` e `clientes.modalidade_venda`, mas a branch main versionada do React não contém esses campos nos tipos nem na sequência atual de migrations revisada. **O banco não precisa receber duplicação dessas colunas**. Antes de uma escrita por CRM, garantir migração idempotente nos ambientes que ainda não possuem o contrato e atualizar tipos.
+
+O payload bruto do RD persistido nas novas vendas contém a chave exata `tipo-de-agendamento-presencial-ou-online`, enquanto a coluna de modalidade da venda não estava sendo preenchida. Um PR separado no React corrige a leitura automática da modalidade e o espelho webhook, sem disparar backfill.
+
+O importador tem ainda a regra expressa de mapeamento por funil `ignorar`; o drawer RD agora apresenta essa situação de modo legível e **não substitui configuração sem autorização**. A avaliação de implantação depende de QA do PR React e dos funis individuais.
+
+## Fronteira de homologação
+A existência das colunas, mesmo preenchidas, não prova que uma venda tenha sido fechada nem que a origem/campanha esteja conciliada. A API territorial deve agregar somente unidades comprovadas da granularidade escolhida (clientes cadastradas, negócios ganhos ou contratos) e declarar o denominador, sem trocar leads por contratos nem inferir coordenadas de dados de contato.
