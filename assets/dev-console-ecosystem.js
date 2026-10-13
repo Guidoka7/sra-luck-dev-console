@@ -14,6 +14,22 @@
  // Cada fonte técnica tem uma evidência própria: alertas do mesmo ciclo prevalecem,
  // mas uma nova varredura pode recuperar um nó de vermelho/amarelo para verde.
  const evidenceByNode=Object.create(null);
+ // Provider readiness is not the same thing as connectivity health or QA E2E.
+ const implementationChecks=Object.create(null);
+ function getImplementation(id){
+  const node=byId[id];
+  if(!node)return {state:'normal',label:'',reason:''};
+  const canonical=byId[node.targetId]||node;
+  return window.EcoAvailability?.assess(node,canonical,implementationChecks[canonical.id])||
+   {state:'normal',label:'',reason:''};
+ }
+ function captureProviderReadiness(id,report){
+  if(!byId[id])return;
+  const check=(report.checks||[]).find(x=>x&&typeof x.id==='string'&&
+   x.id.startsWith('provider:')&&x.level==='provider-specific');
+  if(check)implementationChecks[id]={state:check.state,level:check.level};
+  else delete implementationChecks[id];
+ }
  const strength={unknown:0,ok:1,warn:2,bad:3};
  window.ecoHealth = observed;
  let selectedHealth = 'cliente-login';
@@ -32,6 +48,7 @@
   observed[id]={...status[worst.state],note:worst.note,proof:worst.proof,observedAt:worst.observedAt};
  }
  function resetEvidence(){
+  for(const id of Object.keys(implementationChecks))delete implementationChecks[id];
   for(const id of Object.keys(evidenceByNode))delete evidenceByNode[id];
   for(const id of Object.keys(observed))delete observed[id];
  }
@@ -48,9 +65,10 @@
    const id=g.getAttribute('data-node-id');
    const entry=byId[id];
    if(!entry)return;
-   const h=getHealth(id);
+   const h=getHealth(id),implementation=getImplementation(id);
    g.dataset.health=h.key;
-   g.setAttribute('aria-label',entry.title+' — '+h.label);
+   g.dataset.implementation=implementation.state;
+   g.setAttribute('aria-label',entry.title+(implementation.label?' — '+implementation.label:'')+' — '+h.label);
    const marker=g.querySelector('circle:not([stroke])');
    if(marker)marker.setAttribute('fill',h.tone);
   });
@@ -59,7 +77,7 @@
    path.setAttribute('stroke',h.key==='unknown'?'#526a81':h.tone);
    path.setAttribute('opacity',h.key==='unknown'?'0.27':h.key==='bad'?'0.9':'0.66');
   });
-  window.EcoConnections?.decorate(byId,observed,selectedHealth);
+  window.EcoConnections?.decorate(byId,observed,selectedHealth,getImplementation);
   const label=$('live-state');
   const monitored=Object.values(observed).filter(item=>item.key!=='unknown').length;
   if(label)label.textContent=monitored?monitored+' nós com evidências técnicas':'Sem leitura comprovada';
@@ -69,6 +87,12 @@
   if(badge){badge.textContent=h.label;badge.style.color=h.tone;badge.style.borderColor=h.tone+'66'}
   const evidence=$('health-evidence');
   if(evidence)evidence.textContent=h.note+(h.proof?' · Fonte: '+h.proof:'');
+  const availability=$('implementation-evidence'),implementation=getImplementation(id);
+  if(availability){
+   availability.hidden=implementation.state!=='pending';
+   availability.textContent=implementation.state==='pending'?
+    implementation.label+' · '+implementation.reason+' Clique para abrir as configurações disponíveis.':'';
+  }
  }
  const oldSelect=select;
  select=function(id){selectedHealth=id;oldSelect(id);updateView()};
@@ -240,6 +264,7 @@ const moduleProbes={
  // A successful GET is an amber partial diagnostic, never full-green E2E.
  window.ecoReportNodeEvidence=(id,report)=>{
   if(!report||report.node!==id)return;
+  captureProviderReadiness(id,report);
   const s=report.state;
   if(s==='excluded')setObserved(id,'unknown','Módulo excluído da homologação neste ciclo.','Inspector do Dev');
   else if(s==='attention'){
