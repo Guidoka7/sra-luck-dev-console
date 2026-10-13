@@ -56,7 +56,7 @@
 /* Implementation maturity is separate from health.
    Dim only planned / non-activated resources; verified incidents stay legible. */
 #world .node[data-implementation="pending"]:not([data-health="bad"]):not([data-health="warn"]):not(.selected):not(:hover):not(:focus-visible){
- opacity:.55;
+ opacity:.62;
 }
 #world .node[data-implementation="pending"] rect.box{stroke-dasharray:4 4}
 #world .node[data-implementation="pending"]:hover,
