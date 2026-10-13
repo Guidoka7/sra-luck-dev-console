@@ -1,7 +1,5 @@
 .github/
 docs/
-supabase/
-scripts/
 *.md
 VALIDATION*.json
 BUILD-MANIFEST.json
@@ -14,4 +12,3 @@ api/infra-vercel.js
 wrangler.jsonc
 .assetsignore
 dist/
-tests/
