@@ -18,10 +18,10 @@ function setup(role='owner',catalogAvailable=true){
   api:async(path,opt={})=>{
    calls.push({path,method:opt.method||'GET',body:opt.body});
    if(path==='/api/admin/integrations/status')return {ok:true,data:{integracoes:[{id:'rd_station',ativo:false,nome:'RD Station'}]}};
+   if(path==='/api/admin/integrations/credenciais'&&opt.method==='POST'){configured=true;return{ok:true,data:{salvo:true}}}
    if(path==='/api/admin/integrations/credenciais')return {ok:true,data:{provedores:[{...entry,campos:entry.campos.map(c=>({...c,origem:configured?'painel':'nao_configurado',mascara:configured?'•••• 9999':null}))}]}};
    if(path==='/api/admin/integrations/historico')return{ok:true,data:{eventos:[]}};
    if(path==='/api/admin/integrations/web-push/vapid')return{ok:true,data:{configurado:true,validado:false,assinaturas:2,subject:'mailto:qa@example.com'}};
-   if(path==='/api/admin/integrations/credenciais'&&opt.method==='POST'){configured=true;return{ok:true,data:{salvo:true}}}
    if(opt.method==='POST')return {ok:true,data:{conectado:true,mensagem:'Operação autorizada pela fixture'}};
    return{ok:false,error:'Sem contrato'};
   },
