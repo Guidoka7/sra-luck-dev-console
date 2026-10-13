@@ -164,7 +164,7 @@ function fcmPanel(root){
   btn.disabled=false;
  });inner.append(btn,feedback);details.append(inner);root.append(details);
 }
-function render(data,root,context){
+function render(data,root,context,embedded=false){
  context=context||root.dataset.platformContext||'mobile';
  root.dataset.platformContext=context;
  root.replaceChildren();
@@ -199,7 +199,7 @@ function render(data,root,context){
  a('https://play.google.com/console/','Google Play');
  a('https://appstoreconnect.apple.com/','App Store Connect');
  a('https://console.cloud.google.com/cloud-build/builds','Cloud Build');
- root.append(links);
+ if(!embedded)root.append(links);
 }
 window.renderMobileOps=render;
 })();
