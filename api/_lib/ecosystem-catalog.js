@@ -101,11 +101,11 @@ node('int-ca','Conta Azul',['catalog'],['Testar conexão OAuth','Configurar sinc
 node('int-meta','Meta Ads',['providers'],['Conferir existência do conector Meta','Configurar credencial apenas se houver contrato do provedor'],{provider:'meta_ads'});
 node('int-google','Agenda Google',['providers'],['Conferir existência do conector de agenda','Validar leitura e sincronização de eventos'],{provider:'google_calendar'});
 node('int-gemini','IA Gemini e automações',['catalog'],['Testar conexão da Gemini','Configurar modelo e instruções por função'],{provider:'gemini',editor:'gemini',kind:'feature'});
-node('marketing','Marketing evolutivo',['marketingGate','marketingAnnual','marketingMap'],['Conferir acesso protegido','Consultar previsão e cobertura territorial'],{settings:'theme'});
+node('marketing','Marketing evolutivo',['marketingGate','marketingAnnual','marketingMap','rdOptions','forecast'],['Conferir acesso protegido','Consultar previsão e cobertura territorial'],{settings:'theme'});
 node('mkt-mapa','Mapa territorial',['marketingMap'],['Consultar pontos com localização comprovada','Conferir cobertura de UF, cidade e canal']);
-node('mkt-atribuicao','Fonte e campanha',['marketingSales','rdOptions'],['Conferir origem real das vendas','Configurar campos de atribuição do RD'],{editor:'rd_station'});
+node('mkt-atribuicao','Fonte e campanha',['marketingSales','rdOptions','rdImports'],['Conferir origem real das vendas','Configurar campos de atribuição do RD'],{editor:'rd_station'});
 node('mkt-roi','Investimento por região',['marketingSales','providers'],['Conferir integração de campanhas','Configurar orçamento mensal'],{provider:'meta_ads',settings:'budget'});
-node('mkt-forecast','Previsão anual',['marketingAnnual','rules'],['Consultar os 12 meses do ano','Conferir entradas e liberações previstas'],{settings:'release'});
+node('mkt-forecast','Previsão anual',['marketingAnnual','rules','forecast','summary'],['Consultar os 12 meses do ano','Conferir entradas e liberações previstas'],{settings:'release'});
 node('mkt-funil','Funil e oportunidades',['rdOptions','rdImports'],['Configurar funil e etapas elegíveis','Revisar cobertura da importação'],{editor:'rd_station'});
 node('bi','BI e auditoria',['bi'],['Conferir recepção do dataset','Abrir conexão exclusiva do BI']);
 node('bi-pipeline','Pipeline e ingestão BI',['bi'],['Consultar recepção da fonte','Configurar OAuth e coleta no BI'],{kind:'bi'});

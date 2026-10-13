@@ -35,6 +35,22 @@
   }).join('')+'</div><p class="eco-provider-safe">As chaves atuais nunca são exibidas. Salvar substitui um único campo no cofre e exige novo teste do provedor.</p>';
  }
  const actionButton=(id,action,label,enabled=true)=>'<button type="button" class="dc-btn" data-eco-provider="'+esc(id)+'" data-eco-provider-action="'+esc(action)+'" '+(enabled?'':'disabled')+'>'+esc(label)+'</button>';
+ function mappingNotice(provider){
+  if(provider?.id!=='rd_station')return '';
+  const config=provider.funcoes?.find(f=>f.id==='importacao')?.config;
+  if(!config||!Array.isArray(config.funis)){
+   return '<p class="eco-axis-warning">O catálogo não confirmou os mapeamentos de modalidade por funil. Nenhuma venda será considerada homologada por esta consulta.</p>';
+  }
+  const ignored=config.funis.filter(f=>f.mapeamento?.tipo_venda==='ignorar').length;
+  const configured=config.funis.length;
+  const linked=config.funis.filter(f=>String(f.mapeamento?.tipo_venda||'').includes('tipo-de-agendamento-presencial-ou-online')).length;
+  return '<section class="eco-provider-section" aria-label="Cobertura da modalidade no RD"><h4>Online ou presencial · mapeamento real</h4>'+
+   '<p>'+ignored+' de '+configured+' funis configurados para ignorar tipo de agendamento. '+
+   linked+' vinculados explicitamente ao campo Tipo de Agendamento do RD.</p>'+
+   (ignored?'<p class="eco-axis-warning">Para alimentar Clientes e Marketing, revise cada funil em Funções → Importar vendas do CRM → Tipo de venda. Não há alteração automática de regras nem de dados históricos.</p>':
+    '<p class="eco-provider-safe">Todos os funis conhecidos permitem leitura da modalidade; a sincronização e o cadastro ainda exigem QA ponta a ponta.</p>')+
+   '</section>';
+ }
  function headHtml(id,provider,status){
   const st=(status?.integracoes||[]).find(x=>x.id===id)||{};
   const active=st.ativo===true||provider?.ativo===true;
@@ -121,7 +137,7 @@
     await fallbackHtml(id,st.ok?st.data:null,entry,events);
     return true;
    }
-   const parts={topo:top,credenciais:credentials,extras:'<div class="eco-provider-note">As funcionalidades a seguir são geradas exclusivamente pelo catálogo de funções publicado pelo backend.</div>',
+   const parts={topo:top,credenciais:credentials,extras:mappingNotice(provider)+'<div class="eco-provider-note">As funcionalidades a seguir são geradas exclusivamente pelo catálogo de funções publicado pelo backend.</div>',
     eventos:history,rodape:actionsHtml(id,true)};
    const mounted=window.DCIntegracoes.abrir(id,parts,()=>open(id));
    if(!mounted)await fallbackHtml(id,st.ok?st.data:null,entry,events);

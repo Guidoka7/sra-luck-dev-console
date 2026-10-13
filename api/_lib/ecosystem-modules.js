@@ -84,6 +84,8 @@ async function contractChecks(def,actor,context,year){
   const evidence=state==='responsive'?'Contrato de '+source.label.toLowerCase()+' validado · HTTP '+r.status+(counts.length?' · '+counts.join(' · '):''):
    state==='not_tested'?'O backend informa que esta função ainda não está conectada/implementada.':
    state==='blocked'?'Leitura recusada pelo contrato de acesso · HTTP '+r.status+'.':
+   state==='missing'?'Rota ausente no backend consultado (HTTP 404): '+path+'. Implemente o contrato no React ou atualize a origem do módulo; não é falha de token.':
+   state==='not_configured'?'Conector M2M não configurado; a existência da rota não foi verificada.':
    state==='error'?'Resposta HTTP '+r.status+' não corresponde ao contrato esperado.':
    'Fonte não confirmada · HTTP '+(r.status||'rede')+'.';
   return result('contract:'+source.id,source.label,state,evidence,path,{httpStatus:r.status||null,latencyMs:r.ms??null,level:'contract',contractValid:state==='responsive'});
