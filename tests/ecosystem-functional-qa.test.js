@@ -1,11 +1,11 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {SPEC}=require('../api/_lib/ecosystem-catalog');
-function load({readFails=false,persistFails=false,contractOk=false,remote=async()=>({ok:true,status:200,data:{conectado:true,tipoValidacao:'api_real'}})}={}){
+function load({readFails=false,persistFails=false,contractOk=false,sessionFetch=async()=>{throw Error('QA session probe not stubbed')},remote=async()=>({ok:true,status:200,data:{conectado:true,tipoValidacao:'api_real'}})}={}){
  const saved=new Map();let count=0;
  const rest=async(path,init={})=>{if(init.method==='POST'){if(persistFails)throw Error('db');const row={id:'qa-'+(++count),created_at:new Date().toISOString(),...JSON.parse(init.body)};saved.set(row.id,row);return[row]}
   if(readFails)return[];const id=path.match(/id=eq\.([^&]+)/)?.[1];return id?[saved.get(id)].filter(Boolean):[...saved.values()].reverse();};
- const module={exports:{}};vm.runInNewContext(fs.readFileSync('api/_lib/ecosystem-functional-qa.js','utf8'),{module,Date,Map,Set,Object,Array,String,Number,JSON,Promise,require:n=>{
+ const module={exports:{}};vm.runInNewContext(fs.readFileSync('api/_lib/ecosystem-functional-qa.js','utf8'),{module,Date,Map,Set,Object,Array,String,Number,JSON,Promise,AbortController,URL,setTimeout,clearTimeout,fetch:sessionFetch,require:n=>{
   if(n==='crypto')return require('node:crypto');if(n==='./supabase')return{rest};if(n==='./problems')return{sraFetch:remote};if(n==='./sra-config')return{sraConnection:async()=>({base:'https://real.example'})};if(n==='./ecosystem-catalog')return{SPEC};if(n==='./ecosystem-modules')return{inspectNode:async id=>({ok:true,node:id,contractVerified:contractOk,checks:[{id:'source',level:'contract',state:contractOk?'responsive':'not_tested'}]})};if(n==='./rbac')return require('../api/_lib/rbac');throw Error(n);
  }});return module.exports;
 }
@@ -79,4 +79,55 @@ test('matriz de 66 módulos não declara auditoria persistida apenas por retorno
  assert.match(source,/verified\?\.details\?\.report\?\.asOf===report\.asOf/);
  assert.match(source,/verified\?\.details\?\.report\?\.counts\?\.total===report\.counts\.total/);
  assert.match(source,/report\.counts\.total===66/);
+});
+
+test('login/perfil tem QA negativo executável e nunca aceita login completo por HTTP 200',async()=>{
+ const calls=[];
+ const fetch=async (url,options)=>{
+  calls.push({url,options});
+  assert.equal(options.method,'GET');
+  assert.equal(options.credentials,'omit');
+  assert.equal(options.headers['x-dev-console-token'],undefined);
+  assert.equal(options.headers.Authorization,undefined);
+  const photo=url.endsWith('/api/cliente/perfil/foto');
+  return{status:photo?401:200,headers:{get:name=>name==='cache-control'?'private, no-store':null},
+    json:async()=>photo?{erro:'Sessão expirada.'}:{autenticado:false}};
+ };
+ const qa=load({sessionFetch:fetch});
+ const plan=qa.plan('cliente-login');
+ const scenario=plan.scenarios.find(x=>x.id==='client_session_denial');
+ assert.equal(scenario.executable,true);
+ assert.equal(scenario.scope,'security_boundary');
+ const out=await qa.run('cliente-login','client_session_denial',owner);
+ assert.equal(out.report.passed,true);
+ assert.equal(out.evidenceSaved,true);
+ assert.equal(out.report.steps.length,5);
+ assert.equal(out.report.moduleApproved,false,'Provas negativas não validam login com conta real');
+ assert.equal(calls.length,4);
+ assert.equal(calls[0].options.headers.Cookie,undefined);
+ assert.match(calls[1].options.headers.Cookie,/^cliente_session=qa-invalid-/);
+ assert.equal(calls[2].options.headers.Cookie,undefined);
+ assert.match(calls[3].options.headers.Cookie,/^cliente_session=qa-invalid-/);
+ assert.equal(qa.evidenceFor('cliente-login',await qa.history()).moduleApproved,false);
+});
+test('falha de proteção de perfil ou resposta de sessão 200 autenticada não aprova QA',async()=>{
+ const fail=load({sessionFetch:async url=>({
+  status:url.endsWith('/foto')?200:200,
+  headers:{get:()=> 'no-store'},
+  json:async()=>({autenticado:true,clienteId:'should-not-be-accessible'})
+ })});
+ const out=await fail.run('cliente-login','client_session_denial',owner);
+ assert.equal(out.report.passed,false);
+ assert.equal(out.report.moduleApproved,false);
+ assert.ok(out.report.steps.some(x=>!x.passed));
+});
+test('probes de sessão não criam sessão, não fazem POST, nem consultam dados reais',()=>{
+ const s=fs.readFileSync('api/_lib/ecosystem-functional-qa.js','utf8');
+ assert.match(s,/credentials:'omit'/);
+ assert.match(s,/method:'GET',headers,signal:ctrl.signal/);
+ assert.match(s,/qa-invalid-/);
+ assert.doesNotMatch(s,/anonClientProbe\([^]*?method:'POST'/);
+ const contract=fs.readFileSync('api/_lib/ecosystem-catalog.js','utf8');
+ assert.match(contract,/Proteção|Sessão anônima sem autenticação/);
+ assert.match(contract,/expectedStatus:200/);
 });
