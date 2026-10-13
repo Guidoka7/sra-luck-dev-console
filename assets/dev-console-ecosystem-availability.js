@@ -13,6 +13,8 @@
  function assess(node,canonical,providerCheck){
   const actual=canonical||node;
   if(!actual)return {state:'normal',label:'',reason:''};
+  if(node?.qaManual===true)return {state:'pending',label:'QA específico pendente',
+   reason:'Este submódulo exige ensaio no dispositivo ou contrato editável próprio. A API vinculada não comprova esta funcionalidade.'};
   // A planned feature remains planned even if a shared endpoint responds.
   if(actual.status==='planejado')
    return {state:'pending',label:'Previsto',reason:'Funcionalidade prevista; implementação integral ainda não confirmada.'};
