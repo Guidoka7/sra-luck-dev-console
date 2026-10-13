@@ -31,17 +31,18 @@ test('frescor não marca serviço como saudável e não usa operações de escri
  assert.match(fresh,/\/api\/infra-scan\?mode=freshness/);
  assert.match(fresh,/não representam, por si só, disponibilidade/i);
 });
-test('drawer do mapa oferece só probes GET, não altera cofre ou tokens',()=>{
+test('diagnóstico mantém GET e controles usam contrato real sem alterar autenticação',()=>{
  assert.match(map,/const moduleProbes=/);
  assert.match(map,/connections-secrets/);
  assert.match(map,/infra-scan\?mode=freshness/);
  assert.match(map,/Consultar evidência real/);
- assert.match(map,/const contract=r\.data\.capabilities\?\.clienteLoginConfigVersao/);
- assert.match(map,/ready=r\.data\.editavelPorVoce===true && Number\.isInteger\(contract\) && contract>=1/);
- assert.match(map,/Data de nascimento — verificação adicional/);
- assert.match(map,/CPF — identificação inicial/);
- assert.match(map,/Biometria para próximos acessos/);
- assert.match(map,/Acesso somente com CPF não é seguro|Acesso somente com CPF não é seguro|Acesso somente com CPF/i);
+ const settings=file('assets/dev-console-ecosystem-settings.js');
+ assert.match(settings,/r\.data\.editavelPorVoce===true/);
+ assert.match(settings,/DC\.api\(spec.path,\{method:spec.method,body:patch/);
+ assert.match(settings,/original\[key\],value/);
+ assert.ok(!settings.includes('appPinHabilitado'));
+ assert.ok(!settings.includes('/api/cliente/auth'));
+ assert.match(map,/window.openEcosystemDiagnostics/);
 });
 test('não remove funcionalidades de CRM, push ou credenciais integradas',()=>{
  const c=file('assets/dev-console-integracoes.js');
@@ -52,3 +53,4 @@ test('não remove funcionalidades de CRM, push ou credenciais integradas',()=>{
  assert.match(actions,/connections-secrets/);
  assert.match(core,/function openDrawer/);
 });
+

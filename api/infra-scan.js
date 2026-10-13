@@ -241,15 +241,41 @@ module.exports=async function handler(req,res){
   return json(res,result.ok?200:(result.code==='INVALID_TEST_TOKEN'?400:503),result);
  }
 
+ if(mode==='ecosystem-run'){
+  if(req.method!=='POST')return methodNotAllowed(res,['POST']);
+  if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});
+  const actor=await requireSession(req,res,'agents.run');if(!actor)return;
+  let input;try{input=await body(req,1000)}catch{return json(res,400,{ok:false,erro:'Dados do teste inválidos.'})}
+  const year=Number(input?.year||new Date().getFullYear());
+  if(!Number.isInteger(year)||year<2020||year>2100||Object.keys(input||{}).some(k=>k!=='year'))return json(res,400,{ok:false,erro:'Ano ou campos inválidos.'});
+  const {inspectAll}=require('./_lib/ecosystem-modules');
+  const report=await inspectAll(actor,{year});
+  let evidence=null;
+  try{
+   const rows=await rest('dev_audit_logs',{method:'POST',body:JSON.stringify({actor_user_id:actor.id,action:'ecosystem.homologation',resource:'ecosystem',resource_id:'all',details:{report}})});
+   const row=rows?.[0];if(row?.id)evidence={id:row.id,createdAt:row.created_at};
+  }catch{}
+  return json(res,200,{...report,evidenceSaved:Boolean(evidence),evidence});
+ }
+
  if(mode!=='scan'){
   if(req.method!=='GET')return methodNotAllowed(res,['GET']);
   const actor=await requireSession(req,res,'infrastructure.view');if(!actor)return;
+
+  if(mode==='ecosystem-report'){
+   const {inspectAll}=require('./_lib/ecosystem-modules');
+   const year=Number(req.query?.year||new Date().getFullYear());
+   if(!Number.isInteger(year)||year<2020||year>2100)return json(res,400,{ok:false,erro:'Ano inválido.'});
+   return json(res,200,await inspectAll(actor,{year}));
+  }
 
   if(mode==='ecosystem-node'){
    const {inspectNode}=require('./_lib/ecosystem-modules');
    const node=String(req.query?.node||'');
    if(!/^[a-z][a-z0-9-]{0,79}$/.test(node))return json(res,400,{ok:false,erro:'Identificador de módulo inválido.'});
-   const report=await inspectNode(node,actor);
+   const year=Number(req.query?.year||new Date().getFullYear());
+   if(!Number.isInteger(year)||year<2020||year>2100)return json(res,400,{ok:false,erro:'Ano inválido.'});
+   const report=await inspectNode(node,actor,{year});
    return report?json(res,200,report):json(res,404,{ok:false,erro:'Módulo não reconhecido.'});
   }
 
@@ -351,3 +377,4 @@ module.exports=async function handler(req,res){
   return json(res,500,{erro:'Falha ao executar o Infrastructure & Resource Guardian.',codigo:'INFRA_SCAN_FAILED',detalhe:null});
  }
 };
+

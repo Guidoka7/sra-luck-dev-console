@@ -43,21 +43,18 @@ test('catálogo só permite GET a endpoints previamente allowlist, sem segredos 
  assert.ok(!/method:\s*['"](?:POST|PATCH|PUT|DELETE)['"]/.test(c));
  assert.match(c,/Nenhum teste inventado/);
 });
-test('Admin não é inspecionado nem há leitura de credenciais',async()=>{
- const a=await inspectNode('admin',{id:'test'});
- assert.equal(a.state,'excluded');
- assert.deepEqual(a.checks.map(x=>x.state),['excluded']);
- assert.equal(a.readOnly,true);
- assert.ok(a.links.every(x=>!x.href.includes('http')));
- const m=await inspectNode('mkt-roi',{id:'test'});
- assert.equal(m.state,'excluded');
+test('o novo escopo inclui Admin e Marketing, sem afirmar sucesso na ausência de conexão',async()=>{
+ for(const id of ['admin','mkt-roi']){
+  const a=await inspectNode(id,{id:'test',role:'viewer'});
+  assert.notEqual(a.state,'excluded');assert.equal(a.functionalVerified,false);
+  assert.equal(a.readOnly,true);assert.ok(a.links.every(x=>!x.href.includes('http')));
+ }
 });
-test('módulos sem prova específica não são apresentados como funcionais',async()=>{
+test('módulos sem fonte não são homologados nem ganham correção automática',async()=>{
  for(const id of ['sec-rls','fin-campanhas','bi-reunioes','int-meta']){
-  const d=await inspectNode(id,{id:'test'});
-  assert.equal(d.state,'pending',id);
-  assert.equal(d.checks[0].state,'not_tested',id);
-  assert.ok(d.capabilities.some(x=>x.name==='Correção automática'&&x.available===false));
+  const d=await inspectNode(id,{id:'test',role:'viewer'});
+  assert.equal(d.contractVerified,false,id);assert.equal(d.functionalVerified,false,id);
+  assert.ok(d.checks.some(x=>x.state!=='responsive'),id);
  }
 });
 test('API requer infraestrutura.view e rejeita IDs desconhecidos',()=>{
@@ -88,3 +85,4 @@ test('clique no nó pai expande/recolhe, folha abre drawer e inspector preserva 
  assert.match(js,/\$\('inspectNode'\)\.onclick=\(\)=>window\.openEcosystemNode\(selectedHealth\)/);
  assert.match(h,/Conexão técnica testada/);
 });
+

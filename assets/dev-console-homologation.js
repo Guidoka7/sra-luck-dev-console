@@ -6,7 +6,28 @@
  unverified:'Não verificado',configured_unverified:'Chave cadastrada, sem teste',not_tested:'Teste específico pendente',excluded:'Fora do escopo',failed:'Falha específica comprovada'};
  const classOf=x=>x==='observed'?'ok':x==='failed'?'bad':x==='stale'?'warn':'unknown';
  const e=(tag,cl,value)=>{const d=document.createElement(tag);if(cl)d.className=cl;if(value!=null)d.textContent=value;return d};
+ function renderNodes(out,report){
+  out.replaceChildren();
+  out.append(e('p','qa-meta','Consulta: '+new Date(report.asOf).toLocaleString('pt-BR')+' · '+report.durationMs+' ms · '+report.counts.total+' módulos e eixos'));
+  const counts=e('div','qa-counts');
+  for(const [key,title] of [['verified','Contratos verificados'],['attention','Com bloqueios'],['pending','Sem teste completo'],['functional','QA funcional concluído']]){
+   const item=e('div','qa-count');item.append(e('strong','',String(report.counts[key]||0)),e('small','',title));counts.append(item);
+  }out.append(counts);
+  out.append(e('p','qa-evidence',report.evidenceSaved?'Evidência persistida na auditoria: '+report.evidence.id:'Sem confirmação de persistência deste relatório.'));
+  const list=e('div','qa-matrix-items');
+  for(const node of report.nodes){
+   const item=e('article','qa-item'),header=e('div','qa-item-head');
+   header.append(e('strong','',node.title||node.node),e('span','qa-tag '+(node.contractVerified?'ok':node.state==='attention'?'warn':'unknown'),node.contractVerified?'Contrato verificado':node.state==='attention'?'Bloqueio / pendência':'Não verificado'));
+   item.append(header);
+   for(const check of node.checks||[])item.append(e('p','qa-evidence',check.label+' · '+check.evidence));
+   item.append(e('p','qa-next','QA · '+(node.next||'Repetir o diagnóstico do módulo.')));
+   const button=e('button','dc-btn','Abrir '+(node.title||node.node));button.type='button';button.addEventListener('click',()=>window.openEcosystemNode?.(node.node));item.append(button);list.append(item);
+  }out.append(list,e('p','qa-footnote',report.note));
+  window.ecoUseNodeReport?.(report);
+ }
  function render(out,report){
+  if(Array.isArray(report?.nodes)){renderNodes(out,report);return}
+
   out.replaceChildren();
   if(!report?.ok||!Array.isArray(report.items)){
    out.append(e('p','qa-error','O servidor não forneceu evidências suficientes. Nenhuma área foi homologada.'));return;
@@ -34,7 +55,7 @@
   out.append(e('p','qa-footnote',report.note||'Sinal confirmado não garante homologação ponta a ponta.'));
  }
  button.addEventListener('click',()=>{
-  const html='<div class="qa-dashboard"><p class="qa-intro">A rotina consulta bancos, APIs e metadados já autorizados. Nenhum pagamento, token, login, deploy ou notificação é alterado.</p>'+
+  const html='<div class="qa-dashboard"><p class="qa-intro">A rotina verifica as fontes e os contratos dos 66 módulos e registra o relatório na auditoria. Nenhum pagamento, token, login, deploy ou notificação é alterado.</p>'+
   '<div id="qaMatrixRoot" role="status">Consultando evidências atuais…</div></div>';
   const overlay=DC.openDrawer('Sra. Luck · Homologação dos módulos',html,{footer:
    '<button class="dc-btn primary" id="qaRefreshNow" type="button">Executar nova verificação</button>'});
@@ -42,7 +63,9 @@
   const root=overlay.querySelector('#qaMatrixRoot');
   async function verify(){
    root.textContent='Verificando módulos e fontes reais…';
-   const r=await DC.api('/api/infra-scan?mode=qa-matrix',{timeout:30000});
+   const refresh=overlay.querySelector('#qaRefreshNow');refresh.disabled=true;
+   const r=await DC.api('/api/infra-scan?mode=ecosystem-run',{method:'POST',body:{year:new Date().getFullYear()},timeout:90000});
+   refresh.disabled=false;
    if(!root.isConnected)return;
    if(!r.ok){root.textContent='Falha na consulta: '+(r.error||'HTTP '+r.status)+'. Todos os itens ficam não verificados.';return}
    render(root,r.data);
@@ -54,3 +77,4 @@
   verify();
  });
 })();
+

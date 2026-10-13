@@ -5,15 +5,15 @@
 (()=>{'use strict';
  const api='/api/infra-scan?mode=ecosystem-node&node=';
  const status={
-  partial:{label:'Resposta parcial · não é QA E2E',css:'attention'},
+  partial:{label:'Consultas verificadas · QA funcional pendente',css:'attention'},
   attention:{label:'Atenção · ver evidências',css:'warning'},
   pending:{label:'Sem teste funcional homologado',css:'unknown'},
   excluded:{label:'Fora do escopo atual',css:'unknown'}
  };
  const checks={
-  responsive:{label:'API respondeu',css:'attention'},stale:{label:'Dados vencidos',css:'warning'},
+  responsive:{label:'Consulta validada',css:'attention'},stale:{label:'Dados vencidos',css:'warning'},
   error:{label:'Falha observada',css:'critical'},unavailable:{label:'Indisponível',css:'critical'},
-  blocked:{label:'Permissão insuficiente',css:'warning'},not_configured:{label:'Sem configuração',css:'unknown'},
+  blocked:{label:'Acesso bloqueado pelo contrato',css:'warning'},not_configured:{label:'Sem configuração',css:'unknown'},
   not_tested:{label:'Teste pendente',css:'unknown'},historical:{label:'Histórico eventual',css:'unknown'},missing:{label:'Sem registros',css:'warning'},
   partial:{label:'Parcial',css:'attention'},excluded:{label:'Não testar Admin',css:'unknown'}
  };
@@ -43,7 +43,8 @@
    article.append(data);list.append(article);
   }
   root.append(list);
-  root.append(make('h3','eco-module-section','Funções autorizadas'));
+  window.EcoModuleSettings?.render(root,report);
+  root.append(make('h3','eco-module-section','Funções deste módulo'));
   const abilities=make('div','eco-module-abilities');
   for(const cap of report.capabilities||[]){
    const x=make('div','eco-module-ability');
@@ -89,7 +90,7 @@
   if(!/^[a-z][a-z0-9-]{0,79}$/.test(id||''))return false;
   const html='<div class="eco-module-diagnostic">'+
    '<div class="eco-module-kicker">DEV CONSOLE · CENTRO DE DIAGNÓSTICO</div>'+
-   '<p class="eco-module-intro">Consultas somente leitura. Nenhum teste genérico transforma um módulo em operacional ou altera produção.</p>'+
+   '<p class="eco-module-intro">Funções e fontes específicas deste módulo. Alterações usam o contrato autorizado e são conferidas após salvar.</p>'+
    '<div class="eco-module-report" role="status">Consultando fontes autorizadas…</div></div>';
   const overlay=DC.openDrawer(title||id,html,{footer:
    '<button type="button" class="dc-btn primary" id="ecoModuleRefresh">Reconsultar evidências</button>'+
@@ -115,3 +116,4 @@
  }
  window.openEcosystemDiagnostics=open;
 })();
+
