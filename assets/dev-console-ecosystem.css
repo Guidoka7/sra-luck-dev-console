@@ -52,3 +52,29 @@
 @media(prefers-reduced-motion:reduce){
  #world .node.eco-nav-group rect.box,#world .node.eco-alias rect.box{transition:none!important}
 }
+
+/* Implementation maturity is separate from health.
+   Dim only planned / non-activated resources; verified incidents stay legible. */
+#world .node[data-implementation="pending"]:not([data-health="bad"]):not([data-health="warn"]):not(.selected):not(:hover):not(:focus-visible){
+ opacity:.62;
+}
+#world .node[data-implementation="pending"] rect.box{stroke-dasharray:4 4}
+#world .node[data-implementation="pending"]:hover,
+#world .node[data-implementation="pending"]:focus-visible,
+#world .node[data-implementation="pending"].selected{opacity:1}
+#world .node[data-implementation="pending"]:hover rect.box,
+#world .node[data-implementation="pending"]:focus-visible rect.box,
+#world .node[data-implementation="pending"].selected rect.box{stroke-dasharray:none}
+#world .eco-link[data-implementation="pending"][data-health="unknown"]:not(.selected):not(:hover):not(:focus-visible)>path[data-target]{
+ opacity:.26;stroke-dasharray:3 7;
+}
+#implementation-evidence{
+ color:#b4b9cd;background:#151e30;border:1px dashed #506075;
+ border-radius:8px;padding:9px 10px;margin:0 0 13px;
+ font-size:10.5px;line-height:1.5;
+}
+#implementation-evidence[hidden]{display:none!important}
+.legend .l-pending{width:11px;height:7px;border:1px dashed #8791a8;border-radius:2px;background:transparent;vertical-align:middle}
+@media(prefers-reduced-motion:reduce){
+ #world .node[data-implementation="pending"]{transition:none!important}
+}
