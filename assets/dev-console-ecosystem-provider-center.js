@@ -67,11 +67,16 @@
    '<section class="eco-provider-section"><h4>Credenciais autorizadas</h4>'+credentialHtml(entry,id)+'</section>'+
    '<section class="eco-provider-section"><h4>Auditoria real</h4>'+historyHtml(events,id)+'</section>'+
    actionsHtml(id,false)+'</div>';
-  if(id==='web_push'){
+  if(id==='web_push')await mountVapid(target);
+  return true;
+ }
+ async function mountVapid(target){
+  if(!target?.isConnected)return false;
    const area=document.createElement('section');area.className='eco-provider-section';
    area.innerHTML='<h4>Configuração VAPID · Web Push</h4><p role="status" data-eco-vapid-status>Consultando chaves e assinaturas…</p>';
-   const local=target.querySelector('.eco-provider-inline');
-   local.insertBefore(area,local.querySelector('.eco-provider-actions'));
+   const local=target.querySelector('.eco-provider-inline')||target;
+   const anchor=local.querySelector('.eco-provider-actions');
+   if(anchor)local.insertBefore(area,anchor);else local.append(area);
    const r=await DC.api('/api/admin/integrations/web-push/vapid',{timeout:20000});
    if(!area.isConnected)return true;
    const v=r.ok?r.data:null;
@@ -90,7 +95,6 @@
     btn.dataset.ecoProvider='web_push';btn.dataset.ecoProviderAction=key;btn.disabled=!writes();actions.append(btn);
    }
    form.append(actions);area.append(form);
-  }
   return true;
  }
  async function open(id){
@@ -120,6 +124,7 @@
     eventos:history,rodape:actionsHtml(id,true)};
    const mounted=window.DCIntegracoes.abrir(id,parts,()=>open(id));
    if(!mounted)await fallbackHtml(id,st.ok?st.data:null,entry,events);
+   else if(id==='web_push')await mountVapid(document.querySelector('.dc-overlay .dc-drawer-body'));
   }catch{
    if(seq===loadSequence&&overlay.isConnected)overlay.querySelector('.dc-drawer-body').textContent='Não foi possível confirmar a conexão. Nenhuma alteração está disponível.';
   }
