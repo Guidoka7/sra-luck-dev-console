@@ -197,10 +197,11 @@ async function special(def,context){
    const {getModuleOperations}=require('./module-operations');
    const p=await getModuleOperations(key);
    let state=p?.configured===false?'not_configured':p?.providerOk===true?'responsive':'unavailable';
+   if(key==='github'&&p?.providerOk===true)state=p.state==='observed'?'responsive':p.state==='ci_failed'?'error':'not_tested';
    if(key==='stores')state='partial';
    return[result(key,'Provedor '+key,state,
     key==='stores'?'Conexões consultadas individualmente; confirme cada provedor no drawer de Aplicativos.':
-      p?.providerOk?'API do provedor respondeu. Ainda exige avaliação das métricas/versão e E2E.':
+      p?.providerOk?(key==='github'?(p.ci?.reason||'CI sem evidência de aprovação no SHA atual.'):'API do provedor respondeu. Ainda exige avaliação das métricas/versão e E2E.'):
       String(p?.warning||'Sem resposta comprovada.').slice(0,160),
     'module-ops · '+key,{level:'provider'})];
   }
