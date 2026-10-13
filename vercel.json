@@ -158,6 +158,6 @@
   "git": {
     "deploymentEnabled": false
   },
-  "buildCommand": "npm run check && node scripts/build-static.mjs",
+  "buildCommand": "npm run check && npm run check:cloudflare",
   "outputDirectory": "dist"
 }
