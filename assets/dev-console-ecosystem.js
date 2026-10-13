@@ -323,6 +323,8 @@ const moduleProbes={
   }
   if(typeof selected==='string'&&selected!==id&&!viewId&&byId[id])window.ecoFocusConnection?.(id);
   selectedHealth=viewId||id;
+  // Web Push demands its own provider evidence, not the native-store operations drawer.
+  if(viewId==='nav-webpush-vapid'&&window.openEcosystemDiagnostics?.(id,'Web Push · VAPID e assinatura'))return;
   if(id==='cliente-login'||id==='mob-biometria'){window.openEcosystemDiagnostics?.(id,byId[id]?.title||id);return}
   if(window.openEcosystemOperations?.(id))return;
   if(window.openEcosystemDiagnostics?.(id,byId[id]?.title||id))return;
