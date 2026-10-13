@@ -17,14 +17,13 @@ test('mapa não considera saudável um módulo sem prova',()=>{
  assert.match(js,/\/api\/infra-overview/);
  assert.match(js,/window\.openEcosystemNode/);
 });
-test('PIN, estado e cidade só podem ser salvos com contrato habilitado',()=>{
- for(const s of ['ecoPin','ecoLocation','ecoRequired','ecoUF','ecoCity','ecoSaveFeature','appPinHabilitado','appLocalizacaoHabilitada','appLocalizacaoObrigatoria'])
-  assert.ok(js.includes(s),'faltando '+s);
- assert.match(js,/ready=r\.data\.editavelPorVoce===true/);
- assert.match(js,/const r=await DC\.api\('\/api\/admin\/regras-operacionais'/);
- assert.match(js,/method:'POST'/);
- assert.match(js,/\/api\/ecosystem-cities\?uf=/);
- assert.match(css,/eco-feature-drawer/);
+test('configurações do mapa usam campos existentes e são confirmadas por releitura',()=>{
+ const specs=fs.readFileSync(p+'/api/_lib/ecosystem-catalog.js','utf8');
+ for(const field of ['appExigeParcela','appExigeProcedimento','percentual12a24x','prazoLiberacaoDiasUteis','tetoMensalOperacional'])assert.ok(specs.includes(field),field);
+ const ui=fs.readFileSync(p+'/assets/dev-console-ecosystem-settings.js','utf8');
+ assert.match(ui,/DC.api\(spec.path,\{method:spec.method,body:patch/);
+ assert.match(ui,/if\(!await load\(\)\)/);
+ assert.ok(!ui.includes('localStorage'));
 });
 test('rota IBGE exige autenticação e UF whitelist',()=>{
  const proxy=fs.readFileSync(p+'/api/_lib/ecosystem-cities.js','utf8');
@@ -37,3 +36,4 @@ test('menu disponibiliza mapa nas principais abas',()=>{
   assert.match(fs.readFileSync(p+'/'+name,'utf8'),/href="mapa-ecossistema\.html"/,name);
  }
 });
+

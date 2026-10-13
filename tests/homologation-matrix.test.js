@@ -24,8 +24,8 @@ test('login cliente não é marcado como suportado sem contrato de backend v1',(
  assert.match(c,/dataNascimento\?\.status==='available'/);
  assert.match(c,/\?\?'sem resposta'/);
  const ui=read('assets/dev-console-ecosystem.js');
- assert.match(ui,/cliente\/login-capabilities/);
- assert.match(ui,/PIN, biometria e UF\/cidade ficam bloqueados/);
+ assert.match(ui,/window.ecoUseNodeReport=/);
+ assert.match(ui,/x.level==='contract'&&x.contractValid===true/);
 });
 test('UI QA mostra evidência, fonte, data e próximo passo, sem correção automática',()=>{
  const ui=read('assets/dev-console-homologation.js');
@@ -33,7 +33,8 @@ test('UI QA mostra evidência, fonte, data e próximo passo, sem correção auto
  assert.match(ui,/qa-evidence/);
  assert.match(ui,/qa-provenance/);
  assert.match(ui,/qa-next/);
- assert.match(ui,/mode=qa-matrix/);
+ assert.match(ui,/mode=ecosystem-run/);
  assert.match(map,/homologateAll/);
  assert.ok(!/integrations\.manage|applyAction|autoResolve/.test(ui));
 });
+

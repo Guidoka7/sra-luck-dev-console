@@ -84,7 +84,7 @@
     DC.api('/api/problemas',{timeout:25000}),
     DC.api('/api/infra-overview',{timeout:25000}),
     DC.api('/api/ready',{timeout:12000}),
-    DC.api('/api/infra-scan?mode=qa-matrix',{timeout:30000})
+    DC.api('/api/infra-scan?mode=ecosystem-report',{timeout:65000})
    ]);
    currentData={problems:p,infra:i,ready:r};
    resetEvidence();
@@ -145,6 +145,10 @@
      else if(s.some(x=>x.state==='warning'))setObserved('infra-supabase','warn','Há métrica do banco acima do alerta.','/api/infra-overview');
     }
    }
+   // Matriz automática na abertura e em cada nova varredura: somente IDs
+   // explicitamente correlacionados; demais 66 nós permanecem neutros.
+   if(h?.ok&&h.data?.ok){if(Array.isArray(h.data.nodes))window.ecoUseNodeReport?.(h.data);else window.ecoUseMatrixReport?.(h.data)}
+
    // Problemas conhecidos podem degradar um nó, mas NÃO levam irmãos a verde.
    if(p?.ok && Array.isArray(p.data?.problemas)){
     const problems=p.data.problemas;
@@ -159,9 +163,6 @@
      else if(matches.length)setObserved(id,'warn',matches.length+' problema(s) ou aviso(s) reportado(s) pelo monitoramento.','/api/problemas');
     }
    }
-   // Matriz automática na abertura e em cada nova varredura: somente IDs
-   // explicitamente correlacionados; demais 66 nós permanecem neutros.
-   if(h?.ok&&h.data?.ok)window.ecoUseMatrixReport?.(h.data);
    // Pais só recebem verde por prova direta; nenhuma agregação otimista.
    if(!p?.ok || !i?.ok || !h?.ok){$('live-state').textContent='Monitoramento parcial';}
    draw();updateView();
@@ -181,110 +182,6 @@
   marketing:'marketing-senha.html',bi:'bi.html',mobile:'app-cliente.html',seguranca:'dev-acessos.html',roadmap:'problemas.html'
  };
  function destination(id){let s=id;while(s && !moduleLinks[s])s=parents[s];return moduleLinks[s]||'visao-geral.html'}
- const ESTADOS=[['AC','Acre'],['AL','Alagoas'],['AP','Amapá'],['AM','Amazonas'],['BA','Bahia'],['CE','Ceará'],['DF','Distrito Federal'],['ES','Espírito Santo'],['GO','Goiás'],['MA','Maranhão'],['MT','Mato Grosso'],['MS','Mato Grosso do Sul'],['MG','Minas Gerais'],['PA','Pará'],['PB','Paraíba'],['PR','Paraná'],['PE','Pernambuco'],['PI','Piauí'],['RJ','Rio de Janeiro'],['RN','Rio Grande do Norte'],['RS','Rio Grande do Sul'],['RO','Rondônia'],['RR','Roraima'],['SC','Santa Catarina'],['SP','São Paulo'],['SE','Sergipe'],['TO','Tocantins']];
- async function cityOptions(uf){
-  const response=await fetch('/api/ecosystem-cities?uf='+encodeURIComponent(uf),{credentials:'same-origin',cache:'no-store'});
-  const data=await response.json();
-  if(!response.ok || !Array.isArray(data.cidades))throw Error(data.erro||'Consulta de cidades indisponível');
-  return data.cidades;
- }
- function loginDrawer(){
-  const html=`<div class="eco-drawer">
-  <div class="eco-drawer-kicker">APP / ACESSO / CADASTRO INICIAL</div>
-  <div class="eco-drawer-hero"><strong>Autenticação e primeira entrada</strong><p>CPF e nascimento continuam obrigatórios. Os controles abaixo só entram no app após backend, migração, deploy e testes de segurança concluídos.</p></div>
-  <div class="eco-option"><div><strong>CPF — identificação inicial</strong><span>Obrigatório na versão atual. Removê-lo exige outro método de identificação validado no aplicativo.</span></div><input type="checkbox" checked disabled aria-label="CPF obrigatório no fluxo atual"/></div>
-  <div class="eco-option"><div><strong>Data de nascimento — verificação adicional</strong><span>Obrigatória no login publicado. Acesso somente com CPF não é seguro e não será habilitado.</span></div><input type="checkbox" checked disabled aria-label="Data de nascimento obrigatória no fluxo atual"/></div>
-  <div class="eco-option"><div><strong>Biometria para próximos acessos</strong><span>Requer autenticação vinculada a dispositivo e contrato de WebAuthn/passkey homologado no React.</span></div><input type="checkbox" disabled aria-label="Biometria indisponível até homologação"/></div>
-  <div id="ecoCapabilityReport" class="eco-note" role="status">Consultando contrato de autenticação do aplicativo…</div>
-  <div id="ecoRemoteNotice" class="eco-note">Carregando opções disponíveis no backend…</div>
-  <div class="eco-option"><div><strong>PIN de acesso</strong><span>Após configurar um PIN, o backend deve exigir a credencial nas próximas autenticações.</span></div><input id="ecoPin" type="checkbox" disabled aria-label="Habilitar PIN"/></div>
-  <div class="eco-option"><div><strong>UF e cidade no cadastro inicial</strong><span>Coleta manual da localização declarada pela cliente; nunca localização por GPS.</span></div><input id="ecoLocation" type="checkbox" disabled aria-label="Habilitar UF e cidade"/></div>
-  <div class="eco-option"><div><strong>Tornar cidade obrigatória</strong><span>Disponível somente quando a coleta de localização estiver habilitada.</span></div><input id="ecoRequired" type="checkbox" disabled aria-label="Tornar localização obrigatória"/></div>
-  <div class="eco-drawer-subheading">Prévia dos campos para a cliente</div>
-  <div class="eco-preview"><label>CPF<input value="" placeholder="000.000.000-00" inputmode="numeric" disabled></label><label>Data de nascimento<input type="date" disabled></label>
-  <label id="ecoPinPreview" hidden>Cadastrar PIN<input type="password" placeholder="6 dígitos" inputmode="numeric" maxlength="6" disabled></label>
-  <div id="ecoLocationPreview" hidden><label>Estado<select id="ecoUF"><option value="">Selecione a UF</option>${ESTADOS.map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('')}</select></label>
-  <label>Cidade<select id="ecoCity" disabled><option>Selecione primeiro o estado</option></select></label></div></div>
-  <div class="eco-note">A prévia não cadastra clientes nem grava PIN. O PIN nunca deve ser armazenado em texto claro.</div>
- </div>`;
-  const footer='<button class="dc-btn" type="button" id="ecoRefreshFeature">Reconsultar backend</button><button class="dc-btn primary" type="button" id="ecoSaveFeature" disabled>Salvar no aplicativo</button>';
-  const ov=DC.openDrawer('App da cliente · Login',html,{footer});
-  ov.querySelector('.dc-drawer')?.classList.add('wide','eco-feature-drawer');
-  const q=id=>ov.querySelector('#'+id);
-  let ready=false,original={};
-  const features=()=>({appPinHabilitado:q('ecoPin').checked,appLocalizacaoHabilitada:q('ecoLocation').checked,appLocalizacaoObrigatoria:q('ecoRequired').checked});
-  function updatePreview(){
-   q('ecoPinPreview').hidden=!q('ecoPin').checked;
-   q('ecoLocationPreview').hidden=!q('ecoLocation').checked;
-   q('ecoRequired').disabled=!ready||!q('ecoLocation').checked;
-   if(!q('ecoLocation').checked)q('ecoRequired').checked=false;
-   q('ecoSaveFeature').disabled=!ready || JSON.stringify(features())===JSON.stringify(original);
-  }
-  async function loadLoginReadiness(){
-   const report=q('ecoCapabilityReport');if(!report)return;
-   report.textContent='Conferindo as capacidades do aplicativo com o servidor…';
-   // New API is public/read-only and has no customer data. Proxy still requires
-   // the Dev Console role app.inspect and a configured Sra. Luck base URL.
-   const endpoint='/api/sra-proxy?path='+encodeURIComponent('/api/cliente/login-capabilities');
-   const reply=await DC.api(endpoint,{timeout:13000});
-   const payload=reply.data;
-   if(!reply.ok||!payload||payload.contractVersion!==1||!payload.authentication){
-    report.textContent='Sem contrato homologado do aplicativo nesta versão. PIN, biometria e UF/cidade ficam bloqueados. '+
-      (reply.error||'Aguardar publicação e teste da API de capacidades.');
-    return;
-   }
-   const features=[
-    ['CPF + nascimento','cpf','dataNascimento'],
-    ['PIN','pin'],['Biometria/passkey','passkeyBiometrics']
-   ];
-   const status=features.map(([name,...fields])=>{
-     const ok=fields.every(f=>payload.authentication?.[f]?.status==='available');
-     return name+': '+(ok?'suportado no backend':'não implementado');
-   });
-   const location=payload.registration?.ufCidade?.status==='available'?'suportado':'não implementado';
-   report.textContent='Contrato do React v'+payload.contractVersion+' · '+status.join(' · ')+
-    ' · UF/cidade: '+location+'. Configurações não são ativadas sem contrato de edição e homologação E2E.';
-  }
-  async function loadFeature(){
-   loadLoginReadiness().catch(()=>{const report=q('ecoCapabilityReport');if(report)report.textContent='Sem resposta válida da API de capacidades; alteração bloqueada.'});
-   ready=false;q('ecoSaveFeature').disabled=true;
-   const msg=q('ecoRemoteNotice');msg.textContent='Conferindo configuração protegida…';
-   const r=await DC.api('/api/admin/regras-operacionais');
-   const a=r?.data?.regras;
-   if(!r?.ok || !a || !['appPinHabilitado','appLocalizacaoHabilitada','appLocalizacaoObrigatoria'].every(k=>typeof a[k]==='boolean')){
-    msg.textContent='Ainda não existe um contrato validado entre esta interface e o app. Configuração indisponível até a migração e a homologação; nenhuma alteração foi aplicada.';
-    for(const key of ['ecoPin','ecoLocation','ecoRequired'])q(key).disabled=true;
-    updatePreview();return;
-   }
-   q('ecoPin').checked=a.appPinHabilitado;q('ecoLocation').checked=a.appLocalizacaoHabilitada;q('ecoRequired').checked=a.appLocalizacaoObrigatoria;
-   // Configuração só pode modificar o app quando o React comprovar suporte E2E.
-   // A simples presença das flags no banco não libera funcionalidades novas.
-   const contract=r.data.capabilities?.clienteLoginConfigVersao;
-   ready=r.data.editavelPorVoce===true && Number.isInteger(contract) && contract>=1;
-   if(!ready)msg.textContent='Configuração somente leitura: o backend não confirmou a versão de contrato e a homologação exigidas para alterar o login no React.';
-   original=features();
-   q('ecoPin').disabled=!ready;q('ecoLocation').disabled=!ready;q('ecoRequired').disabled=!ready||!a.appLocalizacaoHabilitada;
-   msg.textContent=ready?'Configuração disponível para Dev autorizado. Alterações exigem confirmação do servidor.':'Somente leitura: aguarda versão de contrato confirmada no React e permissão técnica. Nada foi alterado.';
-   updatePreview();
-  }
-  for(const key of ['ecoPin','ecoLocation','ecoRequired'])q(key).addEventListener('change',updatePreview);
-  q('ecoUF').addEventListener('change',async e=>{
-   const city=q('ecoCity');city.disabled=true;city.replaceChildren(new Option('Carregando municípios…',''));
-   try{const cities=await cityOptions(e.target.value);city.replaceChildren(new Option('Selecione sua cidade',''),...cities.map(c=>new Option(c.nome,String(c.codigo))));city.disabled=false}
-   catch(err){city.replaceChildren(new Option('Não foi possível consultar os municípios',''))}
-  });
-  q('ecoRefreshFeature').addEventListener('click',loadFeature);
-  q('ecoSaveFeature').addEventListener('click',async()=>{
-   if(!ready)return;
-   const next=features();
-   if(next.appLocalizacaoObrigatoria&&!next.appLocalizacaoHabilitada)return;
-   if(!confirm('Confirmar alteração dos requisitos de cadastro no app da cliente? Use somente após homologação da migração e dos testes de segurança.'))return;
-   const r=await DC.api('/api/admin/regras-operacionais',{method:'POST',body:JSON.stringify(next)});
-   if(!r.ok){DC.toast(r.error||'Não foi possível aplicar as opções.',true);return}
-   DC.toast('Configuração gravada no backend. Verifique o aplicativo e os testes reais.');await loadFeature();
-  });
-  loadFeature();
- }
 const moduleProbes={
   'int-rd':{url:'/api/connections-secrets',label:'Verificar metadados do cofre (sem revelar credenciais)',
     note:'Não altera OAuth, tokens nem funis do RD Station. Para conferir importações, use Integrações.'},
@@ -349,7 +246,7 @@ const moduleProbes={
    setObserved(id,failed?'bad':'warn','Evidência específica de falha ou atenção. Abra o inspector para conferir a fonte e o horário.','/api/infra-scan · ecosystem-node');
   }else if(s==='partial'){
    const confirmed=(report.checks||[]).some(x=>x.state==='responsive'&&
-    ['connectivity','provider-specific','provider','telemetry'].includes(x.level));
+    (['connectivity','provider-specific','provider','telemetry'].includes(x.level)||(x.level==='contract'&&x.contractValid===true)));
    setObserved(id,confirmed?'ok':'warn',
     confirmed?'A origem técnica deste módulo respondeu ao teste específico. QA da funcionalidade ainda pendente.':
      'A consulta foi parcial e não comprovou conectividade do recurso completo.',
@@ -408,9 +305,15 @@ const moduleProbes={
   }
   updateView();
  };
+ window.ecoUseNodeReport=report=>{
+  if(!report?.ok||!Array.isArray(report.nodes))return;
+  resetEvidence();
+  for(const node of report.nodes)window.ecoReportNodeEvidence(node.node,node);
+  draw();updateView();
+ };
  window.openEcosystemNode=id=>{
   selectedHealth=id;
-  if(id==='cliente-login'||id==='mob-biometria'){loginDrawer();return}
+  if(id==='cliente-login'||id==='mob-biometria'){window.openEcosystemDiagnostics?.(id,byId[id]?.title||id);return}
   if(window.openEcosystemOperations?.(id))return;
   if(window.openEcosystemDiagnostics?.(id,byId[id]?.title||id))return;
   ordinaryDrawer(id);

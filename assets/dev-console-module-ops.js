@@ -114,15 +114,15 @@ function open(id){
  ov.querySelector('.dc-drawer')?.classList.add('wide','ops-drawer');
  const output=ov.querySelector('.ops-output');let selected=initial,sequence=0;
  async function refresh(){
-  const id=++sequence;output.textContent='Consultando '+selected+'…';
+  const requestSequence=++sequence;output.textContent='Consultando '+selected+'…';
   const response=await DC.api(API+encodeURIComponent(selected),{timeout:29000});
-  if(id!==sequence||!output.isConnected)return;
+  if(requestSequence!==sequence||!output.isConnected)return;
   if(!response.ok && !response.data?.module){output.textContent='Consulta falhou: '+(response.error||'HTTP '+response.status)+'. Nenhum status confirmado.';return}
   render(response.data||{},output,selected);
   const p=response.data||{};
   const state=p.configured===false?'attention':p.providerOk===false&&selected!=='stores'?'attention':'partial';
   window.ecoReportNodeEvidence?.(id,{node:id,state,
-   checks:[{state:state==='attention'&&p.configured!==false?'unavailable':'not_configured'}]});
+   checks:[{state:p.configured===false?'not_configured':p.providerOk===true?'responsive':selected==='stores'?'partial':'unavailable',level:'provider'}]});
  }
  ov.querySelectorAll('[data-ops-source]').forEach(btn=>btn.addEventListener('click',()=>{
   selected=btn.dataset.opsSource;
@@ -135,3 +135,4 @@ function open(id){
 }
 window.openEcosystemOperations=open;
 })();
+

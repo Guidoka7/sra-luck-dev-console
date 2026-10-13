@@ -54,9 +54,44 @@ group('sec-auditoria',{kind:'audit',page:'atividade.html',next:'Confirmar persis
 group('sec-privacidade',{page:'dev-acessos.html',next:'Realizar revisão de acesso, consentimento, retenção e LGPD antes do aceite.'});
 group('roadmap roadmap-checklist roadmap-qa roadmap-hml roadmap-riscos roadmap-aceite',{kind:'qa',page:'problemas.html',next:'Usar o checklist oficial e registrar evidência objetiva no ambiente correto antes de concluir.'});
 
+// Current request explicitly includes Admin and Marketing; replace prior exclusions.
+const {SPEC,shapeMatches}=require('./ecosystem-catalog');
+for(const [id,spec] of Object.entries(SPEC)){
+ if(!REGISTRY[id])throw Error('Unmapped operational node '+id);
+ Object.assign(REGISTRY[id],spec);
+ if(spec.reads.length)REGISTRY[id].probe=null;
+}
+const memo=(context,key,run)=>{
+ if(!context)return run();
+ if(!context.has(key))context.set(key,Promise.resolve().then(run));
+ return context.get(key);
+};
+async function contractChecks(def,actor,context,year){
+ return Promise.all(def.reads.map(async source=>{
+  const path=source.path.replace('{year}',String(year));
+  const r=await memo(context,'remote:'+path,()=>sraFetch(path,{method:'GET',actor:{id:actor.id,role:'viewer'},timeoutMs:10000}));
+  let state=r.notConfigured?'not_configured':!r.ok?([401,403,423].includes(r.status)?'blocked':r.status===404?'missing':'unavailable'):
+   !shapeMatches(r.data,source.shape)?'error':r.data.disponivel===false||['aguardando_integracao','awaiting_integration'].includes(r.data.status)?'not_tested':'responsive';
+  if(source.id==='config'&&state==='responsive'&&def.configuration?.container==='configuracoes'){
+   const valid=def.configuration.fields.every(f=>{const v=r.data.configuracoes?.[f.column];return f.type==='number'?typeof v==='number'&&Number.isFinite(v):typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)});
+   if(!valid)state='error';
+  }
+  if(source.id==='marketingGate'&&r.ok&&r.data.configurada===false)state='not_configured';
+  if(source.id==='bi'&&r.ok&&(!r.data.collection||r.data.collection.state==='not_configured'||!r.data.metrics))state='not_tested';
+  const counts=[];
+  if(state==='responsive')for(const [key,value] of Object.entries(r.data||{}))if(Array.isArray(value))counts.push(key+': '+value.length);
+  const evidence=state==='responsive'?'Contrato de '+source.label.toLowerCase()+' validado · HTTP '+r.status+(counts.length?' · '+counts.join(' · '):''):
+   state==='not_tested'?'O backend informa que esta função ainda não está conectada/implementada.':
+   state==='blocked'?'Leitura recusada pelo contrato de acesso · HTTP '+r.status+'.':
+   state==='error'?'Resposta HTTP '+r.status+' não corresponde ao contrato esperado.':
+   'Fonte não confirmada · HTTP '+(r.status||'rede')+'.';
+  return result('contract:'+source.id,source.label,state,evidence,path,{httpStatus:r.status||null,latencyMs:r.ms??null,level:'contract',contractValid:state==='responsive'});
+ }));
+}
+
 const safeRoute=href=>typeof href==='string'&&/^[a-z0-9][a-z0-9-]*\.html$/.test(href);
 const localLinks=def=>{
- const base=[{label:'Abrir módulo existente',href:def.page}];
+ const base=[{label:'Abrir painel de '+def.title,href:def.page}];
  const x=[];
  if(def.kind==='freshness'||def.kind==='jobs'||def.kind==='supabase'||def.kind==='backup')
   x.push({label:'Métricas e infraestrutura',href:'infraestrutura.html'});
@@ -88,11 +123,11 @@ async function runProbe(def,actor){
 // Provider-specific status from the React integration registry. The response
 // carries only safe operational flags. Do not return credentials or provider
 // payloads from the M2M backend to the browser.
-async function providerDiagnostic(def,actor){
+async function providerDiagnostic(def,actor,context){
  if(!def.provider)return null;
- const r=await sraFetch('/api/admin/integrations/status',{
-  method:'GET',actor:{id:actor.id,role:'viewer'},timeoutMs:12000
- });
+ const r=await memo(context,'remote:/api/admin/integrations/status',()=>sraFetch('/api/admin/integrations/status',{
+  method:'GET',actor:{id:actor.id,role:'viewer'},timeoutMs:10000
+ }));
  if(r.notConfigured)return result('provider:'+def.provider,'Integração '+def.provider,'not_configured',
   'Conector técnico com o React não configurado.','/api/admin/integrations/status',{level:'configuration'});
  if(!r.ok)return result('provider:'+def.provider,'Integração '+def.provider,
@@ -121,7 +156,7 @@ async function providerDiagnostic(def,actor){
   '/api/admin/integrations/status',{level:'provider-specific',lastAt:last,
   httpStatus:r.status||null,latencyMs:r.ms??null});
 }
-async function special(def){
+async function special(def,context){
  try{
   if(def.kind==='freshness'||def.kind==='jobs'){
    const f=await telemetryFreshness();
@@ -149,7 +184,14 @@ async function special(def){
     'Consulta autenticada ao banco técnico concluída; autenticação, funções e deploy não testados.',
     'dev_users',{level:'connectivity'})];
   }
-  if(def.kind==='github'||def.kind==='vercel'||def.kind==='supabase'||def.kind==='mobile'){
+  if(def.kind==='mobile'){
+   const {getModuleOperations}=require('./module-operations');
+   const data=await memo(context,'operation:stores',()=>getModuleOperations('stores'));
+   const keys={'mob-android':['play'],'mob-ios':['apple'],'mob-update':['cloud'],'mob-push':['firebase']}[def.id]||['firebase','play','apple','cloud'];
+   return keys.map(key=>{const p=data?.providers?.[key];const state=!p||p.configured===false?'not_configured':p.state==='error'?'error':['observed','authenticated'].includes(p.state)?'responsive':'not_tested';
+    return result('mobile:'+key,'Provedor mobile · '+key,state,p?.reason||p?.note||p?.message||'Confira o resultado do provedor no drawer mobile.','API '+key,{level:'provider',lastAt:p?.observedAt||null})});
+  }
+  if(def.kind==='github'||def.kind==='vercel'||def.kind==='supabase'){
    const key={github:'github',vercel:'vercel',supabase:'supabase',mobile:'stores'}[def.kind];
    const {getModuleOperations}=require('./module-operations');
    const p=await getModuleOperations(key);
@@ -174,34 +216,48 @@ async function special(def){
  }catch{return[result('module','Consulta do módulo','unavailable','Erro na consulta técnica; estado não comprovado.',
   'Dev Console',{level:'connectivity'})]}
 }
-async function inspectNode(nodeId,actor){
+async function inspectNode(nodeId,actor,options={}){
  const id=String(nodeId||'');
  if(!Object.hasOwn(REGISTRY,id))return null;
  const def=REGISTRY[id],checkedAt=new Date().toISOString();
- const checks=def.scope==='excluded'?[result('out_of_scope','Homologação do Admin','excluded',
-  'Painel administrativo fora do escopo por decisão do responsável.','escopo autorizado')]:
-  (await Promise.all([def.probe&&!def.provider?runProbe(def,actor):null,providerDiagnostic(def,actor),special(def)])).flat().filter(Boolean);
+ const year=Number(options.year||new Date().getFullYear());
+ if(!Number.isInteger(year)||year<2020||year>2100)throw Error('ECOSYSTEM_YEAR_INVALID');
+ const context=options.context;
+ const extra=def.kind==='qa'?[result('coverage','Cobertura operacional dos módulos','responsive',Object.keys(REGISTRY).length+' módulos registrados; execute a verificação completa para consultar as fontes.','Catálogo operacional',{level:'configuration'})]:def.kind==='rbac'?[result('rbac','Papéis técnicos e permissões','responsive',
+  'Papel autenticado: '+String(actor.role||'desconhecido')+'. Permissões validadas pelo servidor em cada ação.','RBAC do Dev Console',{level:'contract'})]:
+  (def.kind==='feature'||def.kind==='security'||def.kind==='ui'||def.kind==='bi')?null:
+  await memo(context,'special:'+def.kind+':'+(['secrets','mobile'].includes(def.kind)?def.id:''),()=>special(def,context));
+ const checks=(await Promise.all([contractChecks(def,actor,context,year),
+  def.provider?memo(context,'provider:'+def.provider,()=>providerDiagnostic(def,actor,context)):null,
+  Promise.resolve(extra)])).flat().filter(Boolean);
  if(!checks.length)checks.push(result('no_probes','Teste específico','not_tested',
   'Ainda não existe contrato de diagnóstico que comprove esta função ponta a ponta. Nenhum teste inventado.',
   'mapa / contrato técnico',{level:'manual'}));
  const hasBad=checks.some(x=>['error','unavailable'].includes(x.state)),
-  hasMissing=checks.some(x=>['not_configured','blocked','missing','stale'].includes(x.state));
- const state=def.scope==='excluded'?'excluded':hasBad?'attention':hasMissing?'attention':
-   checks.some(x=>x.state==='responsive')?'partial':'pending';
- return{ok:true,node:id,state,checkedAt,feature:def.feature,
-  verification:'Nenhum probe isolado comprova homologação ponta a ponta. Status parcial exige teste funcional controlado.',
-  checks,readOnly:true,next:def.next,
-  capabilities:[
-   {name:'Diagnosticar',available:checks.some(x=>x.level!=='manual'&&x.state!=='excluded'),type:'read_only',
-    detail:'Consulta GET de fonte previamente autorizada; retorno sem dados pessoais.'},
-   {name:'Retestar fonte específica',available:def.scope!=='excluded'&&Boolean(def.probe)&&PROBES.has(def.probe),
-    type:'controlled_retest',detail:'Usa o reteste existente da Central de Problemas. Somente GET no aplicativo; registra latência no banco técnico.'},
-   {name:'Abrir controles do módulo',available:localLinks(def).length>0,type:'existing_ui',
-    detail:'Ações de alteração permanecem na tela original, sujeitas às permissões e confirmações já existentes.'},
-   {name:'Correção automática',available:false,type:'blocked',
-    detail:'Não habilitada por padrão; requer ação real, revisão de risco e reteste comprovado.'}
-  ],testAction:def.scope!=='excluded'&&def.probe&&PROBES.has(def.probe)?
-   {id:def.probe,label:'Retestar endpoint '+PROBES.get(def.probe).label,scope:'connectivity_only'}:null,
-   links:localLinks(def)};
+  hasMissing=checks.some(x=>['not_configured','blocked','missing','stale','not_tested'].includes(x.state));
+ const state=hasBad||hasMissing?'attention':checks.every(x=>x.state==='responsive')?'partial':'pending';
+ const contractVerified=checks.every(x=>x.state==='responsive'&&x.level!=='configuration');
+ return{ok:true,node:id,title:def.title,state,checkedAt,feature:def.feature,
+  verification:contractVerified?'Consultas e contratos deste módulo verificados. QA de alteração, usuário e dispositivo ainda precisa dos cenários indicados.':
+   'Este módulo tem bloqueios ou testes pendentes; consulte cada fonte antes de alterar configurações.',
+  checks,readOnly:true,next:def.next,contractVerified,functionalVerified:false,
+  capabilities:def.functions.map(name=>({name,available:contractVerified,type:'module_operation',detail:def.next})),
+  configuration:def.configuration||null,editor:def.editor||null,
+  testAction:null,links:localLinks(def),year};
 }
-module.exports={REGISTRY,inspectNode};
+async function inspectAll(actor,options={}){
+ const started=Date.now(),context=new Map(),nodes=[];
+ const ids=Object.keys(REGISTRY);let cursor=0;
+ async function run(){while(cursor<ids.length){const id=ids[cursor++];try{nodes.push(await inspectNode(id,actor,{...options,context}))}
+  catch{nodes.push({ok:false,node:id,title:REGISTRY[id].title,state:'attention',contractVerified:false,functionalVerified:false,
+   checks:[result('failed','Consulta do módulo','unavailable','Não foi possível executar este diagnóstico.','Dev Console',{level:'contract'})]})}}}
+ await Promise.all(Array.from({length:4},run));
+ nodes.sort((a,b)=>ids.indexOf(a.node)-ids.indexOf(b.node));
+ const counts={total:nodes.length,verified:nodes.filter(n=>n.contractVerified).length,
+  attention:nodes.filter(n=>n.state==='attention').length,pending:nodes.filter(n=>n.state==='pending').length,functional:0};
+ return{ok:true,asOf:new Date().toISOString(),durationMs:Date.now()-started,nodes,counts,
+  note:'Cada módulo usa suas fontes e contratos. Relatório somente leitura: não executa pagamentos, mensagens, mudanças de permissão, restauração ou publicação de lojas.'};
+}
+
+module.exports={REGISTRY,inspectNode,inspectAll,contractChecks};
+
