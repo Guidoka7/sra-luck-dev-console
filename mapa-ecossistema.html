@@ -44,7 +44,7 @@ body{background:#050d18}body:before{background:radial-gradient(ellipse at 49% 13
 .node[data-health="ok"] circle:not([stroke]){filter:drop-shadow(0 0 6px #65e3bf)}
 .node[data-health="bad"] circle:not([stroke]){filter:drop-shadow(0 0 6px #fc7081)}
 .node[data-health="warn"] circle:not([stroke]){filter:drop-shadow(0 0 4px #edbd6b)}
-</style><link href="assets/dev-console-ecosystem.css?v=4" rel="stylesheet"><script src="assets/dev-console-icons.js"></script><style>
+</style><link href="assets/dev-console-ecosystem.css?v=5" rel="stylesheet"><script src="assets/dev-console-icons.js"></script><style>
 .graph-container::before{content:"";position:absolute;left:50%;top:50%;width:720px;height:720px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:0;opacity:.25;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 66px,rgba(100,239,211,.13) 67px,transparent 68px)}
 .graph-container::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:linear-gradient(112deg,transparent 27%,rgba(105,233,203,.05) 44%,transparent 65%);transform:translateX(-115%);animation:ecoScanner 9s ease-in-out infinite}
 .graph{position:relative;z-index:1}
@@ -93,12 +93,17 @@ function layout(){
   arr.forEach(r=>{let h=heightOf(r);layoutBranch(r,side*350,y+h/2,side);y+=h+25})});
 }
 function trunc(s,lim=26){return s.length>lim?s.slice(0,lim-1)+'…':s}
+function appLane(id){
+ let current=id;
+ while(parents[current]&&parents[current]!=='cliente')current=parents[current];
+ return current==='nav-app-core'?'shared':current==='nav-app-platforms'?'platform':'other';
+}
 function draw(){layout();world.replaceChildren();const edges=el('g',{class:'edges'},world);const nodes=el('g',{class:'nodes'},world);
  Object.keys(positions).forEach(id=>{if(id==='root'||(focusedAxis&&id===focusedAxis))return;const p=positions[id],par=positions[parents[id]||'root'],from=par.x+(p.side* (parents[id]?116:123)),to=p.x-p.side*116;el('path',{d:`M ${from} ${par.y} C ${(from+to)/2} ${par.y}, ${(from+to)/2} ${p.y}, ${to} ${p.y}`,stroke:colors[id],'data-target':id,opacity:parents[id]?'.47':'.75'},edges) });
  el('path',{d:'',stroke:'none'},edges);
  if(!focusedAxis){const core=el('g',{class:'node root'+(selected==='root'?' selected':''),transform:'translate(0 0)',role:'button',tabindex:'0','aria-label':'Nó central Sra. Luck','data-node-id':'root'},nodes);el('rect',{class:'box',x:-123,y:-43,width:246,height:86,rx:19},core);txt(core,0,-8,'SRA. LUCK','node-name').setAttribute('text-anchor','middle');txt(core,0,14,'ECOSSISTEMA DIGITAL','secondary').setAttribute('text-anchor','middle');txt(core,0,29,'11 EIXOS CONECTADOS','mini').setAttribute('text-anchor','middle');core.addEventListener('click',()=>select('root'));core.addEventListener('keydown',e=>{if(e.key==='Enter')select('root')});}
  Object.entries(positions).forEach(([id,p])=>{if(id==='root')return;const n=p.node,c=colors[id],isTop=!parents[id],w=232,h=isTop?57:49;
- const g=el('g',{class:'node'+(n.viewOnly?' eco-nav-group':'')+(n.targetId?' eco-alias':'')+(selected===id?' selected':''),transform:`translate(${p.x} ${p.y})`,role:'button',tabindex:'0','aria-label':n.title,'data-node-id':id,...(n.children?.length?{'aria-expanded':String(expanded.has(id))}:{})},nodes);
+ const g=el('g',{class:'node'+(n.viewOnly?' eco-nav-group':'')+(n.targetId?' eco-alias':'')+(selected===id?' selected':''),transform:`translate(${p.x} ${p.y})`,role:'button',tabindex:'0','aria-label':n.title,'data-node-id':id,'data-app-lane':appLane(id),...(n.children?.length?{'aria-expanded':String(expanded.has(id))}:{})},nodes);
  el('rect',{class:'box',x:-w/2,y:-h/2,width:w,height:h,rx:isTop?13:10,stroke: selected===id?'#c8fff3':c},g);el('rect',{x:-w/2,y:-h/2,width:3,height:h,rx:2,fill:c,opacity:.93},g);
  el('circle',{cx:-w/2+18,cy:-1,r:5.2,fill:(window.ecoHealth?.[id]?.tone||'#63798f')},g);
  txt(g,-w/2+30,isTop?-3:4,trunc(n.title,isTop?27:29),'node-name');if(isTop){txt(g,-w/2+30,14,`${n.children.length} tópicos  ·  ${n.priority==='Crítica'?'Alta prioridade':'Explorar'}`,'secondary')}
@@ -127,6 +132,7 @@ function refreshFocusBar(){
  const button=document.getElementById('exit-focus'),label=document.getElementById('focus-label');
  if(button)button.hidden=!focusedAxis;
  if(label)label.textContent=focusedAxis?'FOCO / '+(byId[focusedAxis]?.title||focusedAxis).toUpperCase():'ARQUITETURA COMPLETA / 11 EIXOS';
+ document.getElementById('canvas')?.classList.toggle('eco-focused',Boolean(focusedAxis));
 }
 function enterAxis(id){
  if(!roots.some(n=>n.id===id))return;
@@ -184,8 +190,9 @@ refreshFocusBar();draw();updateDetails();requestAnimationFrame(()=>{fit();if(can
 <script src="assets/dev-console-integracoes.js?v=4"></script>
 <script src="assets/dev-console-ecosystem-settings.js?v=2"></script>
 <script src="assets/dev-console-ecosystem-diagnostics.js?v=3"></script>
+<script src="assets/dev-console-app-deep.js?v=1"></script>
 <script src="assets/dev-console-ecosystem-availability.js?v=1"></script>
 <script src="assets/dev-console-ecosystem-links.js?v=3"></script>
-<script src="assets/dev-console-ecosystem.js?v=9"></script>
+<script src="assets/dev-console-ecosystem.js?v=10"></script>
 <script src="assets/dev-console-homologation.js?v=4"></script>
 </body></html>
