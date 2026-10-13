@@ -33,7 +33,7 @@ function renderGauge(g,container){
  });
  container.append(metric);
 }
-function render(result,root,key,contextNode){
+function render(result,root,key,contextNode,embedded=false){
  root.replaceChildren();
  const state=result?.state||'unavailable';
  const top=text('div','','ops-status-line');
@@ -74,7 +74,7 @@ function render(result,root,key,contextNode){
   root.append(list);if(!result.recentDeployments?.length)tag(root,'p','Nenhum deployment retornado.','ops-subtle');
   tag(root,'p','Amostra: '+(result.returnedCount||0)+' de até '+(result.returnedLimit||8)+' deployments consultados — não representa a quota mensal.','ops-subtle');
   tag(root,'p',result.guardrail||'','ops-warning');
-  root.append(link('https://vercel.com/dashboard','Abrir Vercel'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/manual-release.yml','Solicitar deploy manual'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/deployment-policy.yml','Solicitar modo manual/automático'));
+  if(!embedded)root.append(link('https://vercel.com/dashboard','Abrir Vercel'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/manual-release.yml','Solicitar deploy manual'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/deployment-policy.yml','Solicitar modo manual/automático'));
  }
  if(key==='github'){
   tag(root,'h4','CI e rotinas recentes','ops-subhead');
@@ -88,10 +88,10 @@ function render(result,root,key,contextNode){
   });
   root.append(list);
   tag(root,'p',result.note||'Não foi possível consultar os workflows.','ops-subtle');
-  root.append(link('https://github.com/Guidoka7/sra-luck-dev-console/actions','Abrir ações e logs'));
+  if(!embedded)root.append(link('https://github.com/Guidoka7/sra-luck-dev-console/actions','Abrir ações e logs'));
  }
  if(key==='stores'){
-  if(window.renderMobileOps)window.renderMobileOps(result,root,contextNode);
+  if(window.renderMobileOps)window.renderMobileOps(result,root,contextNode,embedded);
   else tag(root,'p','Interface de monitoramento mobile indisponível. Sem status comprovado.','ops-warning');
  }
 }
@@ -134,5 +134,6 @@ function open(id){
  refresh();return true;
 }
 window.openEcosystemOperations=open;
+window.EcoModuleOperations={render,validModules};
 })();
 
