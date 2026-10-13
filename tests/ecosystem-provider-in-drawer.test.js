@@ -123,3 +123,21 @@ test('Meta Ads sem adaptador de validação não recebe controle de ativação n
  assert.equal(testButton.disabled,true);
  assert.ok(m.calls.every(x=>x.method==='GET'));
 });
+
+test('RD Station informa dentro do drawer quantos funis ignoram a modalidade',async()=>{
+ const m=setup();
+ m.window.DCIntegracoes.integracao=id=>({
+  id,nome:'RD Station',
+  funcoes:[{id:'importacao',situacao:'disponivel',config:{funis:[
+   {pipelineId:'a',mapeamento:{tipo_venda:'ignorar'}},
+   {pipelineId:'b',mapeamento:{tipo_venda:'deal:tipo-de-agendamento-presencial-ou-online'}},
+   {pipelineId:'c',mapeamento:{tipo_venda:'ignorar'}}
+  ]}}]
+ });
+ await m.window.EcoProviderCenter.open('rd_station');
+ const text=m.mounts[0].parts.extras;
+ assert.match(text,/2 de 3 funis/);
+ assert.match(text,/1 vinculados explicitamente/);
+ assert.match(text,/Funções → Importar vendas do CRM/);
+ assert.ok(m.calls.every(x=>x.method==='GET'),'a inspeção não pode alterar configurações');
+});
