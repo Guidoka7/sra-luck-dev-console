@@ -8,6 +8,7 @@ const {hasPermission}=require('./rbac');
 const VERSION=1;
 const CASES={
  source_contract:{label:'Reconsultar contrato e evidências reais do módulo',nodes:Object.keys(SPEC),permission:'infrastructure.view',scope:'contract'},
+ client_session_denial:{label:'Testar bloqueio anônimo e cookie inválido no Login e Perfil',nodes:['cliente-login'],permission:'app.inspect',scope:'security_boundary'},
  configuration_change:{label:'Gravar alteração desejada e reler configuração',nodes:Object.keys(SPEC).filter(id=>SPEC[id].configuration),permission:'agents.run',scope:'configuration'},
  audit_roundtrip:{label:'Gravar e reler auditoria com ator e identificador',nodes:['sec-auditoria'],permission:'agents.run',scope:'module'},
  rd_connection:{label:'Autenticar na API real do RD Station',nodes:['int-rd','admin-comercial','mkt-funil','mkt-atribuicao'],permission:'integrations.manage',scope:'connection'},
@@ -21,9 +22,29 @@ function plan(id){
  const requirements=spec.functions.map(name=>({label:name,status:'pending',evidenceRequired:'Resultado real da operação e conferência na fonte; leitura de contrato não aprova esta função.'}));
  if(spec.configuration)requirements.push({label:'QA de alteração: '+spec.configuration.title,status:'pending',evidenceRequired:'Gravar uma alteração desejada, recarregar e conferir o fluxo afetado. Não há mudança de regras automática para produzir um resultado verde.'});
  requirements.push({label:'Aceite funcional de '+spec.title,status:'pending',evidenceRequired:spec.next});
- return{scenarios,requirements,note:'Somente auditoria possui cenário completo executável neste Console. Testes de conexão e catálogo têm alcance limitado e não aprovam o módulo inteiro.'};
+ return{scenarios,requirements,note:id==='cliente-login'?
+  'QA automático disponível para proteção de sessão anônima e cookie inválido. Login válido, expiração e isolamento de duas contas exigem contas QA separadas e evidência E2E; HTTP 200 não aprova todo o módulo.':
+  'Os cenários executáveis têm alcance restrito ao escopo indicado. Configuração, conexão e consulta de contrato não homologam todo o fluxo.'};
 }
 const stamp=()=>new Date().toISOString();
+// Solicitações deliberadamente ANÔNIMAS. Nunca encaminhar credenciais M2M,
+// cookies administrativos ou sessões reais de clientes a estes probes.
+async function anonymousClientProbe(base,path,cookie){
+ const url=new URL(path,base);
+ if(!/^https:$/.test(url.protocol)||url.origin!==new URL(base).origin)throw Error('Origem do app inválida.');
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);
+ const headers={Accept:'application/json'};
+ if(cookie)headers.Cookie='cliente_session='+cookie;
+ try{
+  const response=await fetch(url.toString(),{method:'GET',headers,signal:ctrl.signal,
+   cache:'no-store',redirect:'manual',credentials:'omit'});
+  const data=await response.json().catch(()=>null);
+  return{status:response.status,autenticado:data?.autenticado,
+   containsClienteId:Boolean(data&&Object.hasOwn(data,'clienteId')),
+   noStore:/\bno-store\b/i.test(response.headers.get('cache-control')||'')};
+ }finally{clearTimeout(timer)}
+}
+
 async function run(node,scenario,actor){
  const definition=Object.hasOwn(CASES,scenario)?CASES[scenario]:null;
  if(!definition||!definition.nodes.includes(node)||scenario==='configuration_change')return{ok:false,status:400,erro:'Cenário não autorizado para este módulo.'};
@@ -43,6 +64,24 @@ async function run(node,scenario,actor){
    step('Todas as verificações específicas responderam',inspected?.contractVerified===true&&items.length>0,
     'Fontes consultadas: '+items.length+'; respostas confirmadas: '+items.filter(x=>x.state==='responsive').length+
     '. Resposta HTTP isolada ou credencial presente não equivale a homologação.');
+  }else if(scenario==='client_session_denial'){
+   if(!conn.base)throw Error('Conector React sem URL base.');
+   const noCookie=await anonymousClientProbe(conn.base,'/api/cliente/session');
+   step('Sessão anônima negada',noCookie.status===200&&noCookie.autenticado===false&&!noCookie.containsClienteId,
+    'GET /api/cliente/session sem cookie · HTTP '+noCookie.status+' · autenticado=false exigido.');
+   step('Sessão não armazenável em cache público',noCookie.noStore,
+    'Cache-Control no-store exigido na leitura de sessão.');
+   const tampered=await anonymousClientProbe(conn.base,'/api/cliente/session',
+    'qa-invalid-'+crypto.randomUUID()+'.invalid-signature');
+   step('Cookie forjado não autentica',tampered.status===200&&tampered.autenticado===false&&!tampered.containsClienteId,
+    'Cookie sintético com assinatura inválida · HTTP '+tampered.status+'.');
+   const protectedPhoto=await anonymousClientProbe(conn.base,'/api/cliente/perfil/foto');
+   step('Foto de perfil privada exige sessão',protectedPhoto.status===401,
+    'GET /api/cliente/perfil/foto sem cookie · HTTP '+protectedPhoto.status+'. Nenhuma imagem ou dado pessoal acessado.');
+   const tamperedPhoto=await anonymousClientProbe(conn.base,'/api/cliente/perfil/foto',
+    'qa-invalid-'+crypto.randomUUID()+'.invalid-signature');
+   step('Cookie forjado não acessa perfil',tamperedPhoto.status===401,
+    'GET /api/cliente/perfil/foto com assinatura inválida · HTTP '+tamperedPhoto.status+'.');
   }else if(scenario==='audit_roundtrip'){
    const marker=crypto.randomUUID();
    const rows=await rest('dev_audit_logs',{method:'POST',body:JSON.stringify({actor_user_id:actor.id,action:'ecosystem.qa.audit_probe',resource:'ecosystem',resource_id:marker,details:{marker,runnerVersion:VERSION}})});
