@@ -45,9 +45,10 @@
  }
  function actionsHtml(id,catalogado){
   const can=writes();
+  const operational=CONFIGURED.has(id);
   let items=[
    actionButton(id,'refresh','↻ Atualizar informações'),
-   actionButton(id,'test','Testar conexão real',can&&catalogado),
+   actionButton(id,'test','Testar conexão real',can&&catalogado&&operational),
   ];
   if(id==='rd_station'||id==='conta_azul')items.push(actionButton(id,'oauth','Autorizar no provedor (OAuth)',can&&catalogado));
   if(id==='rd_station'){
@@ -55,7 +56,7 @@
    items.push(actionButton(id,'rd-import','Importar RD para Sra. Luck',can&&catalogado));
   }
   if(id==='conta_azul')items.push(actionButton(id,'ca-sync','Sincronizar recebimentos',can&&catalogado));
-  if(catalogado)items.push(actionButton(id,'enable','Validar e ativar',can),actionButton(id,'disable','Desativar',can));
+  if(catalogado&&operational)items.push(actionButton(id,'enable','Validar e ativar',can),actionButton(id,'disable','Desativar',can));
   return '<div class="eco-provider-actions">'+items.join('')+'</div><p class="eco-provider-result" data-eco-provider-result role="status">Nenhuma operação de alteração foi executada.</p>';
  }
  async function fallbackHtml(id,st,entry,events){
