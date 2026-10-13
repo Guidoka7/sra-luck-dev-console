@@ -45,9 +45,10 @@
  }
  function actionsHtml(id,catalogado){
   const can=writes();
+  const operational=CONFIGURED.has(id);
   let items=[
    actionButton(id,'refresh','↻ Atualizar informações'),
-   actionButton(id,'test','Testar conexão real',can&&catalogado),
+   actionButton(id,'test','Testar conexão real',can&&catalogado&&operational),
   ];
   if(id==='rd_station'||id==='conta_azul')items.push(actionButton(id,'oauth','Autorizar no provedor (OAuth)',can&&catalogado));
   if(id==='rd_station'){
@@ -55,7 +56,7 @@
    items.push(actionButton(id,'rd-import','Importar RD para Sra. Luck',can&&catalogado));
   }
   if(id==='conta_azul')items.push(actionButton(id,'ca-sync','Sincronizar recebimentos',can&&catalogado));
-  if(catalogado)items.push(actionButton(id,'enable','Validar e ativar',can),actionButton(id,'disable','Desativar',can));
+  if(catalogado&&operational)items.push(actionButton(id,'enable','Validar e ativar',can),actionButton(id,'disable','Desativar',can));
   return '<div class="eco-provider-actions">'+items.join('')+'</div><p class="eco-provider-result" data-eco-provider-result role="status">Nenhuma operação de alteração foi executada.</p>';
  }
  async function fallbackHtml(id,st,entry,events){
@@ -67,11 +68,16 @@
    '<section class="eco-provider-section"><h4>Credenciais autorizadas</h4>'+credentialHtml(entry,id)+'</section>'+
    '<section class="eco-provider-section"><h4>Auditoria real</h4>'+historyHtml(events,id)+'</section>'+
    actionsHtml(id,false)+'</div>';
-  if(id==='web_push'){
+  if(id==='web_push')await mountVapid(target);
+  return true;
+ }
+ async function mountVapid(target){
+  if(!target?.isConnected)return false;
    const area=document.createElement('section');area.className='eco-provider-section';
    area.innerHTML='<h4>Configuração VAPID · Web Push</h4><p role="status" data-eco-vapid-status>Consultando chaves e assinaturas…</p>';
-   const local=target.querySelector('.eco-provider-inline');
-   local.insertBefore(area,local.querySelector('.eco-provider-actions'));
+   const local=target.querySelector('.eco-provider-inline')||target;
+   const anchor=local.querySelector('.eco-provider-actions');
+   if(anchor)local.insertBefore(area,anchor);else local.append(area);
    const r=await DC.api('/api/admin/integrations/web-push/vapid',{timeout:20000});
    if(!area.isConnected)return true;
    const v=r.ok?r.data:null;
@@ -90,7 +96,6 @@
     btn.dataset.ecoProvider='web_push';btn.dataset.ecoProviderAction=key;btn.disabled=!writes();actions.append(btn);
    }
    form.append(actions);area.append(form);
-  }
   return true;
  }
  async function open(id){
@@ -120,6 +125,7 @@
     eventos:history,rodape:actionsHtml(id,true)};
    const mounted=window.DCIntegracoes.abrir(id,parts,()=>open(id));
    if(!mounted)await fallbackHtml(id,st.ok?st.data:null,entry,events);
+   else if(id==='web_push')await mountVapid(document.querySelector('.dc-overlay .dc-drawer-body'));
   }catch{
    if(seq===loadSequence&&overlay.isConnected)overlay.querySelector('.dc-drawer-body').textContent='Não foi possível confirmar a conexão. Nenhuma alteração está disponível.';
   }
