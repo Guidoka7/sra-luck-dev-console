@@ -125,7 +125,25 @@
     for(const cap of report.capabilities||[])caps.append(el('p','', (cap.available?'◉ ':'○ ')+cap.name+' — '+(cap.available?'Consulta técnica disponível.':'Ainda não confirmada.')));
     content.append(caps);
    }
-   if(allowedOps.has(target))content.append(button('Abrir operações do provedor',()=>window.openEcosystemOperations?.(target)));
+   if(allowedOps.has(target)){
+    const key={'infra-supabase':'supabase','infra-vercel':'vercel','infra-git':'github',
+     'dev-deploy':'vercel','mobile':'stores','mob-android':'stores','mob-ios':'stores',
+     'mob-update':'stores','mob-push':'stores'}[target];
+    const panel=el('div','eco-axis-embedded-ops'),entry=el('section','eco-axis-setting');
+    entry.append(el('strong','','Operações e configurações do provedor · no próprio drawer'));
+    const load=button('Carregar painel técnico',async()=>{
+     if(!key)return;
+     load.disabled=true;panel.replaceChildren(el('p','eco-axis-source','Consultando '+key+' com a fonte real…'));
+     try{
+      const response=await DC.api('/api/infra-scan?mode=module-ops&module='+encodeURIComponent(key),{timeout:30000});
+      if(!panel.isConnected)return;
+      if(!response.ok||!response.data){panel.textContent='Não foi possível confirmar a fonte. Nenhum controle foi habilitado.';return}
+      window.EcoModuleOperations?.render?.(response.data,panel,key,target,true);
+     }catch{panel.textContent='O diagnóstico técnico falhou; configuração não confirmada.'}
+     finally{load.disabled=false}
+    });
+    entry.append(load,panel);content.append(entry);
+   }
    if(report?.editor)content.append(button('Configurar '+report.editor+' aqui no drawer',()=>window.EcoProviderCenter?.open?.(report.editor),authorized('integrations.view')));
   }
   function renderEvidence(){
