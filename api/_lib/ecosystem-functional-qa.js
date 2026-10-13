@@ -98,7 +98,8 @@ async function saveConfiguration(node,patch,baseline,actor){
  if(!keys.length||keys.some(key=>!fields.has(key)||!Object.hasOwn(baseline,key))||Object.keys(baseline).some(key=>!keys.includes(key)))return{ok:false,status:400,erro:'Campos não autorizados.'};
  const normalize=(v,f)=>f.type==='color'?String(v).toUpperCase():v;
  for(const key of keys){const f=fields.get(key),v=patch[key];
-  const valid=f.type==='boolean'?typeof v==='boolean':f.type==='color'?typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v):typeof v==='number'&&Number.isFinite(v)&&v>=f.min&&v<=f.max;
+  const valid=f.type==='boolean'?typeof v==='boolean':f.type==='color'?typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v):
+   typeof v==='number'&&Number.isFinite(v)&&v>=f.min&&v<=f.max&&(f.step!==1||Number.isInteger(v));
   if(!valid)return{ok:false,status:400,erro:'Valor inválido: '+f.label};
   if(Object.is(normalize(v,f),normalize(baseline[key],f)))return{ok:false,status:400,erro:'Uma gravação sem alteração não comprova QA de alteração.'};
  }
