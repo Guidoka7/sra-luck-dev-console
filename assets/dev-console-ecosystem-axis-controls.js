@@ -71,6 +71,8 @@
  }
  function open(id){
   if(!byId[id])return false;
+  const providerFor={ 'int-rd':'rd_station','int-ca':'conta_azul','fin-ca':'conta_azul','int-gemini':'gemini','int-meta':'meta_ads','int-google':'google_calendar','admin-comercial':'rd_station','nav-webpush-vapid':'web_push','nav-webpush-sub':'web_push' };
+  if(providerFor[id]&&window.EcoProviderCenter?.open){void window.EcoProviderCenter.open(providerFor[id]);return true}
   const axisId=axisOf(id),axis=axisId&&profile[axisId];
   if(!axis)return false;
   const target=canonical(id),mode=byId[id]?.viewOnly===true?'Visão vinculada ao módulo '+target:'Contrato técnico '+target;
@@ -95,7 +97,7 @@
   function openNeighbor(targetId){
    const real=canonical(targetId);
    if(!byId[real])return;
-   window.openEcosystemNode?.(real,real,true);
+   window.openEcosystemNode?.(real,real);
   }
   function renderOverview(){
    content.append(el('h3','','Funções reais do eixo'));
@@ -124,7 +126,7 @@
     content.append(caps);
    }
    if(allowedOps.has(target))content.append(button('Abrir operações do provedor',()=>window.openEcosystemOperations?.(target)));
-   if(report?.editor)content.append(button('Abrir editor real do provedor',()=>window.EcoModuleSettings?.openProvider?.(report.editor),authorized('integrations.manage')));
+   if(report?.editor)content.append(button('Configurar '+report.editor+' aqui no drawer',()=>window.EcoProviderCenter?.open?.(report.editor),authorized('integrations.view')));
   }
   function renderEvidence(){
    content.append(el('h3','','Evidência independente por fonte'));
@@ -167,13 +169,7 @@
     wrap.append(b,result);content.append(wrap);
    }
    if(!available)content.append(el('p','eco-axis-warning','Nenhum controle editável foi validado para este eixo. Use os módulos relacionados para inspecionar fontes e pendências.'));
-   if(report?.links?.length){
-    const nav=el('nav','eco-axis-related');nav.setAttribute('aria-label','Abrir serviços relacionados');
-    for(const x of report.links)if(/^[a-z][a-z0-9-]*\.html$/.test(x.href||'')){
-     const link=el('a','dc-btn',x.label+' ↗');link.href=x.href;nav.append(link);
-    }
-    content.append(nav);
-   }
+   // Links para outras páginas não são necessários: cada serviço é operado no próprio drawer.
   }
   function renderQA(){
    content.append(el('h3','','QA e critério de aceite'));
