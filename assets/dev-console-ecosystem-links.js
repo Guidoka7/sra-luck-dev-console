@@ -13,7 +13,7 @@
   return {key,tone:palette[key],target:bad[0]||warn[0]||id,affected:bad.length+warn.length,total:ids.length};
  }
  function svg(tag,attrs,parent){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);parent?.appendChild(el);return el}
- function decorate(nodes,health,selected){
+ function decorate(nodes,health,selected,implementation){
   document.querySelectorAll('#world .node:not(.root)').forEach(g=>{
    const id=g.getAttribute('data-node-id');if(g.querySelector('.eco-node-identity'))return;
    const identity=svg('g',{class:'eco-node-identity','pointer-events':'none','aria-hidden':'true'},g);
@@ -37,7 +37,7 @@
     const activate=e=>{e.stopPropagation();const target=group.dataset.diagnosticTarget;root.ecoFocusConnection?.(target);root.openEcosystemNode?.(target)};
     group.addEventListener('click',activate);group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate(e)}});
    }
-   group.dataset.health=h.key;group.dataset.diagnosticTarget=h.target;group.classList.toggle('selected',id===selected||h.target===selected);
+   group.dataset.health=h.key;group.dataset.implementation=implementation?.(id)?.state||'normal';group.dataset.diagnosticTarget=h.target;group.classList.toggle('selected',id===selected||h.target===selected);
    const labels={ok:'Conexão técnica validada',warn:'Atenção',bad:'Falha',unknown:'Sem evidência completa'};
    const label=(nodes[id]?.title||id)+' — '+labels[h.key]+(h.affected?' · '+h.affected+' módulo(s) em alerta':'')+' · Abrir diagnóstico';
    group.setAttribute('aria-label',label);group.querySelector('title').textContent=label;
