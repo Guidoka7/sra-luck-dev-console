@@ -3,6 +3,7 @@
  const el=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls||'';if(value!=null)e.textContent=value;return e};
  const allowed=permission=>{const u=DC.currentUser;return u?.role==='owner'||u?.permissions?.includes('*')||u?.permissions?.includes(permission)};
  async function openProvider(provider){
+  if(window.EcoProviderCenter?.open){await window.EcoProviderCenter.open(provider);return}
   const [status,credentials]=await Promise.all([DC.api('/api/admin/integrations/status'),DC.api('/api/admin/integrations/credenciais')]);
   // The existing RD drawer consumes these safe status/masked-credential catalogs.
   window.I={status:status.ok?status.data:null,creds:credentials.ok?credentials.data:null};
