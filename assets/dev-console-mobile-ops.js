@@ -95,7 +95,7 @@ function provider(name,p,root){
        const response=await DC.api('/api/infra-scan?mode=mobile-cloud-control',{method:'POST',body:{action,confirmation:typed},timeout:27000});
        feedback.textContent=response.data?.reason||response.error||'Google Cloud não confirmou a operação.';
        if(response.ok){const data=await DC.api('/api/infra-scan?mode=module-ops&module=stores',{timeout:29000});
-        if(data.ok&&root.isConnected)window.renderMobileOps(data.data,root);}
+        if(data.ok&&root.isConnected)window.renderMobileOps(data.data,root,root.dataset.platformContext);}
       }finally{button.disabled=false}
     });controls.append(button);
    }
@@ -164,13 +164,25 @@ function fcmPanel(root){
   btn.disabled=false;
  });inner.append(btn,feedback);details.append(inner);root.append(details);
 }
-function render(data,root){
+function render(data,root,context){
+ context=context||root.dataset.platformContext||'mobile';
+ root.dataset.platformContext=context;
  root.replaceChildren();
  const providers=data?.providers||{};
- root.append(el('p','ops-mobile-heading','Monitoramento de aplicativos e notificações'));
+ const titles={'mob-android':'Android · Play Store, assinatura e FCM',
+  'mob-ios':'iOS · App Store Connect, TestFlight e APNs',
+  'mob-update':'Atualização e compilação',
+  'mob-push':'Firebase · Push nativo'};
+ root.append(el('p','ops-mobile-heading',titles[context]||'Monitoramento de aplicativos e notificações'));
  root.append(el('p','ops-subtle','Fontes autenticadas e consultas explícitas. O Firebase do React é existente no código, mas somente uma autenticação ativa comprova a conexão de diagnóstico.'));
- for(const name of ['firebase','play','apple','cloud'])provider(name,providers[name]||{configured:false},root);
- fcmPanel(root);
+ const allow={
+  'mob-android':['play','firebase','cloud'],
+  'mob-ios':['apple','firebase'],
+  'mob-update':['cloud','play'],
+  'mob-push':['firebase']
+ }[context]||['firebase','play','apple','cloud'];
+ for(const name of allow)provider(name,providers[name]||{configured:false},root);
+ if(allow.includes('firebase'))fcmPanel(root);
  root.append(el('h4','ops-subhead','Publicações e política de atualização'));
  const policy=el('div','ops-mobile-policy');
  row(policy,'Android QA',data?.releasePolicy?.android==='manual_qa'?'Manual · GitHub Actions':'Sem pipeline confirmado');
