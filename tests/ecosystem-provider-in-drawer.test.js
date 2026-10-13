@@ -7,7 +7,7 @@ const {parseHTML}=require('linkedom');
 const src=fs.readFileSync('assets/dev-console-ecosystem-provider-center.js','utf8');
 const axis=fs.readFileSync('assets/dev-console-ecosystem-axis-controls.js','utf8');
 const settings=fs.readFileSync('assets/dev-console-ecosystem-settings.js','utf8');
-function setup(role='owner',catalogAvailable=true){
+function setup(role='owner',catalogAvailable=true,provider='rd_station'){
  const {document,window}=parseHTML('<html><body></body></html>');
  const calls=[],mounts=[];let configured=false;
  const entry={id:'rd_station',campos:[{chave:'client_secret',label:'Client Secret',origem:'nao_configurado',obrigatorio:true,mascara:null}]};
@@ -36,8 +36,8 @@ function setup(role='owner',catalogAvailable=true){
  };
  window.confirm=()=>true;window.prompt=()=>null;window.open=()=>({opener:null,location:{replace(){}},close(){}});
  window.DCIntegracoes={
-  carregar:async()=>({integracoes:catalogAvailable?[{id:'rd_station'}]:[]}),
-  integracao:id=>catalogAvailable&&id==='rd_station'?{id,nome:'RD Station',funcoes:[{id:'importacao',situacao:'disponivel'}]}:null,
+  carregar:async()=>({integracoes:catalogAvailable?[{id:provider}]:[]}),
+  integracao:id=>catalogAvailable&&id===provider?{id,nome:provider,funcoes:[{id:'importacao',situacao:'disponivel'}]}:null,
   abrir:(id,parts,callback)=>{
    mounts.push({id,parts,callback});
    const ov=DC.openDrawer(id,'');
@@ -101,4 +101,25 @@ test('todos os demais módulos permanecem em drawers e não têm links obrigató
  assert.match(settings,/EcoProviderCenter\?\.open/);
  const ops=fs.readFileSync('assets/dev-console-module-ops.js','utf8');
  assert.match(ops,/window\.EcoModuleOperations=\{render,validModules\}/);
+});
+
+test('Web Push com catálogo normal também exibe VAPID e não altera chaves por abertura',async()=>{
+ const m=setup('owner',true,'web_push');
+ await m.window.EcoProviderCenter.open('web_push');
+ assert.equal(m.mounts.length,1,'funções existentes continuam no drawer principal');
+ assert.ok(m.document.querySelector('[data-eco-vapid="subject"]'));
+ assert.equal(m.document.querySelector('[data-eco-vapid="subject"]').value,'mailto:qa@example.com');
+ assert.ok(m.document.querySelector('[data-eco-provider-action="vapid-test"]'));
+ assert.equal(m.document.querySelectorAll('[data-eco-provider-action="vapid-generate"]').length,1);
+ assert.equal(m.calls.filter(x=>x.method!=='GET').length,0);
+});
+test('Meta Ads sem adaptador de validação não recebe controle de ativação nem teste genérico',async()=>{
+ const m=setup('owner',true,'meta_ads');
+ await m.window.EcoProviderCenter.open('meta_ads');
+ assert.equal(m.mounts.length,1);
+ assert.equal(m.document.querySelector('[data-eco-provider-action="enable"]'),null);
+ const testButton=m.document.querySelector('[data-eco-provider-action="test"]');
+ assert.ok(testButton);
+ assert.equal(testButton.disabled,true);
+ assert.ok(m.calls.every(x=>x.method==='GET'));
 });
