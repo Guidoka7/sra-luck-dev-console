@@ -49,6 +49,16 @@ const settings={
  access:{title:'Requisitos de acesso ao app',read:R.rules.path,path:R.rules.path,method:'POST',container:'regras',permission:'sra.admin.write',keys:['appExigeParcela','appExigeProcedimento']},
  eligibility:{title:'Elegibilidade por plano',read:R.rules.path,path:R.rules.path,method:'POST',container:'regras',permission:'sra.admin.write',keys:['percentual12a24x','percentual36x','percentual48a72x']},
  release:{title:'Prazo e limite financeiro',read:R.rules.path,path:R.rules.path,method:'POST',container:'regras',permission:'sra.admin.write',keys:['prazoLiberacaoDiasUteis','tetoMensalOperacional']},
+ notifications:{title:'Automação financeira de notificações',
+   read:R.notifications.path,path:R.notifications.path,method:'PATCH',
+   container:'config',permission:'notifications.manage',
+   warning:'A ativação pode gerar envios pela rotina programada. Revise os destinatários e a estratégia de cobrança antes de salvar.',
+   fields:[
+    {key:'atraso_habilitado',column:'atraso_habilitado',label:'Habilitar avisos automáticos de atraso',type:'boolean'},
+    {key:'frequencia_atraso_horas',column:'frequencia_atraso_horas',label:'Intervalo mínimo entre avisos (horas)',type:'number',min:1,max:720,step:1},
+    {key:'max_tentativas',column:'max_tentativas',label:'Tentativas máximas por processamento',type:'number',min:1,max:10,step:1},
+    {key:'atraso_recorrente_intervalo_dias',column:'atraso_recorrente_intervalo_dias',label:'Recorrência de atraso (dias)',type:'number',min:1,max:30,step:1}
+   ]},
  budget:{title:'Orçamento mensal do painel',read:R.config.path,path:R.config.path,method:'PATCH',container:'configuracoes',permission:'agents.configure',fields:[{key:'metaOrcamentoMensal',column:'meta_orcamento_mensal',label:'Orçamento mensal (R$)',type:'number',min:0,max:1000000000,step:.01}]},
  theme:{title:'Identidade visual do aplicativo',read:R.config.path,path:R.config.path,method:'PATCH',container:'configuracoes',permission:'agents.configure',fields:[{key:'temaCorPrimaria',column:'tema_cor_primaria',label:'Cor principal',type:'color'},{key:'temaCorSecundaria',column:'tema_cor_secundaria',label:'Cor secundária',type:'color'},{key:'temaCorDestaque',column:'tema_cor_destaque',label:'Cor de destaque',type:'color'}]}
 };
@@ -60,7 +70,7 @@ node('cliente-login','Login e perfil',['app','rules','authBoundary'],['Configura
 node('cliente-contrato','Contratos e parcelas',['clients','receivables'],['Conferir cadastro financeiro','Consultar parcelas e vencimentos'],{page:'financeiro.html'});
 node('cliente-jornada','Jornada e agenda',['central','appointments'],['Consultar filas de termos e cirurgia','Conferir agendamento e vínculo com cliente'],{page:'jornada-v46.html'});
 node('cliente-liberacao','Elegibilidade para cirurgia',['rules','forecast'],['Conferir percentual por plano','Consultar previsão de elegibilidade'],{settings:'eligibility'});
-node('cliente-notificacoes','Mensagens da cliente',['notifications','batches'],['Consultar canais e elegibilidade','Configurar segmentação e limites'],{page:'notificacoes.html'});
+node('cliente-notificacoes','Mensagens da cliente',['notifications','batches'],['Consultar canais e elegibilidade','Configurar segmentação e limites'],{page:'notificacoes.html',settings:'notifications'});
 node('admin','Operação administrativa',['overview','clients','staff'],['Consultar cadastros e responsáveis','Acompanhar pendências operacionais']);
 node('admin-clientes','Clientes e pré-cadastro',['clients','rdImports'],['Conferir cadastros sem financeiro','Revisar importações e duplicidades']);
 node('admin-comercial','Comercial e SDR',['rdOptions','staff'],['Consultar funis, etapas e responsáveis','Configurar origem e campos por funil'],{editor:'rd_station'});
@@ -72,7 +82,7 @@ node('fin-contas','Contas a receber',['receivables','summary'],['Consultar parce
 node('fin-ca','Conta Azul — leitura',['providers','catalog'],['Testar OAuth da Conta Azul','Configurar sincronização de recebimentos'],{provider:'conta_azul',editor:'conta_azul'});
 node('fin-conciliacao','Conciliação e divergências',['reconciliation','validations'],['Consultar disponibilidade da conciliação','Revisar comprovantes pendentes'],{page:'financeiro.html'});
 node('fin-liberacao','Regras de liberação',['rules','central'],['Configurar elegibilidade por plano','Conferir termos, quitação e prazo'],{settings:'eligibility'});
-node('fin-campanhas','Campanhas de cobrança',['debtors','batches'],['Consultar funis de inadimplência','Configurar segmentos e teto de envio'],{page:'notificacoes.html'});
+node('fin-campanhas','Campanhas de cobrança',['debtors','batches'],['Consultar funis de inadimplência','Configurar segmentos e teto de envio'],{page:'notificacoes.html',settings:'notifications'});
 node('console','Dev Console',[],['Consultar banco técnico e sessão','Verificar conectores autorizados']);
 node('dev-overview','Visão geral técnica',[],['Consultar banco técnico','Acompanhar saúde dos coletores']);
 node('dev-drawers','Configuração das integrações',['catalog'],['Abrir editor específico do provedor','Conferir funções realmente implementadas'],{page:'integracoes.html'});
