@@ -343,6 +343,7 @@ const moduleProbes={
   // Views are navigation, not new technical integrations or fake evidence.
   // The final card routes to the canonical module contract; no extra API endpoints.
   const visual=byId[viewId||id];
+  if(window.EcoAppDeep?.open(visual?.id||id,id))return;
   if(visual?.viewOnly&&visual.children?.length){
    expanded.add(visual.id);window.ecoFocusConnection?.(visual.id);return;
   }
