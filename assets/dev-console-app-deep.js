@@ -29,7 +29,6 @@
   pending:'Sem prova funcional',
   excluded:'Fora do escopo'
  };
- let seq=0;
  function open(id,canonicalId){
   const node=byId[id];
   if(!node||(!focusTargets.has(id)&&!(node.viewOnly&&node.qaManual)))return false;
@@ -44,13 +43,14 @@
   const children=isGroup?(node.children||[]):[node];
   const openRelated=(n)=>{
    if(n.children?.length){window.ecoFocusConnection?.(n.id);open(n.id,n.id);return}
-   if(n.viewOnly&&n.qaManual){open(n.id,n.targetId);return}
+   if(n.viewOnly&&n.qaManual){window.openEcosystemNode?.(n.targetId);return}
    window.openEcosystemNode?.(n.targetId||n.id);
   };
   function card(n){
    const c=make('article','eco-deep-card');
    const header=make('div','eco-deep-card-heading');
    header.append(make('strong','',n.title));
+   let seq=0;
    const status=make('span','eco-deep-status','Não consultado');
    header.append(status);c.append(header);
    c.append(make('p','eco-deep-card-desc',n.summary||'Consulte o módulo para ver o contrato e a origem da evidência.'));
@@ -87,8 +87,8 @@
       }
       // The existing indicator is updated only from that canonical, authenticated report.
       window.ecoReportNodeEvidence?.(target,report);
-      if(report.configuration&&!manual){
-       const attach=make('button','dc-btn','Carregar campos reais deste módulo');
+      if(report.configuration&&!manual&&!actions.querySelector('[data-real-settings]')){
+       const attach=make('button','dc-btn','Carregar campos reais deste módulo');attach.dataset.realSettings='1';
        attach.type='button';attach.addEventListener('click',()=>{
         attach.remove();window.EcoModuleSettings?.render?.(proof,report);
        });actions.append(attach);
