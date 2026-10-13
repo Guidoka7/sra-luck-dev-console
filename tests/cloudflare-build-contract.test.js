@@ -14,7 +14,10 @@ test('Cloudflare executa build explicito para dist e nao muda o build da Vercel'
  assert.match(config,/"directory"\s*:\s*"\.\/dist"/);
  const vercel=JSON.parse(read('vercel.json'));
  assert.ok(vercel.functions?.['api/infra-scan.js']);
- assert.equal(vercel.outputDirectory,undefined);
+ const isolatedQa=vercel.buildCommand?.includes('check:cloudflare')===true;
+ assert.ok(vercel.outputDirectory===undefined ||
+   (isolatedQa&&vercel.outputDirectory==='dist'),
+  'Preview QA publica dist estatico; projeto Vercel normal preserva Functions.');
 });
 test('verificador impede incluir scripts, API, credenciais, testes ou migrations nos assets',()=>{
  const code=read('scripts/verify-static.mjs');
