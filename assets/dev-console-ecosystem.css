@@ -132,3 +132,55 @@
 @media(prefers-reduced-motion:reduce){
  .graph-container.eco-focused #world .node{transition:none!important}
 }
+
+/* Ecosystem operational centers: no fake action affordances. */
+.eco-axis-drawer{width:min(930px,98vw);background:#081724}
+.eco-axis-drawer .dc-drawer-body{background:#081724;padding:0;overscroll-behavior:contain}
+.eco-axis{padding:19px;display:grid;gap:13px;color:#deebf2;min-height:430px}
+.eco-axis-kicker{margin:0;color:#70dcc5;font:750 10px/1.4 ui-monospace,monospace;letter-spacing:.12em}
+.eco-axis-title{font-size:19px;line-height:1.25;margin:0;color:#edfaf7}
+.eco-axis-intro{font-size:11.5px;line-height:1.7;color:#b4cad4;margin:0}
+.eco-axis-warning{border:1px solid #665b4a;border-radius:9px;background:#28241f;color:#dfc6a4;padding:10px 12px;margin:0;font-size:10.5px;line-height:1.6}
+.eco-axis-source{color:#9cb3c5;font:500 10px/1.5 ui-monospace,monospace;margin:0;overflow-wrap:anywhere}
+.eco-axis-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #2a4a57;padding-bottom:12px}
+.eco-axis-tabs>.dc-btn{border-color:#355563;background:#102433;color:#a6c4d2;flex:1;min-width:110px}
+.eco-axis-tabs>.dc-btn.active{color:#10232c;background:#76e4cb;border-color:#76e4cb}
+.eco-axis-content{display:grid;gap:12px;align-content:start}
+.eco-axis-content>h3{color:#dffcf3;font-size:14px;margin:4px 0}
+.eco-axis-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.eco-axis-card{background:#102733;border:1px solid #2b4d5b;border-radius:11px;padding:13px;display:grid;align-content:start;gap:8px;min-width:0}
+.eco-axis-card>strong{font-size:12px;color:#e4faf5}
+.eco-axis-card>p{font-size:10.5px;line-height:1.6;margin:0;color:#abc5d2}
+.eco-axis-card-actions{display:flex;flex-wrap:wrap;gap:6px}
+.eco-axis-card-actions .dc-btn{font-size:10px;padding:7px 9px}
+.eco-axis-live{background:#102b30;padding:7px 9px;border-radius:7px;color:#c8e8db}
+.eco-axis-summary{display:grid;gap:5px;padding:11px;background:#112d36;border:1px solid #38646d;border-radius:9px}
+.eco-axis-summary strong{color:#d8f7ed;font-size:11px}
+.eco-axis-summary span{font-size:10px;color:#a5c7d2}
+.eco-axis-caps{display:grid;gap:6px}
+.eco-axis-caps p{margin:0;font-size:10.5px;color:#a4becb}
+.eco-axis-checks{display:grid;gap:8px}
+.eco-axis-check{display:grid;grid-template-columns:1fr auto;gap:6px 12px;background:#102536;border:1px solid #274754;border-radius:9px;padding:10px 11px}
+.eco-axis-check strong{font-size:10.5px;color:#dceef1}
+.eco-axis-check small{grid-column:1/-1;font-size:10px;line-height:1.55;color:#b4c9d4;overflow-wrap:anywhere}
+.eco-axis-check-state{font:650 9px/1.4 ui-monospace,monospace;color:#d5b780;text-transform:uppercase}
+.eco-axis-check-state[data-state="responsive"]{color:#7bd9b8}
+.eco-axis-check-state[data-state="error"],.eco-axis-check-state[data-state="unavailable"]{color:#ff7988}
+.eco-axis-muted{color:#879eaf;font-size:10px;line-height:1.6}
+.eco-axis-setting{border:1px solid #2a4657;border-radius:9px;padding:12px;display:grid;justify-items:start;gap:8px;background:#0f2431;min-width:0;width:100%}
+.eco-axis-setting>strong{font-size:11px;color:#e2f4ee}
+.eco-axis-setting-result{width:100%;min-width:0}
+.eco-axis-related{display:flex;gap:7px;flex-wrap:wrap}
+.eco-axis-qa-card{background:#0f2632;border:1px solid #2e5361;border-radius:9px;padding:12px;display:grid;gap:8px;justify-items:start}
+.eco-axis-qa-card strong{font-size:11px;color:#c7f2e1}
+.eco-axis-qa-card p{font-size:10px;line-height:1.6;color:#a4c1cd;margin:0}
+.eco-axis-confirmed{background:#0f332f;color:#97edce;border:1px solid #267c5e;border-radius:8px;padding:10px;font-size:11px}
+.eco-axis-result{overflow-wrap:anywhere}
+.eco-axis-refresh{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding-top:12px;border-top:1px solid #31505e}
+.eco-axis-footer{color:#95b5bc;font-size:10px}
+@media(max-width:640px){
+ .eco-axis{padding:12px}
+ .eco-axis-grid{grid-template-columns:1fr}
+ .eco-axis-tabs>.dc-btn{min-width:calc(50% - 6px)}
+}
+@media(prefers-reduced-motion:reduce){.eco-axis-tabs>.dc-btn{transition:none!important}}
