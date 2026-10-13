@@ -24,10 +24,14 @@ test('DOM connections update in place, keyboard opens failing child, redraw keep
  window.ecoReportNodeEvidence('cliente-login',{node:'cliente-login',state:'partial',checks:[{state:'responsive',level:'connectivity'}]});
  assert.equal(document.querySelector('.eco-link[data-link-target="cliente-login"]').dataset.health,'ok');
  vm.runInContext('toggleAll(true);draw();draw()',ctx);
- assert.equal(document.querySelectorAll('.eco-link').length,66);
- assert.equal(document.querySelectorAll('.eco-link-hit').length,66);
- assert.equal(document.querySelectorAll('.eco-node-identity').length,66);
- assert.equal(document.querySelectorAll('.eco-node-identity image').length,13);
+ const html=fs.readFileSync('mapa-ecossistema.html','utf8');
+ const map=JSON.parse(html.match(/<script type="application\\/json" id="map-data">([\\s\\S]*?)<\\/script>/)[1]);
+ const ids=[];const visit=node=>{ids.push(node.id);(node.children||[]).forEach(visit)};map.branches.forEach(visit);
+ assert.equal(document.querySelectorAll('.eco-link').length,ids.length);
+ assert.equal(document.querySelectorAll('.eco-link-hit').length,ids.length);
+ assert.equal(document.querySelectorAll('.eco-node-identity').length,ids.length);
+ const logos=require('../assets/dev-console-ecosystem-links.js').logos;
+ assert.equal(document.querySelectorAll('.eco-node-identity image').length,ids.filter(id=>logos[id]).length);
  for(const image of document.querySelectorAll('.eco-node-identity image'))assert.ok(fs.existsSync(image.getAttribute('href')));
 });
 
