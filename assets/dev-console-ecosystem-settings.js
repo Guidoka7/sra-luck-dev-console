@@ -72,6 +72,10 @@
    const baseline={...original};
    const list=Object.keys(patch).map(key=>inputs.get(key).field.label).join(', ');
    if(!confirm('Aplicar no aplicativo: '+list+'? Os valores passam a valer após a gravação.'))return;
+   // This specific switch can lead to financial reminders on the next cron run.
+   if(spec.title==='Automação financeira de notificações'&&patch.atraso_habilitado===true){
+    if(window.prompt('Esta configuração pode disparar cobranças automáticas. Digite ATIVAR AVISOS para confirmar:')!=='ATIVAR AVISOS')return;
+   }
    busy=true;changed();
    try{
     // Compare the same fields immediately before writing; never overwrite a concurrent edit silently.
