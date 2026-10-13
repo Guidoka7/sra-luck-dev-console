@@ -4,6 +4,7 @@
 const read=(id,label,path,shape,focus)=>({id,label,path,shape,focus});
 const R={
  ready:read('ready','Prontidão do aplicativo','/api/ready','ready'),
+ authBoundary:{...read('authBoundary','Proteção da sessão da cliente','/api/cliente/session','unauthorized'),expectedStatus:401},
  app:read('app','Acessos, bloqueios e dispositivos','/api/admin/monitoramento-app','object'),
  rules:read('rules','Regras operacionais em vigor','/api/admin/regras-operacionais','rules'),
  clients:read('clients','Cadastro e situação dos contratos','/api/admin/clientes','array:clientes'),
@@ -55,7 +56,7 @@ for(const v of Object.values(settings))if(v.keys)v.fields=v.keys.map(key=>({key,
 const SPEC={};
 function node(id,title,probes,functions,options={}){SPEC[id]={title,feature:title,reads:probes.map(k=>R[k]),functions,scope:'technical',...options}}
 node('cliente','Experiência da cliente',['ready','app','rules'],['Consultar acesso e bloqueios','Conferir requisitos de entrada'],{settings:'access'});
-node('cliente-login','Login e perfil',['app','rules'],['Configurar requisitos de acesso','Identificar bloqueios de sessão'],{settings:'access',acceptance:'Login, expiração e isolamento entre duas contas de teste.'});
+node('cliente-login','Login e perfil',['app','rules','authBoundary'],['Configurar requisitos de acesso','Identificar bloqueios de sessão'],{settings:'access',kind:'feature',acceptance:'Login, expiração e isolamento entre duas contas de teste.'});
 node('cliente-contrato','Contratos e parcelas',['clients','receivables'],['Conferir cadastro financeiro','Consultar parcelas e vencimentos'],{page:'financeiro.html'});
 node('cliente-jornada','Jornada e agenda',['central','appointments'],['Consultar filas de termos e cirurgia','Conferir agendamento e vínculo com cliente'],{page:'jornada-v46.html'});
 node('cliente-liberacao','Elegibilidade para cirurgia',['rules','forecast'],['Conferir percentual por plano','Consultar previsão de elegibilidade'],{settings:'eligibility'});
@@ -126,6 +127,7 @@ for(const spec of Object.values(SPEC)){
 }
 function shapeMatches(data,shape){
  if(!data||typeof data!=='object'||Array.isArray(data))return false;
+ if(shape==='unauthorized')return data.autenticado===false||typeof data.erro==='string';
  if(shape==='ready')return data.ok===true&&data.checks?.database===true;
  if(shape==='rules')return data.regras&&Object.keys(ruleFields).every(key=>typeof data.regras[key]===(ruleFields[key].type==='boolean'?'boolean':'number'));
  if(shape==='marketingGate')return typeof data.configurada==='boolean';

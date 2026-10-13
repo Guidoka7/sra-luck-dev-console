@@ -70,7 +70,8 @@ async function contractChecks(def,actor,context,year){
  return Promise.all(def.reads.map(async source=>{
   const path=source.path.replace('{year}',String(year));
   const r=await memo(context,'remote:'+path,()=>sraFetch(path,{method:'GET',actor:{id:actor.id,role:'viewer'},timeoutMs:10000}));
-  let state=r.notConfigured?'not_configured':!r.ok?([401,403,423].includes(r.status)?'blocked':r.status===404?'missing':'unavailable'):
+  const expectedRejection=source.expectedStatus&&r.status===source.expectedStatus&&shapeMatches(r.data,source.shape);
+  let state=expectedRejection?'responsive':r.notConfigured?'not_configured':!r.ok?([401,403,423].includes(r.status)?'blocked':r.status===404?'missing':'unavailable'):
    !shapeMatches(r.data,source.shape)?'error':r.data.disponivel===false||['aguardando_integracao','awaiting_integration'].includes(r.data.status)?'not_tested':'responsive';
   if(source.id==='config'&&state==='responsive'&&def.configuration?.container==='configuracoes'){
    const valid=def.configuration.fields.every(f=>{const v=r.data.configuracoes?.[f.column];return f.type==='number'?typeof v==='number'&&Number.isFinite(v):typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)});
@@ -207,8 +208,8 @@ async function special(def,context){
     'Consulta de metadados não prova recuperação. Nenhuma restauração foi executada.',
     'procedimento de restauração',{level:'manual'})];
   if(def.kind==='auth')return[result('auth','Autenticação da cliente','not_tested',
-    'Contrato React read-only disponível somente após publicação do PR de capabilities; login real não é testado aqui.',
-    'cliente/login-capabilities',{level:'contract'})];
+    'Não há um contrato de passkey/biometria confirmado no aplicativo publicado. Exige implementação e teste no dispositivo.',
+    'Contrato de autenticação no aplicativo',{level:'contract'})];
   if(def.kind==='qa')return[result('qa','Checklist e QA','not_tested',
     'Somente os cenários com provas na ferramenta de QA podem ser concluídos.',
     'documentação / registro de testes',{level:'manual'})];
@@ -235,13 +236,13 @@ async function inspectNode(nodeId,actor,options={}){
   'mapa / contrato técnico',{level:'manual'}));
  const hasBad=checks.some(x=>['error','unavailable'].includes(x.state)),
   hasMissing=checks.some(x=>['not_configured','blocked','missing','stale','not_tested'].includes(x.state));
- const state=hasBad||hasMissing?'attention':checks.every(x=>x.state==='responsive')?'partial':'pending';
  const contractVerified=checks.every(x=>x.state==='responsive'&&x.level!=='configuration');
+ const state=hasBad||hasMissing?'attention':contractVerified?'partial':'pending';
  return{ok:true,node:id,title:def.title,state,checkedAt,feature:def.feature,
   verification:contractVerified?'Consultas e contratos deste módulo verificados. QA de alteração, usuário e dispositivo ainda precisa dos cenários indicados.':
    'Este módulo tem bloqueios ou testes pendentes; consulte cada fonte antes de alterar configurações.',
   checks,readOnly:true,next:def.next,contractVerified,functionalVerified:false,
-  capabilities:def.functions.map(name=>({name,available:contractVerified,type:'module_operation',detail:def.next})),
+  capabilities:def.functions.map(name=>({name,available:checks.some(x=>x.state==='responsive'&&x.level!=='manual')&&(!def.provider||!name.startsWith('Configurar')||checks.some(x=>x.id==='provider:'+def.provider&&x.state==='responsive')),type:'module_operation',detail:def.next})),
   configuration:def.configuration||null,editor:def.editor||null,
   testAction:null,links:localLinks(def),year};
 }

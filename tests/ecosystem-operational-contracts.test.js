@@ -42,6 +42,7 @@ test('complete run covers all modules and deduplicates shared API sources',async
  const calls=new Map();const api=controller(async path=>{calls.set(path,(calls.get(path)||0)+1);return{ok:false,status:403,data:{}}});
  const report=await api.inspectAll({id:'qa',role:'viewer'},{year:2026});
  assert.equal(report.nodes.length,66);assert.equal(report.counts.total,66);assert.equal(report.counts.functional,0);
+ assert.equal(report.counts.verified+report.counts.attention+report.counts.pending,66);
  assert.ok([...calls.values()].every(count=>count===1));
  assert.ok(report.nodes.every(n=>n.functionalVerified===false));
  assert.ok(!JSON.stringify(report).includes('secret_value'));
@@ -51,4 +52,13 @@ test('rules schema requires every real field and rejects absent/incorrect types'
  assert.equal(shapeMatches({checks:{database:false},ok:true},'ready'),false);
  assert.equal(shapeMatches({itens:[]},'array:itens'),true);
  for(const source of Object.values(R))assert.ok(source.path.startsWith('/api/'));
+});
+
+test('session boundary accepts only the expected unauthenticated rejection',async()=>{
+ const rules={appExigeParcela:true,appExigeProcedimento:false,prazoLiberacaoDiasUteis:5,tetoMensalOperacional:100000,percentual12a24x:60,percentual36x:70,percentual48a72x:80};
+ const api=controller(async path=>path==='/api/cliente/session'?{ok:false,status:401,data:{autenticado:false}}:
+  {ok:true,status:200,data:path.includes('regras-operacionais')?{regras:rules}:{dispositivos:[]}});
+ const report=await api.inspectNode('cliente-login',{id:'qa',role:'viewer'});
+ assert.equal(report.contractVerified,true);assert.equal(report.functionalVerified,false);
+ assert.equal(report.checks.find(c=>c.id==='contract:authBoundary').httpStatus,401);
 });
