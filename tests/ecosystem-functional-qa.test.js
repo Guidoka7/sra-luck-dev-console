@@ -71,3 +71,12 @@ test('todos os 66 módulos têm cenário de QA individual, real e somente leitur
  assert.equal(fail.report.passed,false);
  assert.equal(fail.report.moduleApproved,false);
 });
+
+test('matriz de 66 módulos não declara auditoria persistida apenas por retorno de INSERT',()=>{
+ const source=fs.readFileSync('api/infra-scan.js','utf8');
+ assert.match(source,/dev_audit_logs\?id=eq\./);
+ assert.match(source,/verified\?\.actor_user_id===actor\.id/);
+ assert.match(source,/verified\?\.details\?\.report\?\.asOf===report\.asOf/);
+ assert.match(source,/verified\?\.details\?\.report\?\.counts\?\.total===report\.counts\.total/);
+ assert.match(source,/report\.counts\.total===66/);
+});
