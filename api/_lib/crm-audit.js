@@ -5,7 +5,7 @@
 const { createHash, randomUUID } = require('node:crypto');
 const { json, sameOrigin, methodNotAllowed } = require('./http');
 const { requireSession, hasPermission } = require('./rbac');
-const { rest } = require('./supabase');
+const { rest, audit } = require('./supabase');
 const { sraConnection } = require('./sra-config');
 
 const JOB='crm.sync.audit';
@@ -134,7 +134,12 @@ async function handler(req,res,cronAuthorized){
  }
  if(req.method==='POST'&&!sameOrigin(req))return json(res,403,{erro:'Origem não autorizada.'});
  const actor=await requireSession(req,res,req.method==='GET'?'audit.view':'agents.run');if(!actor)return;
- try{return json(res,200,req.method==='GET'?{...await history(),canRun:hasPermission(actor,'agents.run')}:await run({actor}));}
+ try{
+  if(req.method==='GET')return json(res,200,{...await history(),canRun:hasPermission(actor,'agents.run')});
+  const result=await run({actor});
+  await audit({actor_user_id:actor.id,action:'crm.audit.manual',resource:'rd_station',details:{run_id:result.id,status:result.status||'duplicado',readonly:true}});
+  return json(res,result.ok?200:503,result);
+ }
  catch{return json(res,503,{ok:false,codigo:'CRM_AUDIT_UNAVAILABLE'});}
 }
 module.exports={JOB,ENDPOINTS,localDay,dayId,evaluate,readJson,capture,run,history,handler};
