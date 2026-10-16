@@ -5,6 +5,7 @@ const { json } = require('./http');
 const ROLE_PERMISSIONS = {
   owner: ['*'],
   developer: [
+    'ai.execute',
     'monitoring.view','infrastructure.view','incidents.manage','agents.run','agents.configure','jobs.view',
     'v46.inspect','v46.correct','finance.inspect','finance.correct','app.inspect','app.correct',
     'notifications.view','notifications.manage','integrations.view','integrations.manage',

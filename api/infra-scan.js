@@ -82,6 +82,7 @@ async function persistScan(overview){
 }
 module.exports=async function handler(req,res){
  const mode=String(req.query?.mode||'scan');
+ if(mode==='ai-connections')return require('./_lib/ai-connections').handler(req,res);
  if(mode==='bi')return require('./_lib/bi').handler(req,res);
  if(mode==='observability')return require('./_lib/observability-integrations').handler(req,res);
  if(mode==='ecosystem-cities')return require('./_lib/ecosystem-cities')(req,res);
