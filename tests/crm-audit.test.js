@@ -67,3 +67,11 @@ test('erro na coleta persiste failed sem vazamento de informações pessoais',as
  assert.equal(patch.details.error_code,'CRM_TEST_ERROR');
  assert.equal(JSON.stringify(patch).includes('CPF email'),false);
 });
+
+test('não trata progresso incompleto nem execução antiga como saudável',()=>{
+ const p={...progress(),lidas:null};
+ const r=audit.evaluate(p,list(),new Date('2026-10-19T13:00:00Z'));
+ assert.equal(r.status,'warning');
+ assert.ok(r.problemas.includes('PROGRESSO_INCOMPLETO'));
+ assert.ok(r.problemas.includes('SEM_EXECUCAO_RECENTE'));
+});
