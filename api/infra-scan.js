@@ -206,7 +206,7 @@ module.exports=async function handler(req,res){
    let input;try{input=await body(req)}catch(e){return json(res,e.statusCode||400,{erro:'Payload inválido.'})}
    const key=String(input?.key||'').trim(),action=String(input?.action||'save');
    // QA recipient can only be changed by the Firebase enrollment endpoint.
-   if(['MOBILE_FIREBASE_QA_DEVICE_TOKEN','MOBILE_FIREBASE_QA_DEVICE_SHA256'].includes(key))
+   if(key.startsWith('MOBILE_FIREBASE_QA_'))
     return json(res,403,{ok:false,erro:'Cadastre o aparelho QA somente no painel Firebase.',codigo:'QA_VAULT_DIRECT_WRITE_DENIED'});
    try{
     if(action==='remove'){await removeSecret(key);await audit({actor_user_id:actor.id,action:'connector_secret.remove',resource:'connector_secret',resource_id:key,details:{}});return json(res,200,{ok:true,groups:await catalogStatus()})}
