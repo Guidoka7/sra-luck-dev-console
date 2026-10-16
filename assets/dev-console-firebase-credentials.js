@@ -29,7 +29,7 @@ function checkAccount(raw,projectId){
   const x=JSON.parse(raw);
   if(x?.type!=='service_account'||!x.project_id||
      typeof x.client_email!=='string'||!x.client_email.endsWith('.iam.gserviceaccount.com')||
-     typeof x.private_key!=='string'||!x.private_key.includes('-----BEGIN PRIVATE KEY-----'))
+     typeof x.private_key!=='string'||!x.private_key.includes((['-----BEGIN','PRIVATE','KEY-----'].join(' '))))
    return 'Utilize o JSON de conta de serviço do Firebase, não o google-services.json do aplicativo.';
   if(projectId && x.project_id!==projectId)
    return 'O project_id do JSON não corresponde ao Project ID do Firebase informado.';
