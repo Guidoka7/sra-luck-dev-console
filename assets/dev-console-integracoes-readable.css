@@ -22,3 +22,18 @@
 .dc-int-firebase-brand img{width:40px;height:40px;flex:none;object-fit:contain;border-radius:10px;background:#fff;padding:5px}
 .ops-mobile-provider-head .ops-mobile-firebase-mark{width:29px;height:29px;object-fit:contain;flex:none;background:#fff;padding:3px;border-radius:7px}
 @media(max-width:580px){.dc-int-readable-facts{grid-template-columns:1fr}}
+
+/* Entrada direta de credenciais Firebase; mantém o tema do painel. */
+.dc-fcm-credentials-heading h4{font-size:14px;margin:0 0 6px;color:var(--dc-text,#eff5fa)}
+.dc-fcm-credentials-heading p{font-size:11px;line-height:1.65;color:var(--dc-text-muted,#adbac7);margin:0 0 12px}
+.dc-fcm-secret-form{display:grid;gap:13px;margin:12px 0 16px}
+.dc-fcm-secret-field{border:1px solid var(--line,#304b5d);border-radius:11px;padding:13px;min-width:0}
+.dc-fcm-secret-field-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.dc-fcm-secret-field-head label{font-size:12px;font-weight:700;color:var(--dc-text,#eff5fa)}
+.dc-fcm-secret-state{font-size:10px;color:var(--dc-text-muted,#adbac7)}
+.dc-fcm-secret-field .dc-input{width:100%;max-width:100%;box-sizing:border-box}
+.dc-fcm-secret-field textarea{resize:vertical;min-height:135px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.5}
+.dc-fcm-secret-field .dc-int-readable-note{font-size:11px;margin:8px 0}
+.dc-fcm-secret-controls{margin-top:10px;display:flex;justify-content:flex-end}
+.dc-fcm-secret-field .ops-mobile-secret-feedback{margin:9px 0 0;white-space:normal;overflow-wrap:anywhere}
+.dc-int-firebase-summary [data-fcm-open-credentials]{margin-top:4px}
