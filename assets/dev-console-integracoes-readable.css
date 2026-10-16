@@ -1,0 +1,21 @@
+
+/* Resumos operacionais legíveis sem alterar a identidade visual do Console. */
+.dc-int-readability{border-left:2px solid var(--dc-border,#455e72);padding:9px 11px;margin:9px 0 11px;background:rgba(123,153,173,.055);border-radius:0 9px 9px 0}
+.dc-int-readability strong{display:block;font-size:12px;margin-bottom:4px;line-height:1.5;color:var(--dc-text,#eff5fa)}
+.dc-int-readability p{font-size:11px;line-height:1.6;margin:0;color:var(--dc-text-muted,#b4c1cd)}
+.dc-int-readability.is-warn{border-color:#c59e59}.dc-int-readability.is-bad{border-color:#d47979}.dc-int-readability.is-ok{border-color:#5ea98d}
+.dc-int-tech-details{margin:10px 0;border-top:1px solid var(--dc-border,#304b5d);padding-top:10px}
+.dc-int-tech-details summary{font-size:11px;color:var(--dc-text-muted,#b4c1cd);cursor:pointer}
+.dc-int-tech-details pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:10px;line-height:1.5;max-height:180px;overflow:auto;padding:10px;background:rgba(0,0,0,.1);border-radius:8px}
+.dc-int-firebase-summary{border:1px solid var(--dc-border,#304b5d);border-radius:14px;padding:16px;background:rgba(255,255,255,.02)}
+.dc-int-firebase-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.dc-int-firebase-head strong{font-size:14px}.dc-int-firebase-head span{font-size:11px;color:#e6c48b}
+.dc-int-firebase-summary p{font-size:12px;line-height:1.7;color:var(--dc-text-muted,#b4c1cd);margin:12px 0}
+.dc-int-readable-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dc-int-readable-facts>div{border:1px solid var(--dc-border,#304b5d);border-radius:9px;padding:10px}
+.dc-int-readable-facts small{display:block;color:var(--dc-text-muted,#b4c1cd);font-size:10px;margin-bottom:5px}
+.dc-int-readable-facts b{display:block;font-size:11px;overflow-wrap:anywhere}
+.dc-int-firebase-summary .dc-int-readable-note{font-size:11px;opacity:.8}
+[data-firebase-tools]{min-width:0}
+[data-firebase-tools] .ops-mobile-provider{margin-top:0}
+@media(max-width:580px){.dc-int-readable-facts{grid-template-columns:1fr}}
