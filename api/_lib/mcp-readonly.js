@@ -83,7 +83,13 @@ function summarizeMonitoring(rows) {
     observacao: 'Últimos registros conhecidos; podem estar desatualizados. Ausência de alerta não garante integridade.'
   };
 }
+function enforceSourceIsolation() {
+  // Preview inherits production-connected credentials from the Vercel project.
+  // Never read CRM or the Dev Console database from a preview MCP deployment.
+  if (process.env.VERCEL_ENV !== 'production') throw new Error('MCP_SOURCE_ISOLATED');
+}
 async function monitoring() {
+  enforceSourceIsolation();
   const rows = await rest('dev_infra_scans?select=source,status,observed_at&order=observed_at.desc&limit=60', { method:'GET' });
   return summarizeMonitoring(rows);
 }
@@ -105,11 +111,11 @@ async function createProtocolHandler() {
     server.registerTool('crm_sync_progress', {
       description:'Consultar o progresso atual da sincronização RD Station → Sra. Luck. Somente contagens e regras; NÃO comprova paridade por ID.',
       inputSchema:z.object({}),annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}
-    }, readonlyTool(async () => summarizeAudit(await capture())));
+    }, readonlyTool(async () => {enforceSourceIsolation(); return summarizeAudit(await capture());}));
     server.registerTool('crm_audit_history', {
       description:'Ler até 14 auditorias agendadas da sincronização, com estados, contagens e alertas sanitizados.',
       inputSchema:z.object({}),annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}
-    }, readonlyTool(async () => summarizeHistory(await history())));
+    }, readonlyTool(async () => {enforceSourceIsolation(); return summarizeHistory(await history());}));
     server.registerTool('system_monitoring_status', {
       description:'Listar somente estados e horários de verificações técnicas registradas no Dev Console. Não varre os sistemas.',
       inputSchema:z.object({}),annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}
