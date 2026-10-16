@@ -1,4 +1,3 @@
-.github/
 docs/
 *.md
 VALIDATION*.json
@@ -9,6 +8,5 @@ BUILD-MANIFEST.json
 
 api/infra-supabase.js
 api/infra-vercel.js
-wrangler.jsonc
 .assetsignore
 dist/
