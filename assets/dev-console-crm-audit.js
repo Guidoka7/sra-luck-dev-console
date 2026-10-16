@@ -13,6 +13,10 @@
     ETAPA_DESCONHECIDA:'Estado de etapa não reconhecido',
     FALHAS_RECENTES:'Execuções com falha nas últimas 24 horas',
     SEM_EXECUCOES:'Nenhum histórico de execução disponível',
+    SEM_EXECUCAO_RECENTE:'Última execução registrada há mais de 48 horas',
+    DATA_EXECUCAO_INVALIDA:'Data da última execução inválida',
+    ULTIMA_EXECUCAO_FALHOU:'A última execução da importação falhou',
+    PROGRESSO_INCOMPLETO:'Métricas de progresso indisponíveis',
     REVISAO_NAO_VERIFICADA:'Não foi possível consultar revisões',
     REVISAO_PENDENTE:'Negociações aguardando revisão'
   };
