@@ -83,6 +83,7 @@ async function persistScan(overview){
 module.exports=async function handler(req,res){
  const mode=String(req.query?.mode||'scan');
  if(mode==='bi')return require('./_lib/bi').handler(req,res);
+ if(mode==='observability')return require('./_lib/observability-integrations').handler(req,res);
  if(mode==='ecosystem-cities')return require('./_lib/ecosystem-cities')(req,res);
  res.setHeader('x-request-id',requestId(req));
 
@@ -399,6 +400,7 @@ module.exports=async function handler(req,res){
 
  if(!['GET','POST'].includes(req.method))return methodNotAllowed(res,['GET','POST']);
  const cron=await cronAuthorized(req);
+ if(req.method==='POST'&&!cron&&!sameOrigin(req))return json(res,403,{erro:'Origem não autorizada.',codigo:'ORIGIN_DENIED'});
  if(req.method==='GET'&&!cron)return json(res,401,{erro:'Execução agendada não autorizada.',codigo:'CRON_UNAUTHORIZED'});
  let actor=null;if(!cron){actor=await requireSession(req,res,'agents.run');if(!actor)return}
  try{
@@ -417,4 +419,3 @@ module.exports=async function handler(req,res){
   return json(res,500,{erro:'Falha ao executar o Infrastructure & Resource Guardian.',codigo:'INFRA_SCAN_FAILED',detalhe:null});
  }
 };
-
