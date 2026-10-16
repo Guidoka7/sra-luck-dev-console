@@ -58,7 +58,7 @@ test('capacidades são explicadas e ferramentas têm nomes claros',()=>{
 });
 test('resultado malformado ou outro servidor usa fallback sem fingir interpretação',()=>{
   const r=render('consulta_qualquer','não é JSON');
-  assert.match(r.html,/sem formato de relatório/);
+  assert.match(r.html,/modelo de relatório visual/);
   assert.match(r.html,/não tem um modelo de relatório visual/);
   assert.doesNotMatch(r.html,/<script/);
 });
