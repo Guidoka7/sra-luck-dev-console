@@ -28,7 +28,7 @@ test('cursor incompleto, revisão e erro recente geram atenção mesmo sem falha
  const l={...list(),aguardandoRevisao:3,importacoes:[{status:'erro',erro:'erro na origem',iniciado_em:'2026-10-16T11:00:00Z'}]};
  const r=audit.evaluate(p,l,new Date('2026-10-16T13:00:00Z'));
  assert.equal(r.status,'warning');
- assert.deepEqual(r.problemas.sort(),['FALHAS_RECENTES','PASSADA_INCOMPLETA','REVISAO_PENDENTE'].sort());
+ assert.deepEqual(r.problemas.sort(),['FALHAS_RECENTES','ULTIMA_EXECUCAO_FALHOU','PASSADA_INCOMPLETA','REVISAO_PENDENTE'].sort());
 });
 test('sem evidência de execução é bloqueio explícito; campos incompletos não ficam verdes',()=>{
  assert.throws(()=>audit.evaluate(progress(),{disponivel:false,importacoes:[]}),/CRM_EVIDENCE_INCOMPLETE/);
