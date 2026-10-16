@@ -22,7 +22,13 @@ A credencial do app PostHog conectado ao ChatGPT não é exportável ao runtime 
 1. Publicar frontend e backend juntos na Vercel do Console.
 2. Criar uma chave pessoal de leitura, restrita ao projeto 604507, com os escopos
    necessários aos endpoints Project Retrieve e Query (project:read e query:read).
-3. Salvar no próprio Console: Integrações > PostHog > Configuração.
+3. Salvar no próprio Console: Integrações > PostHog > Chave de acesso.
+   Sem chave configurada, o drawer abre diretamente o cadastro. Cole a chave
+   e selecione Salvar no cofre e verificar; a validação é executada em seguida.
+   Projeto/região ficam preenchidos em opções avançadas. O campo da chave é limpo
+   após o envio; a resposta distingue chave salva de conexão operacional.
+   A aba permanece visível para quem não pode gerenciar conectores, com explicação
+   da permissão necessária e sem disponibilizar um campo de segredo.
    Usar POSTHOG_PERSONAL_API_KEY (phx_), POSTHOG_PROJECT_ID e POSTHOG_API_HOST.
 4. Selecionar Verificar evidências. Credencial salva não equivale a integração validada.
 5. Publicar a instrumentação do aplicativo (PR #206 no sra-luck-react) e confirmar

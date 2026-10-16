@@ -99,3 +99,49 @@ test('editor universal encaminha os novos provedores ao controle real',()=>{
  window.openProvider('posthog');window.openProvider('guardian');
  assert.deepEqual(opened,['posthog','guardian']);
 });
+test('cadastro da chave aparece na navegação real do drawer e abre por padrão',async()=>{
+ const {window}=parseHTML('<html><body></body></html>');
+ const writes=[];
+ const esc=x=>String(x??'').replace(/[<>&"]/g,'');
+ const DC={esc,chip:x=>'<span>'+esc(x)+'</span>',toast:()=>{},action:async(button,fn)=>{button.disabled=true;try{return await fn()}finally{button.disabled=false}},dateTimeFmt:new Intl.DateTimeFormat('pt-BR'),api:async(url,init)=>{if(init?.method==='POST')writes.push({url,body:init.body});return({ok:true,data:{
+  podeConfigurar:true,integracoes:[{id:'posthog',nome:'PostHog',estado:'nao_configurada',credenciaisConfiguradas:false,projectId:'604507',metrics:null}],history:[],
+ }})},openDrawer(title,html,options){
+  const ov=window.document.createElement('div');ov.innerHTML='<aside class="dc-drawer"><div class="dc-drawer-body">'+html+'</div><footer>'+options.footer+'</footer></aside>';
+  window.document.body.appendChild(ov);return ov;
+ }};
+ const context={window,document:window.document,Date,DC,console};
+ const openOriginal=DC.openDrawer;
+ DC.openDrawer=(...args)=>{const ov=openOriginal(...args);ov.querySelector('.dc-drawer-body').scrollTo=()=>{};return ov};
+ vm.createContext(context);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/dev-console-integracoes.js'),'utf8'),context);
+ context.DCIntegracoes=window.DCIntegracoes;
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../assets/dev-console-observability.js'),'utf8'),context);
+ await window.DCObservability.load();await window.DCObservability.open('posthog');
+ const tab=window.document.querySelector('[data-aba="credenciais"]');
+ assert.ok(tab,'a aba precisa existir na navegação do drawer compartilhado');
+ assert.equal(tab.textContent,'Chave de acesso');
+ assert.equal(tab.getAttribute('aria-selected'),'true');
+ const form=window.document.querySelector('[data-posthog-form]');
+ assert.ok(form);assert.equal(form.closest('[data-painel]').hidden,false);
+ assert.match(form.textContent,/Salvar no cofre e verificar/);
+ assert.ok(form.querySelector('details input[name="project"]'));
+ const key=form.querySelector('[name="key"]');key.value='phx_qa_only';
+ Object.defineProperty(form,'elements',{value:{key,project:form.querySelector('[name="project"]'),host:{value:'https://us.posthog.com'}}});
+ form.dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true}));
+ for(let n=0;n<20&&writes.length<4;n++)await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(writes.map(x=>x.url),['/api/connections-secrets','/api/connections-secrets','/api/connections-secrets','/api/observability-integrations']);
+ assert.equal(writes[2].body.key,'POSTHOG_PERSONAL_API_KEY');
+ assert.equal(writes[3].body.action,'verify');
+ assert.equal(key.value,'');
+});
+test('sem permissão o cadastro continua localizável, com instrução e sem campo de segredo',async()=>{
+ const {window}=parseHTML('<html><body></body></html>');
+ let tabs;
+ const DC={esc:x=>String(x??''),dateTimeFmt:new Intl.DateTimeFormat('pt-BR'),chip:()=>'',api:async()=>({ok:true,data:{podeConfigurar:false,integracoes:[{id:'posthog',nome:'PostHog',metrics:null}],history:[]}})};
+ const DCIntegracoes={abrirLivre(id,name,items){tabs=items;return window.document.createElement('div')}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/dev-console-observability.js'),'utf8'),{window,document:window.document,Date,DC,DCIntegracoes});
+ await window.DCObservability.load();await window.DCObservability.open('posthog');
+ const config=tabs.find(x=>x[0]==='credenciais');assert.ok(config);
+ assert.match(config[2],/Seu perfil permite acompanhar/);
+ assert.equal(config[2].includes('type="password"'),false);
+});

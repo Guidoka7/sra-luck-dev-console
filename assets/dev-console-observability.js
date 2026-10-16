@@ -48,14 +48,19 @@
       ${Array.isArray(x.history)?table('Histórico de coletas do Guardian',['Coletado em','Situação registrada'],x.history.map(h=>[when(h.observedAt),h.status])):''}`;
   }
   function configBody(x) {
-    if (!latest?.podeConfigurar) return '<p class="dc-observe-muted">Somente owner ou developer pode alterar as credenciais técnicas.</p>';
+    if (!latest?.podeConfigurar) return '<div class="dc-observe-note"><strong>Seu perfil permite acompanhar a integração, mas não cadastrar a chave.</strong><p>Entre com um perfil owner/developer ou com a permissão de gerenciar conectores para salvar no cofre.</p><a class="dc-btn" href="dev-acessos.html">Ver acessos do Console</a></div>';
     return `<form class="dc-observe-form" data-posthog-form autocomplete="off">
-      <p class="dc-observe-muted">Crie uma chave pessoal no PostHog restrita a este projeto, com project:read e query:read. A conexão PostHog do ChatGPT não fornece essa credencial ao Console.</p>
-      <label>ID do projeto<input class="dc-input" name="project" inputmode="numeric" pattern="[0-9]{1,12}" value="${esc(x.projectId||'604507')}" required></label>
-      <label>Região<select class="dc-input" name="host"><option value="https://us.posthog.com"${String(x.projectUrl||'').startsWith('https://eu.')?'':' selected'}>US</option><option value="https://eu.posthog.com"${String(x.projectUrl||'').startsWith('https://eu.')?' selected':''}>EU</option></select></label>
-      <label>Chave pessoal de leitura<input class="dc-input" type="password" name="key" placeholder="${x.credenciaisConfiguradas?'Deixe em branco para manter a chave':'phx_…'}" autocomplete="new-password" spellcheck="false"></label>
-      <div class="dc-observe-actions"><button class="dc-btn primary" type="submit">Salvar configuração</button>${x.credenciaisConfiguradas?'<button class="dc-btn" type="button" data-observe-action="remove-key">Remover chave do cofre</button>':''}</div>
-      <p class="dc-observe-muted">Salvar não valida a integração. Depois, execute “Verificar evidências”. Remover do cofre não remove uma chave configurada por variável de ambiente.</p>
+      <h3>${x.credenciaisConfiguradas?'Atualizar chave de acesso':'Cadastrar chave no cofre'}</h3>
+      <p class="dc-observe-muted">Cole a chave pessoal de leitura do PostHog. Ela será guardada no cofre e a conexão será verificada em seguida.</p>
+      <label>Chave de leitura<input class="dc-input" type="password" name="key" placeholder="${x.credenciaisConfiguradas?'Cole uma nova chave ou deixe em branco para manter':'Cole aqui sua chave phx_…'}" autocomplete="new-password" spellcheck="false" autocapitalize="none" aria-describedby="posthog-key-help"></label>
+      <p class="dc-observe-muted" id="posthog-key-help">Ainda não tem a chave? <a href="https://us.posthog.com/settings/user-api-keys" target="_blank" rel="noopener noreferrer">Criar chave no PostHog</a>. Restrinja ao projeto ${esc(x.projectId||'604507')}, com project:read e query:read. Use a chave pessoal phx_.</p>
+      <details class="dc-observe-advanced"><summary>Projeto e região · opções avançadas</summary>
+        <label>ID do projeto<input class="dc-input" name="project" inputmode="numeric" pattern="[0-9]{1,12}" value="${esc(x.projectId||'604507')}" required></label>
+        <label>Região<select class="dc-input" name="host"><option value="https://us.posthog.com"${String(x.projectUrl||'').startsWith('https://eu.')?'':' selected'}>US</option><option value="https://eu.posthog.com"${String(x.projectUrl||'').startsWith('https://eu.')?' selected':''}>EU</option></select></label>
+      </details>
+      <div class="dc-observe-actions"><button class="dc-btn primary" type="submit">Salvar no cofre e verificar</button>${x.credenciaisConfiguradas?'<button class="dc-btn" type="button" data-observe-action="remove-key">Remover chave do cofre</button>':''}</div>
+      <p data-posthog-result role="status" aria-live="polite"></p>
+      <p class="dc-observe-muted">A chave nunca é exibida de volta. Remover do cofre não remove uma chave configurada por variável de ambiente.</p>
     </form>`;
   }
   function liveHtml(x) {
@@ -69,7 +74,7 @@
     const x=latest.integracoes.find(x=>x.id===id);
     if (!x) return;
     const tabs=[['visao','Evidências',`<div data-observe-live="${id}" aria-live="polite">${liveHtml(x)}</div>`]];
-    if(id==='posthog')tabs.push(['config','Configuração',configBody(x)]);
+    if(id==='posthog'){const tab=['credenciais','Chave de acesso',configBody(x)];if(!x.credenciaisConfiguradas)tabs.unshift(tab);else tabs.push(tab);}
     const history = latest.history?.filter(h=>h.action==='observability.verify'||(id==='guardian'?h.action==='infra.guardian.scan':String(h.resourceId||'').startsWith('POSTHOG_')));
     tabs.push(['historico','Auditoria',Array.isArray(history)?table('Registros recentes do Console',['Quando','Ação','Configuração'],history.map(h=>[when(h.createdAt),h.action,h.resourceId||'—'])):'<p class="dc-observe-muted">Auditoria indisponível ou sem permissão de leitura.</p>']);
     const footer=`<button class="dc-btn" data-observe-action="verify">Verificar evidências</button>
@@ -77,6 +82,7 @@
       ${id==='guardian'?'<a class="dc-btn" href="infraestrutura.html">Infraestrutura</a>':''}
       ${id==='posthog'&&x.projectUrl?`<a class="dc-btn" href="${esc(x.projectUrl)}" target="_blank" rel="noopener noreferrer">Abrir PostHog</a>`:''}`;
     const ov=DCIntegracoes.abrirLivre(id,x.nome,tabs,footer);
+    if(id==='posthog'&&!x.credenciaisConfiguradas)ov?.querySelector('[data-aba="credenciais"]')?.click();
     ov?.addEventListener('click',async e=>{
       const b=e.target.closest('[data-observe-action]');if(!b)return;
       const action=b.dataset.observeAction;
@@ -103,12 +109,28 @@
       if(!/^[0-9]{1,12}$/.test(project)||!['https://us.posthog.com','https://eu.posthog.com'].includes(host)||key&&!/^phx_[A-Za-z0-9_-]+$/.test(key))return DC.toast('Confira projeto, região e chave pessoal phx_.',true);
       if(!key&&!x.credenciaisConfiguradas)return DC.toast('Informe a chave pessoal de leitura.',true);
       const values=[['POSTHOG_PROJECT_ID',project],['POSTHOG_API_HOST',host],...(key?[['POSTHOG_PERSONAL_API_KEY',key]]:[])];
+      if(button.disabled)return;
+      const feedback=form.querySelector('[data-posthog-result]');
+      feedback.textContent='Salvando no cofre…';
+      let verification=null;
       const r=await DC.action(button,async()=>{
         for(const [name,value]of values){const result=await DC.api('/api/connections-secrets',{method:'POST',body:{action:'save',key:name,value}});if(!result.ok)return result;}
+        x.credenciaisConfiguradas=true;
+        form.elements.key.value='';
+        form.elements.key.placeholder='Cole uma nova chave ou deixe em branco para manter';
+        feedback.textContent='Chave salva. Verificando a conexão…';
+        verification=await DC.api('/api/observability-integrations',{method:'POST',body:{action:'verify'},timeout:30000});
+        if(verification.ok)latest=verification.data;
         return{ok:true};
-      },{success:'Configuração salva. Verifique as evidências.'});
+      });
       form.elements.key.value='';
-      if(r?.ok){await refreshPage?.();if(document.body.contains(ov))await open(id);}
+      if(r?.ok){
+        const status=verification?.data?.integracoes?.find(item=>item.id==='posthog');
+        const message=verification?.ok?'Chave salva no cofre. '+(status?.detalhes||'Consulta concluída.'):'Chave salva no cofre; não foi possível verificar a conexão agora.';
+        feedback.textContent=message;DC.toast(message,!status?.conexaoLiveVerificada);
+        if(!verification?.ok)await load();
+        await refreshPage?.();
+      }else feedback.textContent='Não foi possível concluir o cadastro. Confira a mensagem de erro e tente novamente.';
     });
   }
   async function test(id,button) {
