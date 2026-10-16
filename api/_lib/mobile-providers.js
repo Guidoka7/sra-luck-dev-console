@@ -67,6 +67,52 @@ async function fcmDryRun(deviceToken){
    reason:response.ok?'Solicitação FCM validada (validate_only). Nenhuma notificação foi enviada; a entrega no aparelho ainda exige QA.':'FCM recusou a validação. Verifique token de teste, IAM e projeto do Firebase.'};
  }catch(e){return{ok:false,validateOnly:true,sent:false,reason:'Falha segura ao executar o dry-run: '+errorInfo(e)}}
 }
+/**
+ * The only real send supported by Dev Console: fixed QA notification to ONE
+ * specifically authorised token. Audience checks and auditing live in fcm-qa.js.
+ * Never take notification title/body or extra recipients from the client.
+ */
+async function fcmRealSend(deviceToken){
+ if(!/^[A-Za-z0-9_:\-.]{32,4096}$/.test(deviceToken||'')){
+  return {ok:false,acceptedByFcm:false,code:'INVALID_TEST_TOKEN',reason:'Token FCM inválido.'};
+ }
+ const [projectId,secret]=await Promise.all([
+  getSecret('MOBILE_FIREBASE_PROJECT_ID'),getSecret('MOBILE_FIREBASE_SERVICE_ACCOUNT_JSON')
+ ]);
+ const account=parseAccount(secret,projectId||undefined);
+ if(!account||!GOOGLE_PROJECT.test(projectId||'')){
+  return {ok:false,acceptedByFcm:false,code:'NOT_CONFIGURED',reason:'Firebase não está configurado corretamente no cofre.'};
+ }
+ try{
+  const token=await googleAccess(account,'https://www.googleapis.com/auth/firebase.messaging');
+  const response=await fetch('https://fcm.googleapis.com/v1/projects/'+encodeURIComponent(projectId)+'/messages:send',{
+   method:'POST',signal:AbortSignal.timeout(timeout),redirect:'error',
+   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:JSON.stringify({
+    message:{
+     token:deviceToken,
+     notification:{title:'Sra. Luck — Teste de notificação',body:'Sua conexão com o Firebase está funcionando!'},
+     android:{priority:'high'}
+    }
+   })
+  });
+  if(!response.ok)return{
+   ok:false,acceptedByFcm:false,httpStatus:response.status,code:'QA_FCM_REJECTED',
+   reason:'Firebase recusou o envio. Confira a permissão e o projeto FCM. Não repita automaticamente.'
+  };
+  const payload=await response.json().catch(()=>({}));
+  if(typeof payload?.name!=='string'||!payload.name.startsWith('projects/'+projectId+'/messages/')){
+   return {ok:false,acceptedByFcm:false,httpStatus:response.status,code:'QA_FCM_RESPONSE_UNVERIFIED',
+    reason:'A resposta do Firebase não confirmou um identificador de mensagem. Não repita automaticamente.'};
+  }
+  return {ok:true,acceptedByFcm:true,httpStatus:response.status,code:'QA_FCM_ACCEPTED',
+   reason:'Firebase aceitou a mensagem para o dispositivo QA. Confira no Android: o recebimento ainda não foi comprovado.'};
+ }catch{
+  return {ok:false,acceptedByFcm:false,code:'QA_FCM_REQUEST_FAILED',
+   reason:'Não foi possível confirmar o resultado do envio. Não repita automaticamente.'};
+ }
+}
+
 // Google Play tracks are only available inside an Edit session. A temporary
 // edit is opened, read and deleted; it is NEVER committed or used for uploads.
 async function readPlayTracks(packageName,token,fetcher=fetch){
@@ -163,4 +209,4 @@ async function mobileStatus(){
    explanation:'O repositório React possui apenas workflow Android QA por workflow_dispatch e PR. Não existe pipeline AAB/iOS de produção homologado. Google Cloud Build é serviço de build, não publicação automática nas lojas.'},
   note:'FCM tem credenciais próprias no backend React; existência no código não comprova entrega. As lojas exibem apenas respostas oficiais autenticadas.'};
 }
-module.exports={mobileStatus,firebase,googleAccess,parseAccount,fcmDryRun,readPlayTracks};
+module.exports={mobileStatus,firebase,googleAccess,parseAccount,fcmDryRun,fcmRealSend,readPlayTracks};
