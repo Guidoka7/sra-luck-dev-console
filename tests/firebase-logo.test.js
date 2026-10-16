@@ -10,7 +10,7 @@ test('Firebase has local 2024 full-color logomark with safe standalone SVG',()=>
  assert.match(logo,/<title[^>]*>Firebase<\/title>/);
  for(const color of ['#FF9100','#FFC400','#DD2C00'])assert.ok(logo.includes(color),color+' missing');
  assert.equal((logo.match(/<path /g)||[]).length,4);
- assert.doesNotMatch(logo,/<script|onload=|https?:\/\//i);
+ assert.doesNotMatch(logo,/<script|onload=|<foreignObject|href=|xlink:href=/i);
 });
 test('Firebase logo is in common integration card mapping and is not a Lucide placeholder',()=>{
  const page=read('integracoes.html');
