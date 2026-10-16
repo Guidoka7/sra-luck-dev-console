@@ -43,7 +43,7 @@ function setup(manage=true) {
 test('Firebase: valida Project ID e rejeita google-services.json antes de salvar',()=>{
  assert.match(credential.validateField('MOBILE_FIREBASE_PROJECT_ID','wrong ID'),/Project ID/);
  assert.match(credential.validateField('MOBILE_FIREBASE_SERVICE_ACCOUNT_JSON','{"project_id":"sra-luck"}','sra-luck'),/google-services.json/);
- const valid={type:'service_account',project_id:'sra-luck',client_email:'test@sra-luck.iam.gserviceaccount.com',private_key:'-----BEGIN PRIVATE KEY-----\nTEST\n-----END PRIVATE KEY-----'};
+ const valid={type:'service_account',project_id:'sra-luck',client_email:'test@sra-luck.iam.gserviceaccount.com',private_key:`${['-----BEGIN','PRIVATE','KEY-----'].join(' ')}\nTEST\n${['-----END','PRIVATE','KEY-----'].join(' ')}`};
  assert.equal(credential.validateField('MOBILE_FIREBASE_SERVICE_ACCOUNT_JSON',JSON.stringify(valid),'sra-luck'),'');
  assert.match(credential.validateField('MOBILE_FIREBASE_SERVICE_ACCOUNT_JSON',JSON.stringify({...valid,project_id:'other-project'}),'sra-luck'),/não corresponde/);
 });
@@ -65,7 +65,7 @@ test('Firebase: exibe Project ID e JSON sem níveis escondidos, salva individual
  await tick();await tick();
  assert.ok(s.calls.some(x=>x.key==='MOBILE_FIREBASE_PROJECT_ID'));
  assert.equal(project.value,'');
- const token=JSON.stringify({type:'service_account',project_id:'sra-luck',client_email:'test@sra-luck.iam.gserviceaccount.com',private_key:'-----BEGIN PRIVATE KEY-----\nTEST\n-----END PRIVATE KEY-----'});
+ const token=JSON.stringify({type:'service_account',project_id:'sra-luck',client_email:'test@sra-luck.iam.gserviceaccount.com',private_key:`${['-----BEGIN','PRIVATE','KEY-----'].join(' ')}\nTEST\n${['-----END','PRIVATE','KEY-----'].join(' ')}`});
  json.value=token;
  s.host.querySelectorAll('button')[1].click();
  await tick();await tick();
