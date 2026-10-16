@@ -86,6 +86,11 @@ const CATALOG = {
       {key:'MOBILE_FIREBASE_SERVICE_ACCOUNT_JSON',label:'Conta de serviço FCM · JSON (somente Dev)',secret:true,format:'service-account-json'},
     ]
   },
+  mobile_fcm_qa: {
+    name:'Firebase · Dispositivo de homologação autorizado',
+    description:'Somente fingerprint SHA-256, nunca o token FCM. O cadastro ocorre pelo fluxo de QA autenticado.',
+    fields:[{key:'MOBILE_FIREBASE_QA_DEVICE_SHA256',label:'Fingerprint do único dispositivo QA autorizado',secret:true,format:'sha256'}]
+  },
   mobile_google_play: {
     name:'Google Play Developer API',
     fields:[
@@ -166,6 +171,8 @@ async function saveSecret(name,value,actor){
     throw Object.assign(new Error('ID de projeto inválido.'),{status:400});
   if(ALLOWED.get(name).format==='posthog-api-host'&&!['https://us.posthog.com','https://eu.posthog.com'].includes(clean))
     throw Object.assign(new Error('Selecione a região US ou EU do PostHog.'),{status:400});
+  if(ALLOWED.get(name).format==='sha256'&&!/^[a-f0-9]{64}$/.test(clean))
+    throw Object.assign(new Error('Fingerprint SHA-256 inválido.'),{status:400});
   if(ALLOWED.get(name).format==='service-account-json'){
     let obj;try{obj=JSON.parse(clean)}catch{}
     if(!obj||obj.type!=='service_account'||!/^[a-z][a-z0-9-]{4,60}$/.test(String(obj.project_id||''))||

@@ -236,6 +236,30 @@ module.exports=async function handler(req,res){
      resource_id:'configured_trigger',details:{ok:out.ok===true,changed:out.changed===true,httpStatus:out.httpStatus||null}})}catch{}
   return json(res,out.status||503,out);
  }
+ if(mode==='mobile-fcm-qa'){
+  if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});
+  const actor=await requireSession(req,res,'notifications.manage');if(!actor)return;
+  const qa=require('./_lib/fcm-qa');
+  if(req.method==='GET'){
+   try{return json(res,200,await qa.status())}
+   catch{return json(res,503,{ok:false,reason:'Não foi possível consultar autorização do dispositivo QA.'})}
+  }
+  if(req.method!=='POST')return methodNotAllowed(res,['GET','POST']);
+  if(!hasPermission(actor,'connectors.manage'))return json(res,403,{
+   ok:false,reason:'Envio real de QA exige permissão connectors.manage (owner ou developer).',code:'QA_PERMISSION_DENIED'
+  });
+  let input;
+  try{input=await body(req,5000)}catch{return json(res,400,{ok:false,reason:'Solicitação de QA inválida.'})}
+  const action=input?.action;
+  if(!['enroll','send','received'].includes(action))return json(res,400,{ok:false,reason:'Ação QA desconhecida.'});
+  try{
+   const outcome=action==='received'?await qa.confirmReceipt(actor.id):await qa.handle(action,input,actor.id);
+   return json(res,outcome.ok?200:400,outcome);
+  }catch{
+   return json(res,503,{ok:false,code:'QA_AUDIT_OR_VAULT_UNAVAILABLE',
+    reason:'Cofre ou auditoria indisponível; operação bloqueada. Nenhum reenvio automático.'});
+  }
+ }
  if(mode==='mobile-fcm-validate'){
   if(req.method!=='POST')return methodNotAllowed(res,['POST']);
   if(!sameOrigin(req))return json(res,403,{ok:false,erro:'Origem não autorizada.'});

@@ -21,7 +21,11 @@
 .dc-int-firebase-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .dc-int-firebase-brand img{width:40px;height:40px;flex:none;object-fit:contain;border-radius:10px;background:#fff;padding:5px}
 .ops-mobile-provider-head .ops-mobile-firebase-mark{width:29px;height:29px;object-fit:contain;flex:none;background:#fff;padding:3px;border-radius:7px}
-@media(max-width:580px){.dc-int-readable-facts{grid-template-columns:1fr}}
+.dc-fcm-qa-panel .dc-fcm-qa-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.dc-fcm-qa-panel input{width:100%;box-sizing:border-box}
+.dc-fcm-qa-panel .dc-fcm-qa-result{font-size:11px;line-height:1.6;padding:8px 0}
+.dc-fcm-qa-panel [hidden]{display:none!important}
+@media(max-width:580px){.dc-int-readable-facts{grid-template-columns:1fr}.dc-fcm-qa-panel .dc-fcm-qa-buttons{grid-template-columns:1fr}}
 
 /* Entrada direta de credenciais Firebase; mantém o tema do painel. */
 .dc-fcm-credentials-heading h4{font-size:14px;margin:0 0 6px;color:var(--dc-text,#eff5fa)}
