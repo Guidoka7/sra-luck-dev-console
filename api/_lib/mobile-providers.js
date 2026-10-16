@@ -163,4 +163,4 @@ async function mobileStatus(){
    explanation:'O repositório React possui apenas workflow Android QA por workflow_dispatch e PR. Não existe pipeline AAB/iOS de produção homologado. Google Cloud Build é serviço de build, não publicação automática nas lojas.'},
   note:'FCM tem credenciais próprias no backend React; existência no código não comprova entrega. As lojas exibem apenas respostas oficiais autenticadas.'};
 }
-module.exports={mobileStatus,googleAccess,parseAccount,fcmDryRun,readPlayTracks};
+module.exports={mobileStatus,firebase,googleAccess,parseAccount,fcmDryRun,readPlayTracks};
