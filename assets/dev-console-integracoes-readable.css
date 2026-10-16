@@ -37,3 +37,12 @@
 .dc-fcm-secret-controls{margin-top:10px;display:flex;justify-content:flex-end}
 .dc-fcm-secret-field .ops-mobile-secret-feedback{margin:9px 0 0;white-space:normal;overflow-wrap:anywhere}
 .dc-int-firebase-summary [data-fcm-open-credentials]{margin-top:4px}
+
+/* Comparação de IDs do Firebase sem exibir conteúdo secreto da conta de serviço. */
+.dc-fcm-project-review{display:grid;gap:7px;margin-top:10px;padding:12px;border:1px solid rgba(236,167,61,.38);border-radius:10px;background:rgba(236,167,61,.065);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.dc-fcm-project-review:empty{display:none}
+.dc-fcm-project-review p{margin:0}
+.dc-fcm-project-review .dc-fcm-match-title{font-weight:700;color:#f4cb85}
+.dc-fcm-project-review .dc-fcm-match-good{color:#8edbb5}
+.dc-fcm-project-review .dc-fcm-match-next{font-weight:600;color:var(--dc-text,#eff5fa)}
+.dc-fcm-project-review button{justify-self:start;margin-top:3px;white-space:normal;min-height:32px}
