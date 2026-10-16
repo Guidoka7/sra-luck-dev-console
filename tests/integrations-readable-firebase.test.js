@@ -64,7 +64,7 @@ test('A UI mantém ações originais, o catálogo, os estados em português e de
  assert.match(page,/firebase_autenticado:\[/);
  assert.match(page,/DCIntegrationReports\.summary\(x\)/);
  assert.match(page,/DCIntegrationFirebase\.load\(\)/);
- assert.match(page,/DCIntegrationFirebase\.normalize\(fcm\)/);
+ assert.match(page,/DCIntegrationFirebase\.normalize\(I\.firebase\)/);
  assert.match(editor,/DCIntegrationFirebase\.open\(\)/);
  assert.match(editor,/DCIntegrationFirebase\.test\(btn\)/);
  assert.match(editor,/DCIntegracoes\.abrir\(id/);
