@@ -105,6 +105,9 @@ function provider(name,p,root){
    row(section,'Trigger controlável',t?.reason||'Sem trigger configurado/homologado');
   }
  }
+ if(name==='firebase'&&root.dataset.platformContext==='integration-firebase'){
+  root.append(section);return;
+ }
  const detail=document.createElement('details');detail.className='ops-mobile-config';
  const summary=el('summary','','Configurações técnicas do provedor');detail.append(summary);
  const form=el('div','ops-mobile-config-form');form.dataset.mobileGroup=vault[name];form.textContent='Carregando campos autorizados…';
