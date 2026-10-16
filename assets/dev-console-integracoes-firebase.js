@@ -46,15 +46,28 @@ function open(){
   '<div class="dc-int-readable-facts"><div><small>Projeto</small><b>'+esc(x.projectId||data?.providers?.firebase?.reactSource?.projectId||'Não confirmado')+'</b></div>'+
   '<div><small>Envio de push</small><b>Não comprovado</b></div>'+
   '<div><small>Entrega no aparelho</small><b>Não comprovada</b></div></div>'+
-  '<p class="dc-int-readable-note">O Firebase já tem rotas de diagnóstico técnico no Console. Este painel usa o mesmo cofre e as mesmas permissões, sem criar outra credencial.</p></div>';
+  '<p class="dc-int-readable-note">O Firebase já tem rotas de diagnóstico técnico no Console. Este painel usa o mesmo cofre e as mesmas permissões, sem criar outra credencial.</p>'+ 
+  '<button class="dc-btn primary" type="button" data-fcm-open-credentials>Cadastrar / atualizar chaves</button></div>';
  const footer='<button class="dc-btn primary" type="button" data-fcm-recheck>Reverificar autenticação</button>';
  const ov=DCIntegracoes.abrirLivre('firebase','Firebase · Cloud Messaging',[
   ['visao','Visão geral',overview],
-  ['credenciais','Configuração e teste','<div data-firebase-tools></div>'],
+  ['credenciais','Configuração e teste','<div data-fcm-secrets></div><div data-firebase-tools></div>'],
   ['historico','Limites da verificação','<div class="dc-note">A autenticação OAuth é a única evidência de conexão deste diagnóstico. Nem a credencial salva nem o HTTP 200 de validate_only comprovam notificação entregue ao dispositivo. Para QA real, utilize um aparelho autorizado e confirme o recebimento.</div>'+
    '<details><summary>Detalhes técnicos</summary><pre>'+esc(JSON.stringify({state:x.mobileState,checkedAt:x.ultimaVerificacao,notificationDelivery:x.notificationDelivery},null,2))+'</pre></details>']
  ],footer);
  if(!ov)return;
+ ov.querySelector('[data-fcm-open-credentials]')?.addEventListener('click',()=>{
+  ov.querySelector('.dc-int-drawer-nav [data-aba="credenciais"]')?.click();
+ });
+ const vaultHost=ov.querySelector('[data-fcm-secrets]');
+ if(vaultHost&&window.DCFirebaseCredentials){
+  void DCFirebaseCredentials.render(vaultHost,{
+   afterSave:async()=>{
+    const fresh=await load(true);
+    await updateScreen(fresh);
+   }
+  });
+ }
  const host=ov.querySelector('[data-firebase-tools]');
  if(host&&window.renderMobileOps){
   host.dataset.platformContext='integration-firebase';
