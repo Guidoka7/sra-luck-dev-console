@@ -1,80 +1,136 @@
-/* Envio FCM QA explicitamente manual. Nenhum token é enviado a logs ou relatórios. */
+/* Envio FCM de homologação: aparelho salvo uma vez no cofre, envio por um clique.
+ * Não armazena token no navegador, na URL ou em logs.
+ */
 (()=>{
 'use strict';
 const API='/api/infra-scan?mode=mobile-fcm-qa';
-const field=(kind,cls,txt)=>{const e=document.createElement(kind);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
+const field=(tag,cls,text)=>{
+ const e=document.createElement(tag);
+ if(cls)e.className=cls;
+ if(text!==undefined)e.textContent=text;
+ return e;
+};
 function mount(root){
- const box=field('details','ops-mobile-config dc-fcm-qa-panel');
- box.append(field('summary','','Envio real para um aparelho QA · confirmação obrigatória'));
- const content=field('div','ops-mobile-test');
- content.append(field('p','ops-subtle','Somente teste manual para UM token explicitamente autorizado. Nunca envia mensagens para clientes, listas ou campanhas. Até 3 envios em 24 horas, com intervalo mínimo de 1 hora.'));
+ if(!root)return;
+ root.replaceChildren();
+ const card=field('section','dc-fcm-qa-panel');
+ card.append(field('h4','dc-fcm-qa-heading','Notificação real de teste · Android QA'));
+ card.append(field('p','dc-fcm-qa-desc',
+  'Cadastre seu APK de teste uma única vez. Depois envie quantas notificações precisar, com um toque, sem copiar token novamente.'));
+ const info=field('p','dc-fcm-qa-state','Verificando aparelho cadastrado…');
+ info.setAttribute('role','status');
+ const register=field('div','dc-fcm-qa-registration');
+ const label=field('label','','Token FCM do APK de homologação');
  const token=field('input','dc-input');
- token.type='password';token.maxLength=4096;token.autocomplete='off';token.placeholder='Token FCM do APK de homologação';
- token.setAttribute('aria-label','Token FCM do aparelho de homologação');
- const info=field('p','ops-mobile-secret-feedback','Consultando autorização do dispositivo…');info.setAttribute('role','status');
- const buttons=field('div','dc-fcm-qa-buttons');
- const enroll=field('button','dc-btn','Autorizar este aparelho QA');
- const send=field('button','dc-btn primary','Enviar notificação real de teste');
- enroll.type=send.type='button';send.disabled=true;
- const receive=field('button','dc-btn','Marcar recebimento confirmado no celular');
- receive.type='button';receive.hidden=true;
- const message=field('div','dc-fcm-qa-result');
- message.setAttribute('role','status');
- let authorized=false;
- const loading=(state)=>{enroll.disabled=state;send.disabled=state||!authorized;};
- async function refresh(){
+ token.type='password';
+ token.maxLength=4096;
+ token.autocomplete='off';
+ token.spellcheck=false;
+ token.placeholder='Cole o token FCM somente neste cadastro';
+ token.setAttribute('aria-label','Token FCM do aparelho QA');
+ const save=field('button','dc-btn','Salvar aparelho QA');
+ save.type='button';
+ label.append(token);
+ register.append(label,save);
+ const controls=field('div','dc-fcm-qa-send-controls');
+ const send=field('button','dc-btn primary','Enviar teste agora');
+ send.type='button';
+ send.disabled=true;
+ const change=field('button','dc-btn','Trocar aparelho QA');
+ change.type='button';
+ const received=field('button','dc-btn','Confirmar recebimento no Android');
+ received.type='button';
+ received.hidden=true;
+ controls.append(send,change);
+ const result=field('p','dc-fcm-qa-result','');
+ result.setAttribute('role','status');
+ card.append(info,register,controls,result,received);
+ card.append(field('p','dc-fcm-qa-caption',
+  'Envio exclusivo ao aparelho QA cadastrado. Sem limite diário ou intervalo impostos pelo Console; permanecem as cotas do Firebase. O aceite do Firebase não comprova recebimento no Android.'));
+ root.append(card);
+ let configured=false,opened=false,busy=false,validStatus=false;
+ const view=()=>{
+  register.hidden=configured&&!opened;
+  controls.hidden=!configured;
+  send.disabled=busy||!configured||!validStatus;
+  save.disabled=busy||!validStatus;
+  change.disabled=busy;
+  received.disabled=busy;
+ };
+ const setBusy=v=>{busy=v;view()};
+ const refresh=async()=>{
   try{
-   const r=await DC.api(API,{timeout:12000});
-   authorized=Boolean(r?.ok&&r.data?.configured&&r.data?.enabled);
-   info.textContent=r?.ok?(authorized?
-    'Um aparelho QA já está autorizado. Informe o token desse mesmo aparelho para testar.':
-    'Nenhum aparelho QA autorizado. Primeiro autorize o dispositivo com seu token FCM.'):
-    'O status de autorização não pôde ser confirmado. Confira sua sessão e permissões.';
-  }catch{authorized=false;info.textContent='Autorização QA indisponível neste momento.';}
-  send.disabled=!authorized;
- }
- async function call(action,phrase){
-  const deviceToken=token.value.trim();
-  if(!deviceToken){message.textContent='Cole primeiro o token FCM do APK de homologação.';return;}
-  if(!/^[A-Za-z0-9_:\-.]{32,4096}$/.test(deviceToken)){
-   message.textContent='Token inválido. Recopie o token FCM do aparelho QA.';return;
-  }
-  const confirmed=window.prompt(action==='send'?
-   'ATENÇÃO: uma notificação REAL será enviada somente ao aparelho QA autorizado. Digite ENVIAR TESTE FCM para confirmar.':
-   'Confirme que o token pertence ao APK de homologação. Digite AUTORIZAR DISPOSITIVO QA para autorizar.');
-  if(confirmed!==phrase){message.textContent='Operação cancelada: confirmação não corresponde.';return;}
-  loading(true);receive.hidden=true;message.textContent='Aguardando confirmação do servidor…';
-  try{
-   const r=await DC.api(API,{method:'POST',body:{action,deviceToken,confirmation:confirmed},timeout:37000});
-   message.textContent=r?.data?.reason||r?.error||'Não foi possível confirmar o resultado. Não repita automaticamente.';
-   if(r?.ok&&r.data?.ok){
-    token.value='';
-    if(action==='enroll')await refresh();
-    if(action==='send'){
-     receive.hidden=false;
-     message.textContent='Firebase aceitou a mensagem do QA. Confirme visualmente no telefone: essa resposta NÃO comprova entrega.';
-    }
+   const r=await DC.api(API,{timeout:14000});
+   validStatus=Boolean(r?.ok&&r.data?.enabled===true);
+   configured=Boolean(validStatus&&r.data?.configured===true);
+   if(!validStatus){
+    info.textContent='Não foi possível conferir o cadastro QA. Verifique a sessão e tente novamente.';
+    result.textContent='';
+   }else if(configured){
+    info.textContent='Aparelho QA salvo no cofre criptografado. Pronto para enviar testes.';
+    opened=false;
+   }else{
+    info.textContent='Nenhum aparelho QA salvo ainda. Cadastre o token uma vez para começar.';
+    opened=true;
    }
   }catch{
-   message.textContent='A solicitação não teve resultado confirmado. Não clique novamente sem conferir a auditoria.';
-  }finally{loading(false);}
- }
- enroll.addEventListener('click',()=>void call('enroll','AUTORIZAR DISPOSITIVO QA'));
- send.addEventListener('click',()=>void call('send','ENVIAR TESTE FCM'));
- receive.addEventListener('click',async()=>{
-  const phrase=window.prompt('Você viu a notificação no APK Android? Digite CONFIRMO RECEBIMENTO para registrar sua verificação manual.');
-  if(phrase!=='CONFIRMO RECEBIMENTO'){message.textContent='Confirmação de recebimento cancelada.';return;}
-  receive.disabled=true;message.textContent='Registrando sua confirmação na auditoria técnica…';
+   validStatus=false;configured=false;opened=false;
+   info.textContent='Cofre indisponível ou sessão expirada. Reabra as integrações.';
+  }
+  view();
+ };
+ save.addEventListener('click',async()=>{
+  if(busy||!validStatus)return;
+  const deviceToken=token.value.trim();
+  if(!/^[A-Za-z0-9_:\-.]{32,4096}$/.test(deviceToken)){
+   result.textContent='Cole um token FCM válido gerado pelo APK da Sra. Luck.';return;
+  }
+  setBusy(true);result.textContent='Validando no Firebase e salvando o aparelho no cofre…';
+  try{
+   const r=await DC.api(API,{method:'POST',body:{action:'enroll',deviceToken},timeout:37000});
+   result.textContent=r?.data?.reason||r?.error||'Não foi possível confirmar o cadastro.';
+   if(r?.ok&&r.data?.deviceAuthorized===true){
+    token.value='';
+    await refresh();
+    result.textContent='Aparelho salvo! A partir de agora, toque em Enviar teste agora sempre que quiser.';
+   }
+  }catch{result.textContent='Cadastro sem confirmação. Não envie o token novamente até verificar seu estado.'}
+  finally{setBusy(false)}
+ });
+ change.addEventListener('click',()=>{
+  opened=!opened;
+  token.value='';
+  result.textContent=opened?'Cole o token do novo APK e toque em Salvar aparelho QA.':'';
+  view();
+ });
+ send.addEventListener('click',async()=>{
+  if(busy||!validStatus||!configured)return;
+  setBusy(true);
+  received.hidden=true;
+  result.textContent='Enviando ao aparelho QA salvo…';
+  try{
+   // Intentionally sends NO token: the server reads only its encrypted QA vault.
+   const r=await DC.api(API,{method:'POST',body:{action:'send'},timeout:37000});
+   result.textContent=r?.data?.reason||r?.error||'Não foi possível confirmar a tentativa. Confira a auditoria.';
+   if(r?.ok&&r.data?.acceptedByFcm===true){
+    received.hidden=false;
+    result.textContent='Firebase aceitou o envio. Confira a notificação no Android.';
+   }
+  }catch{result.textContent='Resultado do envio desconhecido. Confira o Android e a auditoria antes de repetir.'}
+  finally{setBusy(false)}
+ });
+ received.addEventListener('click',async()=>{
+  if(busy)return;
+  setBusy(true);
+  result.textContent='Registrando confirmação visual do recebimento…';
   try{
    const r=await DC.api(API,{method:'POST',body:{action:'received'},timeout:20000});
-   message.textContent=r?.data?.reason||r?.error||'Não foi possível registrar a confirmação manual.';
-   if(r?.ok&&r?.data?.confirmedByTester)receive.hidden=true;
-  }catch{message.textContent='Não foi possível confirmar o registro. Consulte a auditoria antes de tentar novamente.';}
-  finally{receive.disabled=false;}
+   result.textContent=r?.data?.reason||r?.error||'Não foi possível registrar a confirmação.';
+   if(r?.ok&&r.data?.confirmedByTester)received.hidden=true;
+  }catch{result.textContent='Não foi possível registrar a confirmação visual.'}
+  finally{setBusy(false)}
  });
- buttons.append(enroll,send);content.append(token,buttons,info,message,receive);
- content.append(field('p','ops-subtle','O título e o texto da mensagem são fixos. Este teste não muda regras de notificações, clientes ou CRM. Não compartilhe o token em prints.'));
- box.append(content);root.append(box);void refresh();
+ view();void refresh();
 }
-window.DCFcmQA={mount};
+if(typeof window!=='undefined')window.DCFcmQA={mount};
 })();
