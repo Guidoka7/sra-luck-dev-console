@@ -46,7 +46,7 @@ test('Firebase usa exclusivamente cofre técnico e teste FCM validate_only exist
  assert.match(firebase,/mode=module-ops&module=stores/);
  assert.match(firebase,/renderMobileOps/);
  assert.match(ops,/integration-firebase/);
- assert.match(ops,/data\.providers/);
+ assert.match(ops,/data\?\.providers/);
  assert.match(ops,/mode=mobile-fcm-validate/);
  assert.match(ops,/mode=module-ops&module=stores/);
  assert.match(ops,/\/api\/connections-secrets/);
