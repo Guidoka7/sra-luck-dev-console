@@ -18,4 +18,7 @@
 .dc-int-firebase-summary .dc-int-readable-note{font-size:11px;opacity:.8}
 [data-firebase-tools]{min-width:0}
 [data-firebase-tools] .ops-mobile-provider{margin-top:0}
+.dc-int-firebase-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.dc-int-firebase-brand img{width:40px;height:40px;flex:none;object-fit:contain;border-radius:10px;background:#fff;padding:5px}
+.ops-mobile-provider-head .ops-mobile-firebase-mark{width:29px;height:29px;object-fit:contain;flex:none;background:#fff;padding:3px;border-radius:7px}
 @media(max-width:580px){.dc-int-readable-facts{grid-template-columns:1fr}}
