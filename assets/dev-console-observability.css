@@ -1,0 +1,13 @@
+.dc-observe-note{margin:12px 0;padding:12px 14px;border:1px solid var(--border,#d8dce3);border-radius:12px;line-height:1.6}
+.dc-observe-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.dc-observe-grid .dc-inspect-field{margin:0}
+.dc-observe-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.dc-observe-form{display:grid;gap:12px;margin-top:16px}
+.dc-observe-form label{display:grid;gap:6px}
+.dc-observe-form input,.dc-observe-form select{width:100%;min-height:42px}
+.dc-observe-table{width:100%;border-collapse:collapse;margin:12px 0}
+.dc-observe-table td,.dc-observe-table th{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border,#d8dce3);font-size:12px;overflow-wrap:anywhere}
+.dc-observe-table th{font-weight:600}
+.dc-observe-table caption{text-align:left;font-weight:600;margin-bottom:10px}
+.dc-observe-muted{opacity:.72;font-size:12px;line-height:1.6}
+@media(max-width:600px){.dc-observe-grid{grid-template-columns:1fr}.dc-observe-table td,.dc-observe-table th{padding:8px 4px;font-size:11px}}

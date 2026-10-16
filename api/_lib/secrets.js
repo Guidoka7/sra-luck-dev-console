@@ -2,6 +2,14 @@ const crypto = require('crypto');
 const { rest } = require('./supabase');
 
 const CATALOG = {
+  posthog: {
+    name: 'PostHog · analytics da Sra. Luck',
+    fields: [
+      { key:'POSTHOG_PERSONAL_API_KEY', label:'Chave pessoal de leitura (phx_)', secret:true, format:'posthog-api-key' },
+      { key:'POSTHOG_PROJECT_ID', label:'ID do projeto', secret:false, format:'project-id', placeholder:'604507' },
+      { key:'POSTHOG_API_HOST', label:'Região da API', secret:false, format:'posthog-api-host', placeholder:'https://us.posthog.com' },
+    ],
+  },
   bi: {
     name: 'BI interno · RD Station, Conta Azul e n8n',
     setupOnly: true,
@@ -152,6 +160,12 @@ async function saveSecret(name,value,actor){
   const clean=String(value||'').trim();
   if(ALLOWED.get(name).minLength&&clean.length<ALLOWED.get(name).minLength)throw Object.assign(new Error('Use ao menos 32 caracteres aleatórios.'),{status:400});
   if(!clean) throw Object.assign(new Error('Informe o valor.'),{status:400});
+  if(ALLOWED.get(name).format==='posthog-api-key'&&!/^phx_[A-Za-z0-9_-]+$/.test(clean))
+    throw Object.assign(new Error('Use uma chave pessoal phx_ de leitura, nunca a chave pública phc_.'),{status:400});
+  if(ALLOWED.get(name).format==='project-id'&&!/^\d{1,12}$/.test(clean))
+    throw Object.assign(new Error('ID de projeto inválido.'),{status:400});
+  if(ALLOWED.get(name).format==='posthog-api-host'&&!['https://us.posthog.com','https://eu.posthog.com'].includes(clean))
+    throw Object.assign(new Error('Selecione a região US ou EU do PostHog.'),{status:400});
   if(ALLOWED.get(name).format==='service-account-json'){
     let obj;try{obj=JSON.parse(clean)}catch{}
     if(!obj||obj.type!=='service_account'||!/^[a-z][a-z0-9-]{4,60}$/.test(String(obj.project_id||''))||

@@ -294,6 +294,7 @@
   }
 
   function enhancedOpenProvider(id) {
+    if (window.DCObservability?.has(id)) return DCObservability.open(id);
     const x = (I.status?.integracoes || []).find((v) => v.id === id);
     if (id === 'gemini' && !DCIntegracoes.integracao(id)) return openGeminiDrawer();
     if (!x) return;

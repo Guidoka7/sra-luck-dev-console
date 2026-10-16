@@ -216,9 +216,9 @@ async function fetchSupabaseBackups(){
 
 async function fetchGuardianFreshness(){
  try{
-  const rows=await rest('dev_infra_scans?select=source,status,observed_at&order=observed_at.desc&limit=1',{method:'GET'});
+  const rows=await rest('dev_infra_scans?source=eq.guardian&select=source,status,observed_at&order=observed_at.desc&limit=1',{method:'GET'});
   const last=rows?.[0]||null;
-  if(!last)return {source:'guardian',configured:true,ok:false,status:'degraded',lastRunAt:null,ageHours:null,message:'Nenhuma coleta persistida do Guardian ainda.'};
+  if(!last||last.source!=='guardian'||!Number.isFinite(Date.parse(last.observed_at)))return {source:'guardian',configured:true,ok:false,status:'degraded',lastRunAt:null,ageHours:null,message:'Nenhuma coleta persistida válida do Guardian ainda.'};
   const ageHours=Math.max(0,(Date.now()-new Date(last.observed_at).getTime())/3600000);
   const status=ageHours>=36?'critical':ageHours>=27?'warning':'healthy';
   return {source:'guardian',configured:true,ok:status==='healthy'||status==='warning',status,lastRunAt:last.observed_at,ageHours,lastSource:last.source,lastStatus:last.status};
