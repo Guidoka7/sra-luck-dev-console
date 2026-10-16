@@ -142,7 +142,8 @@ async function handler(req, res) {
   const origin = req.headers?.origin;
   const host = String(req.headers?.['x-forwarded-host'] || req.headers?.host || '');
   // Bloquear navegadores de outras origens; clientes MCP server-to-server não enviam Origin.
-  if (origin && origin !== 'https://' + host && origin !== 'http://localhost:' + host.split(':').pop()) {
+  const localHost = /^(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(host);
+  if (origin && origin !== 'https://' + host && !(localHost && origin === 'http://' + host)) {
     return json(res,403,{codigo:'MCP_ORIGIN_DENIED'});
   }
   if (!['POST','GET'].includes(req.method)) {
@@ -157,7 +158,7 @@ async function handler(req, res) {
     }
     let requestBody;
     if (req.method === 'POST') {
-      if (!String(req.headers?.['content-type'] || '').toLowerCase().includes('application/json'))
+      if (!/^application\/json(?:\s*;|\s*$)/i.test(String(req.headers?.['content-type'] || '')))
         return json(res,415,{codigo:'MCP_JSON_REQUIRED'});
       requestBody = JSON.stringify(await body(req, MAX_BODY));
       headers.set('content-type','application/json');
