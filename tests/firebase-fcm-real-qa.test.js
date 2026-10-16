@@ -98,6 +98,6 @@ test('contrato de envio fixa mensagem, não publica clientes e exige direitos el
  assert.match(ui,/ENVIAR TESTE FCM/);
  assert.match(ui,/AUTORIZAR DISPOSITIVO QA/);
  assert.match(catalog,/MOBILE_FIREBASE_QA_DEVICE_SHA256/);
- assert.match(ui,/r\.data\?\.reason/);
+ assert.match(ui,/r\?\.data\?\.reason/);
  assert.doesNotMatch(ui,/FCM.*customer|\/api\/sra-proxy/);
 });
