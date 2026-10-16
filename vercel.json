@@ -178,5 +178,6 @@
   "git": {
     "deploymentEnabled": false
   },
-  "buildCommand": "npm run check"
+  "buildCommand": "npm run check",
+  "outputDirectory": "public"
 }
