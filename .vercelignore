@@ -1,6 +1,5 @@
 .github/
 docs/
-supabase/
 *.md
 VALIDATION*.json
 BUILD-MANIFEST.json
