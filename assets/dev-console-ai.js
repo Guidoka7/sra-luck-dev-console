@@ -46,22 +46,78 @@
     });
   }
   function run(c){
-    const available=c.tools.filter(t=>c.approved_tools[t.name]===t.digest);
+    const available=(c.tools||[]).filter(t=>c.approved_tools[t.name]===t.digest);
     if(c.kind==='mcp'&&!available.length)return DC.toast('Autorize uma ferramenta revisada primeiro.',true);
     if(c.kind!=='mcp'&&!c.model)return DC.toast('Teste a conexão, selecione um modelo e salve.',true);
-    const ov=DC.openDrawer('Execução manual · '+c.name,`<form data-ai-run class="dc-ai-form"><p class="dc-ai-help">Destino: ${esc(c.endpoint)}. O conteúdo será enviado a esse serviço somente após sua confirmação.</p>${c.kind==='mcp'?`<label class="dc-ai-field">Ferramenta<select name="tool" class="dc-input">${available.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')}</select></label><label class="dc-ai-field">Argumentos JSON<textarea class="dc-input" name="arguments" rows="8" maxlength="24000">{}</textarea></label>`:`<p>Modelo: <strong>${esc(c.model)}</strong> · até ${c.max_output_tokens} tokens de saída</p><label class="dc-ai-field">Mensagem de teste<textarea class="dc-input" name="prompt" rows="6" maxlength="8000" placeholder="Digite somente o conteúdo que deseja enviar ao provedor."></textarea></label>`}<button type="submit" class="dc-btn primary">Revisar e executar</button><p role="status" data-ai-run-status></p><pre class="dc-ai-output" data-ai-output aria-live="polite"></pre></form>`,{footer:'<span class="dc-ai-help">Execução manual, sem agente autônomo. Esta tela não envia dados do aplicativo automaticamente.</span>'});
+    const isMcp=c.kind==='mcp',toolLabel=t=>window.DCAiResults?.title(t.name)||t.name;
+    const noArgs=t=>['crm_sync_progress','crm_audit_history','system_monitoring_status','mcp_capabilities'].includes(t?.name)&&
+      !Object.keys(t?.inputSchema?.properties||{}).length&&!t?.inputSchema?.required?.length;
+    const options=available.map(t=>'<option value="'+esc(t.name)+'">'+esc(toolLabel(t))+'</option>').join('');
+    const help='<p class="dc-ai-help">Destino: '+esc(c.endpoint)+' · '+(isMcp?'Consulta autorizada. Nenhum dado é modificado automaticamente.':'O texto será enviado ao provedor de IA.')+'</p>';
+    const fields=isMcp?
+      '<label class="dc-ai-field">O que deseja consultar?<select name="tool" class="dc-input">'+options+'</select></label>'+
+      '<p class="dc-ai-help" data-ai-tool-hint></p>'+
+      '<label class="dc-ai-field" data-ai-args>Parâmetros da consulta (JSON)<textarea class="dc-input" name="arguments" rows="4" maxlength="24000">{}</textarea></label>':
+      '<p>Modelo: <strong>'+esc(c.model)+'</strong> · até '+c.max_output_tokens+' tokens de saída</p>'+
+      '<label class="dc-ai-field">Mensagem de teste<textarea class="dc-input" name="prompt" rows="6" maxlength="8000" placeholder="Digite somente o conteúdo que deseja enviar ao provedor."></textarea></label>';
+    const ov=DC.openDrawer((isMcp?'Consultar · ':'Execução manual · ')+c.name,
+      '<form data-ai-run class="dc-ai-form">'+help+fields+
+      '<button type="submit" class="dc-btn primary">Revisar e executar</button>'+
+      '<p role="status" data-ai-run-status></p><div class="dc-ai-report-out" data-ai-output aria-live="polite"></div></form>',
+      {footer:'<span class="dc-ai-help">Consulta sob confirmação. Não existe agente automático nesta tela.</span>'});
     const f=ov.querySelector('[data-ai-run]');let request=null;
+    if(isMcp){
+      const updateSelection=()=>{
+        const tool=available.find(t=>t.name===f.querySelector('[name="tool"]').value);
+        const empty=noArgs(tool);
+        f.querySelector('[data-ai-args]').hidden=empty;
+        f.querySelector('[data-ai-tool-hint]').textContent=empty?
+          'Esta consulta não precisa de parâmetros. Basta revisar e executar.':
+          'Esta ferramenta exige um JSON compatível com os parâmetros autorizados.';
+      };
+      f.querySelector('[name="tool"]').addEventListener('change',updateSelection);updateSelection();
+    }
     f.onsubmit=async e=>{
       e.preventDefault();const button=f.querySelector('[type=submit]');if(button.disabled)return;
-      let args;try{args=c.kind==='mcp'?JSON.parse(f.elements.arguments.value):null;}catch{return DC.toast('Confira os argumentos JSON.',true);}
-      const target=c.kind==='mcp'?f.elements.tool.value:c.model;
-      const content=c.kind==='mcp'?JSON.stringify(args):f.elements.prompt.value;
-      if(!await DC.modal('Confirmar envio',`<p>Enviar o conteúdo abaixo para <strong>${esc(c.name)}</strong>, em ${esc(c.endpoint)}, usando <strong>${esc(target)}</strong>?</p><pre class="dc-ai-output">${esc(content)}</pre><p>${c.kind==='mcp'?'A ferramenta pode produzir alterações no sistema remoto.':'A geração consome créditos da API do provedor.'}</p>`,{confirmText:'Confirmar e executar'}))return;
+      const target=isMcp?f.querySelector('[name="tool"]').value:c.model;
+      const tool=isMcp?available.find(t=>t.name===target):null;
+      let args=null;
+      try{args=isMcp?(noArgs(tool)?{}:JSON.parse(f.querySelector('[name="arguments"]').value)):null;}
+      catch{return DC.toast('Confira o JSON dos parâmetros antes de continuar.',true);}
+      const content=isMcp?JSON.stringify(args):f.querySelector('[name="prompt"]').value;
+      const details=isMcp&&noArgs(tool)?'Nenhum parâmetro é necessário.':
+        '<pre class="dc-ai-output">'+esc(content)+'</pre>';
+      if(!await DC.modal('Confirmar consulta',
+        '<p>Consultar <strong>'+esc(isMcp?toolLabel(tool):target)+'</strong> usando <strong>'+esc(c.name)+'</strong>?</p>'+
+        '<p class="dc-ai-help">Destino: '+esc(c.endpoint)+'</p>'+details+
+        '<p>'+(isMcp?'A ferramenta pode ter efeitos no serviço remoto. Confira as permissões.':'A geração pode consumir créditos do provedor.')+'</p>',
+        {confirmText:'Confirmar e executar'}))return;
       request=request||crypto.randomUUID();
-      const r=await DC.action(button,()=>DC.api(API,{method:'POST',body:{action:c.kind==='mcp'?'mcp_call':'generate',id:c.id,revision:c.revision,run_id:request,confirmed:true,...(c.kind==='mcp'?{tool:target,arguments:args}:{prompt:content})},timeout:55000}));
-      f.querySelector('[data-ai-run-status]').textContent=r?.ok?(r.data.status==='succeeded'?'Operação concluída e registrada.':(errors[r.data.error_code]||'Operação não concluída. Consulte o histórico.')):(r?.error||'Resultado não confirmado. Não repita automaticamente.');
-      f.querySelector('[data-ai-output]').textContent=r?.data?.output?.text||r?.data?.output?.result||'';
-      // Uma nova tentativa exige reabrir a tela; nunca reenviar automaticamente após timeout.
+      const r=await DC.action(button,()=>DC.api(API,{method:'POST',
+        body:{action:isMcp?'mcp_call':'generate',id:c.id,revision:c.revision,
+          run_id:request,confirmed:true,...(isMcp?{tool:target,arguments:args}:{prompt:content})},timeout:55000}));
+      const done=r?.ok&&r.data.status==='succeeded';
+      f.querySelector('[data-ai-run-status]').textContent=done?
+        (isMcp?'Consulta concluída. Confira o resultado abaixo.':'Resposta recebida e execução registrada.'):
+        r?.ok?(errors[r.data.error_code]||'Operação não concluída. Consulte o histórico.'):
+          (r?.error||'Resultado não confirmado. Não repita automaticamente.');
+      const output=f.querySelector('[data-ai-output]');
+      if(done&&isMcp&&window.DCAiResults){
+        const report=window.DCAiResults.render(target,r.data?.output?.result);
+        output.innerHTML=report.html+
+          '<button class="dc-btn dc-ai-copy" type="button" data-ai-copy>Copiar resumo</button>';
+        output.querySelector('[data-ai-copy]').addEventListener('click',async()=>{
+          if(typeof navigator==='undefined'||!navigator.clipboard?.writeText){
+            DC.toast('Não foi possível copiar automaticamente neste navegador.',true);return;
+          }
+          try{await navigator.clipboard.writeText(report.text);DC.toast('Resumo copiado.');}
+          catch{DC.toast('Não foi possível copiar o resumo.',true);}
+        });
+      }else{
+        const plain=done?r.data?.output?.text||r.data?.output?.result||'':'';
+        output.textContent=typeof plain==='string'?plain:JSON.stringify(plain);
+      }
+      // Não repetir automaticamente uma chamada depois de timeout ou resposta desconhecida.
       button.disabled=true;await load();
     };
   }
