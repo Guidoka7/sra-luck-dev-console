@@ -85,7 +85,7 @@ async function render(host,{afterSave}={}){
   [KEY_ACCOUNT,'Conta de serviço FCM · JSON','textarea',info.account]
  ];
  const form=el('div','dc-fcm-secret-form');
- const savedProject=String(info.project.visible||'').trim();
+ let savedProject=String(info.project.visible||'').trim();
  for(const [key,label,kind,meta] of fields){
   const block=el('div','dc-fcm-secret-field');
   const header=el('div','dc-fcm-secret-field-head');
@@ -132,7 +132,7 @@ async function render(host,{afterSave}={}){
      input.value='';
      statusLine.textContent='Credencial salva e confirmada no cofre. A autenticação Firebase precisa ser revalidada.';
      header.querySelector('.dc-fcm-secret-state').textContent='Salva no cofre do Dev Console';
-     if(key===KEY_PROJECT)info.project.visible=value;
+     if(key===KEY_PROJECT){info.project.visible=value;savedProject=value;}
      if(typeof afterSave==='function')await afterSave();
     }else{
      statusLine.textContent=String(out?.data?.erro||out?.error||
