@@ -66,3 +66,34 @@ test('MCP rejects requests without auth before initializing protocol',async()=>{
   assert.equal(out.payload.codigo,'MCP_UNAUTHORIZED');
  }finally{if(old===undefined)delete process.env.SRA_MCP_READ_TOKEN;else process.env.SRA_MCP_READ_TOKEN=old;}
 });
+
+
+test('MCP Streamable HTTP discovers tools and reads only aggregate capability',async()=>{
+ const prevToken=process.env.SRA_MCP_READ_TOKEN,prevEnv=process.env.VERCEL_ENV;
+ process.env.SRA_MCP_READ_TOKEN='z'.repeat(64);
+ process.env.VERCEL_ENV='preview';
+ const invoke=async(method,id,args={})=>{
+  const res={statusCode:200,headers:{},setHeader(key,value){this.headers[key.toLowerCase()]=value;},end(payload){this.payload=Buffer.from(payload||'').toString('utf8');}};
+  const req={method:'POST',headers:{authorization:'Bearer '+'z'.repeat(64),
+     'content-type':'application/json',accept:'application/json, text/event-stream'},
+     body:{jsonrpc:'2.0',id,method,params:args}};
+  await handler(req,res);
+  assert.equal(res.statusCode,200,res.payload);
+  return res.payload;
+ };
+ try {
+  const init=await invoke('initialize',1,{protocolVersion:'2025-11-25',capabilities:{},
+    clientInfo:{name:'sra-luck-smoke',version:'0.1.0'}});
+  assert.match(init,/sra-luck-readonly/);
+  const catalog=await invoke('tools/list',2,{});
+  assert.match(catalog,/mcp_capabilities/);
+  assert.match(catalog,/crm_sync_progress/);
+  const capability=await invoke('tools/call',3,{name:'mcp_capabilities',arguments:{}});
+  assert.match(capability,/somente leitura/);
+  const isolated=await invoke('tools/call',4,{name:'crm_sync_progress',arguments:{}});
+  assert.match(isolated,/SOURCE_READ_FAILED/);
+ }finally{
+  if(prevToken===undefined)delete process.env.SRA_MCP_READ_TOKEN;else process.env.SRA_MCP_READ_TOKEN=prevToken;
+  if(prevEnv===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=prevEnv;
+ }
+});
