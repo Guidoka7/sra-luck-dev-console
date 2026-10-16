@@ -49,10 +49,10 @@
     const available=(c.tools||[]).filter(t=>c.approved_tools[t.name]===t.digest);
     if(c.kind==='mcp'&&!available.length)return DC.toast('Autorize uma ferramenta revisada primeiro.',true);
     if(c.kind!=='mcp'&&!c.model)return DC.toast('Teste a conexão, selecione um modelo e salve.',true);
-    const isMcp=c.kind==='mcp',toolLabel=t=>window.DCAiResults?.title(t.name)||t.name;
+    const isMcp=c.kind==='mcp',toolLabel=t=>window.DCAiResults?.title(t?.name)||t?.name||'Ferramenta MCP';
     const noArgs=t=>['crm_sync_progress','crm_audit_history','system_monitoring_status','mcp_capabilities'].includes(t?.name)&&
       !Object.keys(t?.inputSchema?.properties||{}).length&&!t?.inputSchema?.required?.length;
-    const options=available.map(t=>'<option value="'+esc(t.name)+'">'+esc(toolLabel(t))+'</option>').join('');
+    const options=available.map((t,i)=>'<option value="'+esc(t.name)+'"'+(i===0?' selected':'')+'>'+esc(toolLabel(t))+'</option>').join('');
     const help='<p class="dc-ai-help">Destino: '+esc(c.endpoint)+' · '+(isMcp?'Consulta autorizada. Nenhum dado é modificado automaticamente.':'O texto será enviado ao provedor de IA.')+'</p>';
     const fields=isMcp?
       '<label class="dc-ai-field">O que deseja consultar?<select name="tool" class="dc-input">'+options+'</select></label>'+
@@ -82,7 +82,7 @@
     }
     f.onsubmit=async e=>{
       e.preventDefault();const button=f.querySelector('[type=submit]');if(button.disabled)return;
-      const target=isMcp?f.querySelector('[name="tool"]').value:c.model;
+      const target=isMcp?(f.querySelector('[name="tool"]').value||available[0]?.name):c.model;
       const tool=isMcp?available.find(t=>t.name===target):null;
       let args=null;
       try{args=isMcp?(noArgs(tool)?{}:JSON.parse(f.querySelector('[name="arguments"]').value)):null;}
