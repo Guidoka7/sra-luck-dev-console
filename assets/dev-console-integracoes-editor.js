@@ -295,6 +295,7 @@
 
   function enhancedOpenProvider(id) {
     if (window.DCObservability?.has(id)) return DCObservability.open(id);
+    if (id === 'firebase') return window.DCIntegrationFirebase.open();
     const x = (I.status?.integracoes || []).find((v) => v.id === id);
     if (id === 'gemini' && !DCIntegracoes.integracao(id)) return openGeminiDrawer();
     if (!x) return;
@@ -306,6 +307,8 @@
     const latencia = ultimoTeste?.detalhes?.latenciaMs ?? x.latenciaMs ?? null;
     const codigo = ultimoTeste?.detalhes?.codigo || x.codigoValidacao || null;
     const ev = historico.slice(0,15).map(historyRow).join('') || '<div class="dc-empty">Sem eventos registrados.</div>';
+    const legivel = window.DCIntegrationReports.summary(x);
+    const statusLegivel = '<div class="dc-int-readability is-'+legivel.tone+'"><strong>'+esc(legivel.title)+'</strong><p>'+esc(legivel.description)+'</p></div>';
     const topo = `<section class="dc-rd-overview-hero dc-int-universal-hero">
       <div class="dc-rd-overview-brand">${logo(x.id, x.nome)}<div>
         <strong>${esc(x.nome)}</strong>
@@ -315,7 +318,8 @@
         ${DC.chip(...(STATE[stateOf(x)] || [stateOf(x), 'neutral']))}
         ${ultimoTeste ? DC.chip(testeAprovado ? 'Teste aprovado' : 'Teste pendente', testeAprovado ? 'ok' : 'warn') : ''}
       </div>
-      <p>${esc(x.detalhes || '')}</p>
+      ${statusLegivel}
+      <details class="dc-int-tech-details"><summary>Informações técnicas do provedor</summary><p>${esc(x.detalhes || 'Nenhuma informação adicional disponível.')}</p></details>
       <div class="dc-rd-overview-kpis">
         <div><small>Ativação</small><b>${x.ativo ? 'Ativa' : 'Desativada'}</b></div>
         <div><small>Último teste real</small><b>${ultimaVerificacao ? DC.relTime(ultimaVerificacao) : 'nunca'}</b></div>
@@ -349,6 +353,7 @@
   const oldTest = window.testProvider;
   async function enhancedTestProvider(id, btn) {
     if (id === 'web_push') return testVapid(btn);
+    if (id === 'firebase') return window.DCIntegrationFirebase.test(btn);
     return oldTest(id, btn);
   }
 

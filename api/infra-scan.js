@@ -328,6 +328,11 @@ module.exports=async function handler(req,res){
    const report=await runHomologation(actor);
    return json(res,200,report);
   }
+  if(mode==='mobile-firebase-status'){
+   const {firebase}=require('./_lib/mobile-providers');
+   try{return json(res,200,{ok:true,providers:{firebase:await firebase()}})}
+   catch{return json(res,503,{ok:false,erro:'Diagnóstico Firebase indisponível.'})}
+  }
   if(mode==='module-ops'){
    const module=String(req.query?.module||'').toLowerCase();
    if(!['supabase','supabase-dev','vercel','github','stores'].includes(module))return json(res,400,{erro:'Módulo desconhecido.'});

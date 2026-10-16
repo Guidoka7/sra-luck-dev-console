@@ -173,17 +173,23 @@ function render(data,root,context,embedded=false){
  const titles={'mob-android':'Android · Play Store, assinatura e FCM',
   'mob-ios':'iOS · App Store Connect, TestFlight e APNs',
   'mob-update':'Atualização e compilação',
-  'mob-push':'Firebase · Push nativo'};
+  'mob-push':'Firebase · Push nativo',
+  'integration-firebase':'Firebase · Diagnóstico de notificações'};
  root.append(el('p','ops-mobile-heading',titles[context]||'Monitoramento de aplicativos e notificações'));
  root.append(el('p','ops-subtle','Fontes autenticadas e consultas explícitas. O Firebase do React é existente no código, mas somente uma autenticação ativa comprova a conexão de diagnóstico.'));
  const allow={
   'mob-android':['play','firebase','cloud'],
   'mob-ios':['apple','firebase'],
   'mob-update':['cloud','play'],
-  'mob-push':['firebase']
+  'mob-push':['firebase'],
+  'integration-firebase':['firebase']
  }[context]||['firebase','play','apple','cloud'];
  for(const name of allow)provider(name,providers[name]||{configured:false},root);
  if(allow.includes('firebase'))fcmPanel(root);
+ if(context==='integration-firebase'){
+  root.append(el('p','ops-warning','Autenticação e validate_only não comprovam que o dispositivo recebeu uma notificação. Não existe envio real neste teste.'));
+  return;
+ }
  root.append(el('h4','ops-subhead','Publicações e política de atualização'));
  const policy=el('div','ops-mobile-policy');
  row(policy,'Android QA',data?.releasePolicy?.android==='manual_qa'?'Manual · GitHub Actions':'Sem pipeline confirmado');
