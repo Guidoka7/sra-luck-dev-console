@@ -95,3 +95,7 @@ Rollback: publicar o commit anterior do Console e manter as tabelas sem apagar h
 - https://ts.sdk.modelcontextprotocol.io/v2/clients/connect
 - https://ts.sdk.modelcontextprotocol.io/v2/testing
 - https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Auditoria diária de sincronização CRM — fase 1
+
+O Console acrescenta uma auditoria agendada **somente leitura** na mesma aba IA e MCP, com execução diária e opção manual autorizada. Esta auditoria não chama provedores IA nem ferramentas MCP automaticamente: é deliberadamente determinística e isolada. Confere progresso de funis, execuções, falhas e revisões pendentes; não lê novamente o universo de leads. A **reconciliação por ID** entre RD e vendas importadas continua **não comprovada**, mesmo sem alertas de progresso. Detalhes, limitações e plano de homologação em [MCP-AUDITORIA-CRM-2026-10-16.md](MCP-AUDITORIA-CRM-2026-10-16.md).
