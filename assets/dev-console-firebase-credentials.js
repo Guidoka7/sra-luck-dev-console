@@ -148,6 +148,6 @@ async function render(host,{afterSave}={}){
  host.append(form);
  host.append(el('p','dc-int-readable-note','Após salvar as duas credenciais, use “Reverificar autenticação”. O teste OAuth confirma apenas a autorização FCM, não a entrega da notificação no aparelho.'));
 }
-window.DCFirebaseCredentials={render,shape,validateField};
 if(typeof module!=='undefined'&&module.exports)module.exports={shape,validateField,checkAccount,status};
+if(typeof window!=='undefined')window.DCFirebaseCredentials={render,shape,validateField};
 })();
