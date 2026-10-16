@@ -120,7 +120,7 @@ async function render(host,{afterSave}={}){
    button.addEventListener('click',()=>{
     projectInput.value=jsonProject;
     updateProjectReview();
-    projectInput.focus();
+    projectInput.focus?.();
    });
    projectReview.append(button);
   }
