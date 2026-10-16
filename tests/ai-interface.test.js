@@ -50,7 +50,7 @@ test('consulta MCP exibe resultado humano, mantém JSON recolhido e não exige a
  u.click(u.window.document.querySelector('[data-ai-action="run"]'));await tick();
  const f=u.window.document.querySelector('[data-ai-run]');
  assert.ok(f);assert.match(f.textContent,/O que deseja consultar/);
- assert.equal(f.querySelector('[data-ai-args]').hidden,true);
+ assert.equal(f.querySelector('[data-ai-args]').hasAttribute('hidden'),true);
  f.dispatchEvent(new u.window.Event('submit',{bubbles:true,cancelable:true}));await tick();await tick();
  const output=f.querySelector('[data-ai-output]');
  assert.match(output.textContent,/Resumo do monitoramento/);
