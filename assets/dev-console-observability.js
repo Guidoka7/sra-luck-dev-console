@@ -64,8 +64,10 @@
     </form>`;
   }
   function liveHtml(x) {
-    return `<div class="dc-int-top"><span class="dc-logo-tile"><img src="assets/logos/${x.id}.svg" alt="Logo ${esc(x.nome)}"></span><strong>${esc(x.nome)}</strong>${DC.chip(x.statusLabel||'Não comprovado',stateTone(x))}</div>
-      <div class="dc-observe-note">${esc(x.detalhes)}</div><p class="dc-observe-muted">Consulta ao backend: ${esc(when(x.checkedAt||latest.generatedAt))} · validação concluída: ${esc(when(x.ultimaVerificacao))}</p>${x.id==='posthog'?posthogBody(x):guardianBody(x)}`;
+    const readable=DCIntegrationReports.summary(x);
+    const status='<div class="dc-int-readability is-'+readable.tone+'"><strong>'+esc(readable.title)+'</strong><p>'+esc(readable.description)+'</p></div>';
+    return `${status}<div class="dc-int-top"><span class="dc-logo-tile"><img src="assets/logos/${x.id}.svg" alt="Logo ${esc(x.nome)}"></span><strong>${esc(x.nome)}</strong>${DC.chip(x.statusLabel||'Não comprovado',stateTone(x))}</div>
+      <details class="dc-int-tech-details"><summary>Informações da consulta original</summary><div class="dc-observe-note">${esc(x.detalhes)}</div></details><p class="dc-observe-muted">Consulta ao backend: ${esc(when(x.checkedAt||latest.generatedAt))} · validação concluída: ${esc(when(x.ultimaVerificacao))}</p>${x.id==='posthog'?posthogBody(x):guardianBody(x)}`;
   }
   async function open(id) {
     if (!ids.has(id)) return;
