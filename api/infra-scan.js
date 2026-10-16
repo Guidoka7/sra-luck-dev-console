@@ -471,6 +471,7 @@ module.exports=async function handler(req,res){
   if(cron)try{agentOperations=await require('./_lib/agent-operations').tick()}catch{agentOperations={erro:'Ciclo de agentes indisponível.'}}
   return json(res,200,{ok:true,result,problems,agentOperations,overall:overview.overall,signals:overview.signals});
  }catch(e){
+  if(cron)try{await require('./_lib/agent-operations').tick()}catch{}
   return json(res,500,{erro:'Falha ao executar o Infrastructure & Resource Guardian.',codigo:'INFRA_SCAN_FAILED',detalhe:null});
  }
 };

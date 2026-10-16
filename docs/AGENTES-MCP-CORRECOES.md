@@ -5,7 +5,7 @@ A configuração reaproveita a conexão MCP agregada já verificada e a conexão
 ## Fluxo
 
 - Agentes → Relatório e correções abre o drawer com relatório MCP formatado, dados técnicos recolhidos, bloqueios e histórico persistente.
-- O Guardian chama o ciclo server-side no agendamento existente. O drawer consulta estados a cada 30 segundos e acompanha deploys enquanto a tela está aberta. O ciclo automático tem trava persistente e frequência máxima de uma hora.
+- O Guardian chama o ciclo server-side no agendamento existente. O drawer consulta estados a cada 30 segundos e acompanha deploys enquanto a tela está aberta. O ciclo automático tem trava persistente e frequência máxima de uma hora; coleta MCP a cada seis horas para respeitar a cota da conexão.
 - Alimentação usa apenas `crm_sync_progress` e `system_monitoring_status`, com autorização por digest, limites e auditoria da conexão existente. CRM permanece somente leitura. Horário de coleta não substitui horário das fontes.
 - Para uma falha técnica com arquivo identificado na evidência, o ciclo pode preparar uma proposta por dia. Falhas sem arquivo exigem indicação do caminho no drawer; nunca há busca genérica nem inferência de um arquivo sem evidência.
 - A proposta só pode mudar um arquivo existente de interface, até 60 linhas; regras financeiras, CRM, autenticação, configuração, dependências e acesso a credenciais ficam fora do escopo. A validação estática não executa código gerado. Ela não comprova correção funcional.
@@ -30,3 +30,7 @@ Migration `20261016215811_agent_mcp_corrections.sql`: configurações, relatóri
 ## Validação
 
 `npm run check`: sintaxe, contratos, segurança e testes. Casos novos cobrem alteração pequena sem execução, escopo, código remoto, tamanho, sintaxe, evidência de arquivo, fonte ausente, SHA/deploy divergente, janela de observação, OpenAI indisponível, hash alterado e ferramenta MCP modificada.
+
+## Bloqueio de publicação observado
+
+Os checks do GitHub falharam sem iniciar o runner. A interface do GitHub informou falha de pagamentos recentes ou necessidade de aumentar o limite de gastos. Isso bloqueia tanto o Guardian por Actions quanto os gates de CI. Não foram alterados dados de cobrança, limites ou proteções. Testes locais: 296 aprovados; segurança do repositório e pacote estático aprovados.

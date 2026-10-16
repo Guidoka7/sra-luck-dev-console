@@ -19,7 +19,7 @@ async function choose(){
  return {all, mcp:mcps.length===1?mcps[0]:null,ai:openai.length===1?openai[0]:null};
 }
 async function configure(actor,input={}){
- const choices=await choose(), mcpId=input.mcp_connection_id||choices.mcp?.id, aiId=input.ai_connection_id||choices.ai?.id||null;
+ const choices=await choose(), mcpId=input.mcp_connection_id||choices.mcp?.id, aiId=input.ai_connection_id===null?null:input.ai_connection_id||choices.ai?.id||null;
  if(!mcpId)P.fail('CONNECTION_AMBIGUOUS');
  const c=await connection(mcpId);if(!c||c.kind!=='mcp'||!c.enabled||c.last_status!=='verified')P.fail('MCP_UNAVAILABLE');
  if(aiId&&(await connection(aiId))?.kind!=='openai')P.fail('AI_UNAVAILABLE');
@@ -182,7 +182,9 @@ async function tick(actor={id:null,role:'viewer'}){
  const lock=await rest('rpc/dev_agent_claim_tick',{method:'POST',body:'{}'});if(!lock)return {busy:true};
  const errors=[];
  try{
-  await feed(actor).catch(e=>errors.push(e.code||'MCP_UNAVAILABLE'));
+  const latest=(await rest('dev_agent_reports?select=observed_at&order=observed_at.desc&limit=1'))?.[0];
+  // Two MCP reads per collection; six-hour spacing preserves the connection's existing daily quota.
+  if(!latest||Date.now()-Date.parse(latest.observed_at)>21600000)await feed(actor).catch(e=>errors.push(e.code||'MCP_UNAVAILABLE'));
   const rows=await rest('dev_agent_fixes?state=in.(verifying,preparing,committing,deploying)&order=updated_at.asc&limit=5');
   for(const r of rows){
    if(r.state==='verifying')await verify(r,actor).catch(()=>errors.push('VERIFY_UNAVAILABLE'));
