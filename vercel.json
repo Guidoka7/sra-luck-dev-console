@@ -177,5 +177,7 @@
   ],
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "buildCommand": "node scripts/check-firebase-integrations.mjs",
+  "outputDirectory": "public"
 }
