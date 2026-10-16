@@ -40,7 +40,8 @@ function open(){
  const state=x.estado==='firebase_autenticado'?'Credencial autenticada · entrega não testada':
    x.estado==='firebase_erro'?'Não autenticado':'Sem comprovação de autenticação';
  const overview='<div class="dc-int-firebase-summary"><div class="dc-int-firebase-head">'+
-  '<strong>Firebase Cloud Messaging (FCM)</strong><span>'+esc(state)+'</span></div>'+
+  '<div class="dc-int-firebase-brand"><img src="assets/logos/firebase.svg" alt="Logo Firebase" loading="lazy"/>'+
+  '<strong>Firebase Cloud Messaging (FCM)</strong></div><span>'+esc(state)+'</span></div>'+
   '<p>'+esc(s.description)+'</p>'+
   '<div class="dc-int-readable-facts"><div><small>Projeto</small><b>'+esc(x.projectId||data?.providers?.firebase?.reactSource?.projectId||'Não confirmado')+'</b></div>'+
   '<div><small>Envio de push</small><b>Não comprovado</b></div>'+
