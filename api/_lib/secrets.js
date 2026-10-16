@@ -91,7 +91,8 @@ const CATALOG = {
     description:'Autorização QA gerenciada exclusivamente pelo painel Firebase. Token criptografado, jamais retornado nas consultas.',
     fields:[
       {key:'MOBILE_FIREBASE_QA_DEVICE_SHA256',label:'Fingerprint legado, não utilizado para novos envios',secret:true,format:'sha256'},
-      {key:'MOBILE_FIREBASE_QA_DEVICE_TOKEN',label:'Token FCM do aparelho QA autorizado',secret:true,minLength:32}
+      {key:'MOBILE_FIREBASE_QA_DEVICE_TOKEN',label:'Token FCM do aparelho QA autorizado',secret:true,minLength:32},
+      {key:'MOBILE_FIREBASE_QA_DEVICES_JSON',label:'Registro de aparelhos QA',secret:true,minLength:32}
     ]
   },
   mobile_google_play: {
