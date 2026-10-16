@@ -63,7 +63,8 @@ async function posthogReport() {
   try {
     const project = await request('/api/projects/' + projectId + '/');
     if (String(project.id) !== projectId) return fail('erro_configuracao','A API respondeu com um projeto diferente do configurado.');
-    const result = await request('/api/projects/' + projectId + '/query/',{method:'POST',body:JSON.stringify({query:{kind:'HogQLQuery',query:QUERY}})});
+    // Não reutilizar o resultado vazio anterior à primeira ingestão.
+    const result = await request('/api/projects/' + projectId + '/query/',{method:'POST',body:JSON.stringify({query:{kind:'HogQLQuery',query:QUERY},refresh:'force_blocking',name:'Sra. Luck Dev Console - verificação PostHog'})});
     if (result.error || result.query_status?.error || result.query_status?.complete === false) return fail('indisponivel','A consulta do PostHog não foi concluída. Nenhum resultado anterior foi considerado atual.');
     const values = aggregateResults(result.results);
     const messages = {
