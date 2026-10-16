@@ -40,6 +40,7 @@ function evaluate(progresso,lista,now=new Date()){
  else if(progresso.passadaConcluida!==true)pendencias.push('PASSADA_INCOMPLETA');
  if(progresso.configurados===0||progresso.funis.length===0)pendencias.push('SEM_FUNIS');
  if(safeInt(progresso.configurados)!==progresso.funis.length)pendencias.push('FUNIS_INCONSISTENTES');
+ if(safeInt(progresso.lidas)===null||safeInt(progresso.execucoes)===null)pendencias.push('PROGRESSO_INCOMPLETO');
  if(progresso.funis.some(f=>!['lido','em_andamento','aguardando','nao_iniciado','reinicio_pendente'].includes(f.estado)))pendencias.push('ETAPA_DESCONHECIDA');
  const latest=lista.importacoes[0]||null;
  const limite=now.getTime()-24*60*60*1000;
@@ -47,6 +48,12 @@ function evaluate(progresso,lista,now=new Date()){
  const falhas=recentes.filter(r=>['erro','failed','falhou'].includes(String(r.status).toLowerCase())||r.erro);
  if(falhas.length)pendencias.push('FALHAS_RECENTES');
  if(!latest)pendencias.push('SEM_EXECUCOES');
+ else {
+  const lastAt=Date.parse(latest.iniciado_em);
+  if(!Number.isFinite(lastAt)||lastAt>now.getTime()+5*60*1000)pendencias.push('DATA_EXECUCAO_INVALIDA');
+  else if(now.getTime()-lastAt>48*60*60*1000)pendencias.push('SEM_EXECUCAO_RECENTE');
+  if(['erro','failed','falhou'].includes(String(latest.status).toLowerCase())||latest.erro)pendencias.push('ULTIMA_EXECUCAO_FALHOU');
+ }
  const revisao=safeInt(lista.aguardandoRevisao);
  if(revisao===null)pendencias.push('REVISAO_NAO_VERIFICADA');
  else if(revisao>0)pendencias.push('REVISAO_PENDENTE');
