@@ -191,8 +191,7 @@ function render(data,root,context,embedded=false){
  for(const name of allow)provider(name,providers[name]||{configured:false},root);
  if(allow.includes('firebase'))fcmPanel(root);
  if(context==='integration-firebase'){
-  if(window.DCFcmQA?.mount)window.DCFcmQA.mount(root);
-  root.append(el('p','ops-warning','O validate_only não envia nada. O teste real só funciona após autorização manual de um único aparelho QA e confirmação do envio. O Firebase aceitar não comprova recebimento.'));
+  root.append(el('p','ops-subtle','O validate_only é opcional e não envia notificações. Para envio real, utilize o painel de aparelho QA cadastrado acima.'));
   return;
  }
  root.append(el('h4','ops-subhead','Publicações e política de atualização'));

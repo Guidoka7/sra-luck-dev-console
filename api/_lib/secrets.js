@@ -88,8 +88,11 @@ const CATALOG = {
   },
   mobile_fcm_qa: {
     name:'Firebase · Dispositivo de homologação autorizado',
-    description:'Somente fingerprint SHA-256, nunca o token FCM. O cadastro ocorre pelo fluxo de QA autenticado.',
-    fields:[{key:'MOBILE_FIREBASE_QA_DEVICE_SHA256',label:'Fingerprint do único dispositivo QA autorizado',secret:true,format:'sha256'}]
+    description:'Autorização QA gerenciada exclusivamente pelo painel Firebase. Token criptografado, jamais retornado nas consultas.',
+    fields:[
+      {key:'MOBILE_FIREBASE_QA_DEVICE_SHA256',label:'Fingerprint legado, não utilizado para novos envios',secret:true,format:'sha256'},
+      {key:'MOBILE_FIREBASE_QA_DEVICE_TOKEN',label:'Token FCM do aparelho QA autorizado',secret:true,minLength:32}
+    ]
   },
   mobile_google_play: {
     name:'Google Play Developer API',
@@ -203,6 +206,8 @@ async function catalogStatus(){
   const stored=await rows().catch(()=>new Map());
   const groups=[];
   for(const [id,g] of Object.entries(CATALOG)){
+    // QA token can only be enrolled/used through the audited Firebase route.
+    if(id==='mobile_fcm_qa')continue;
     const fields=[];
     for(const f of g.fields){
       const row=stored.get(f.key);

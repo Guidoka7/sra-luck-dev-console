@@ -51,7 +51,7 @@ function open(){
  const footer='<button class="dc-btn primary" type="button" data-fcm-recheck>Reverificar autenticação</button>';
  const ov=DCIntegracoes.abrirLivre('firebase','Firebase · Cloud Messaging',[
   ['visao','Visão geral',overview],
-  ['credenciais','Configuração e teste','<div data-fcm-secrets></div><div data-firebase-tools></div>'],
+  ['credenciais','Configuração e teste','<div data-fcm-secrets></div><div data-fcm-qa-panel></div><div data-firebase-tools></div>'],
   ['historico','Limites da verificação','<div class="dc-note">A autenticação OAuth é a única evidência de conexão deste diagnóstico. Nem a credencial salva nem o HTTP 200 de validate_only comprovam notificação entregue ao dispositivo. Para QA real, utilize um aparelho autorizado e confirme o recebimento.</div>'+
    '<details><summary>Detalhes técnicos</summary><pre>'+esc(JSON.stringify({state:x.mobileState,checkedAt:x.ultimaVerificacao,notificationDelivery:x.notificationDelivery},null,2))+'</pre></details>']
  ],footer);
@@ -68,6 +68,8 @@ function open(){
    }
   });
  }
+ const qaHost=ov.querySelector('[data-fcm-qa-panel]');
+ if(qaHost&&window.DCFcmQA?.mount)window.DCFcmQA.mount(qaHost);
  const host=ov.querySelector('[data-firebase-tools]');
  if(host&&window.renderMobileOps){
   host.dataset.platformContext='integration-firebase';

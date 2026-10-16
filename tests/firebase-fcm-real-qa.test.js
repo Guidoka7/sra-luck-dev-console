@@ -3,127 +3,159 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const qa=require('../api/_lib/fcm-qa');
 const source=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const TOKEN='qaToken_1234567890123456789012345678901234567890';
+const OTHER='anotherDevice_1234567890123456789012345678901234567';
 const ACTOR='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 const validation={ok:true,validateOnly:true,sent:false};
 function mock(opts={}){
- let enrolled=null;
- const events=[],writes=[],calls=[];
+ let stored=opts.stored||null;
+ const events=[],calls=[];
  const deps={
-  environment:'production',now:()=>Date.parse('2026-10-16T18:00:00Z'),
-  readSecret:async()=>opts.overrideDigest??enrolled,
-  saveSecret:async(key,val,actor)=>{assert.equal(key,'MOBILE_FIREBASE_QA_DEVICE_SHA256');assert.equal(actor,ACTOR);enrolled=val;},
-  validate:async(token)=>{calls.push('validate');return opts.validate||validation},
-  send:async(token)=>{calls.push('send');return {acceptedByFcm:true,ok:true,httpStatus:200,code:'QA_FCM_ACCEPTED',reason:'Firebase aceitou a mensagem de QA.'}},
-  rest:async(path,init)=>{
+  environment:opts.environment||'production',now:()=>Date.parse('2026-10-16T18:00:00Z'),
+  readSecret:async()=>stored,
+  saveSecret:async(key,val,actor)=>{
+   assert.equal(key,'MOBILE_FIREBASE_QA_DEVICE_TOKEN');
+   assert.equal(actor,ACTOR);
+   if(opts.failSave)throw new Error('Cofre indisponível');
+   stored=val;
+  },
+  validate:async(token)=>{
+   calls.push({type:'validate',token});
+   return opts.validate||validation;
+  },
+  send:async(token)=>{
+   calls.push({type:'send',token});
+   return opts.sendResult||{acceptedByFcm:true,ok:true,httpStatus:200,code:'QA_FCM_ACCEPTED',
+    reason:'Firebase aceitou a mensagem de QA.'};
+  },
+  rest:async(url,init)=>{
    if(opts.failAudit)throw new Error('Banco indisponível');
-   if(init.method==='GET'){assert.match(path,/mobile\.fcm\.qa_send\.intent/);return opts.previous||[]}
    assert.equal(init.method,'POST');
    const data=JSON.parse(init.body);
-   assert.ok(!JSON.stringify(data).includes(TOKEN));
-   events.push(data);writes.push(path);
+   assert.ok(!JSON.stringify(data).includes(TOKEN),'audit must not contain raw token');
+   assert.ok(!JSON.stringify(data).includes(OTHER),'audit must not contain other token');
+   events.push(data);
+   calls.push({type:'audit',action:data.action});
    return [{id:'fake'}];
   }
  };
- return {deps,events,writes,calls,getDigest:()=>enrolled};
+ return {deps,events,calls,getStored:()=>stored};
 }
-test('nenhum envio em Preview ou sem frase de confirmação',async()=>{
- const m=mock();
- const preview=await qa.handle('send',{deviceToken:TOKEN,confirmation:qa.SEND_CONFIRM},ACTOR,{...m.deps,environment:'preview'});
- assert.equal(preview.ok,false);assert.match(preview.code,/PRODUCTION_ONLY/);
- const unconfirmed=await qa.handle('enroll',{deviceToken:TOKEN,confirmation:'sim'},ACTOR,m.deps);
- assert.equal(unconfirmed.ok,false);assert.deepEqual(m.calls,[]);
+test('Preview bloqueia qualquer cadastro ou envio e não lê token',async()=>{
+ const m=mock({environment:'preview'});
+ for(const action of ['enroll','send']){
+  const r=await qa.handle(action,{deviceToken:TOKEN},ACTOR,m.deps);
+  assert.equal(r.code,'QA_PRODUCTION_ONLY');
+ }
+ assert.equal((await qa.status(m.deps)).configured,false);
+ assert.deepEqual(m.calls,[]);
 });
-test('autorizar apenas um dispositivo após validate_only, guardando hash, não token',async()=>{
+test('cadastrar token uma única vez no cofre; validar e auditar sem vazá-lo',async()=>{
  const m=mock();
- const r=await qa.handle('enroll',{deviceToken:TOKEN,confirmation:qa.ENROLL_CONFIRM},ACTOR,m.deps);
- assert.equal(r.ok,true);assert.equal(m.getDigest(),qa.fingerprint(TOKEN));
- assert.ok(!JSON.stringify(m.events).includes(TOKEN));
- assert.equal(m.events[0].action,'mobile.fcm.qa_device.authorized');
+ const r=await qa.handle('enroll',{deviceToken:TOKEN},ACTOR,m.deps);
+ assert.equal(r.ok,true);
+ assert.equal(r.deviceAuthorized,true);
+ assert.equal(m.getStored(),TOKEN,'token is saved only in encrypted vault, not browser');
+ assert.ok(m.calls.some(x=>x.type==='validate'));
+ assert.equal(m.events[0].action,'mobile.fcm.qa_device.save_intent');
+ assert.equal(m.events[1].action,'mobile.fcm.qa_device.authorized');
  assert.equal((await qa.status(m.deps)).configured,true);
+ assert.equal((await qa.status(m.deps)).requiresTokenOnEverySend,false);
+ assert.equal((await qa.status(m.deps)).unlimitedTests,true);
 });
-test('validate_only sem confirmação não permite autorização de QA',async()=>{
- const m=mock({validate:{ok:true,validateOnly:false,sent:true}});
- const r=await qa.handle('enroll',{deviceToken:TOKEN,confirmation:qa.ENROLL_CONFIRM},ACTOR,m.deps);
- assert.equal(r.ok,false);assert.equal(m.getDigest(),null);
+test('cadastrar não exige frase de confirmação e valida o token antes de salvá-lo',async()=>{
+ const m=mock({validate:{ok:false,validateOnly:true,sent:false}});
+ const r=await qa.handle('enroll',{deviceToken:TOKEN},ACTOR,m.deps);
+ assert.equal(r.code,'QA_VALIDATION_FAILED');
+ assert.equal(m.getStored(),null);
+ assert.equal(m.events.length,0);
+ const bad=await qa.handle('enroll',{deviceToken:'incorrect'},ACTOR,m.deps);
+ assert.equal(bad.code,'QA_TOKEN_INVALID');
 });
-test('envio real: exige mesmo token autorizado, valida, audita ANTES e nunca comprova entrega',async()=>{
+test('envio reutiliza o token do servidor e ignora campo arbitrário do cliente',async()=>{
  const m=mock();
- await qa.handle('enroll',{deviceToken:TOKEN,confirmation:qa.ENROLL_CONFIRM},ACTOR,m.deps);
- const wrong=await qa.handle('send',{deviceToken:TOKEN+'z',confirmation:qa.SEND_CONFIRM},ACTOR,m.deps);
- assert.equal(wrong.ok,false);assert.equal(m.calls.includes('send'),false);
- const ok=await qa.handle('send',{deviceToken:TOKEN,confirmation:qa.SEND_CONFIRM},ACTOR,m.deps);
- assert.equal(ok.ok,true);assert.equal(ok.acceptedByFcm,true);
- assert.equal(ok.deliveryConfirmed,false);assert.equal(ok.delivered,false);
- assert.ok(m.events.find(e=>e.action==='mobile.fcm.qa_send.intent'));
- assert.ok(m.events.find(e=>e.action==='mobile.fcm.qa_send.result'));
- assert.equal(m.calls.at(-1),'send');
+ await qa.handle('enroll',{deviceToken:TOKEN},ACTOR,m.deps);
+ const r=await qa.handle('send',{deviceToken:OTHER,confirmation:'',title:'Malicioso',
+  recipients:[OTHER],body:'Mensagem não autorizada'},ACTOR,m.deps);
+ assert.equal(r.ok,true);
+ assert.equal(r.acceptedByFcm,true);
+ assert.equal(r.delivered,false);
+ assert.deepEqual(m.calls.filter(x=>x.type==='send').map(x=>x.token),[TOKEN]);
+ assert.equal(m.events.filter(x=>x.action==='mobile.fcm.qa_send.intent').length,1);
+ assert.ok(m.calls.findIndex(x=>x.action==='mobile.fcm.qa_send.intent')<
+  m.calls.findIndex(x=>x.type==='send'),'audit must precede external send');
 });
-test('rate limits: até 3 ao dia e ao menos 1h de intervalo',async()=>{
- const m=mock({previous:[
-  {id:'test',created_at:'2026-10-16T17:50:00Z'}
- ]});
- await qa.handle('enroll',{deviceToken:TOKEN,confirmation:qa.ENROLL_CONFIRM},ACTOR,m.deps);
- const r=await qa.handle('send',{deviceToken:TOKEN,confirmation:qa.SEND_CONFIRM},ACTOR,m.deps);
- assert.equal(r.code,'QA_COOLDOWN');assert.equal(m.calls.includes('send'),false);
- const n=mock({previous:[{id:'a',created_at:'2026-10-16T13:00:00Z'},
-  {id:'b',created_at:'2026-10-16T12:00:00Z'},{id:'c',created_at:'2026-10-15T20:00:00Z'}]});
- await qa.handle('enroll',{deviceToken:TOKEN,confirmation:qa.ENROLL_CONFIRM},ACTOR,n.deps);
- const d=await qa.handle('send',{deviceToken:TOKEN,confirmation:qa.SEND_CONFIRM},ACTOR,n.deps);
- assert.equal(d.code,'QA_DAILY_LIMIT');assert.equal(n.calls.includes('send'),false);
+test('testes ilimitados sem cooldown ou limite diário no Console',async()=>{
+ const m=mock({stored:TOKEN});
+ for(let i=0;i<8;i++){
+  const r=await qa.handle('send',{action:'send'},ACTOR,m.deps);
+  assert.equal(r.ok,true,'attempt '+i);
+ }
+ assert.equal(m.calls.filter(x=>x.type==='send').length,8);
+ assert.equal(m.events.filter(x=>x.action==='mobile.fcm.qa_send.intent').length,8);
 });
-test('auditoria offline ou preflight inválido falha fechado sem chamar Google para enviar',async()=>{
- const m=mock({failAudit:true});
- await assert.rejects(qa.handle('enroll',{deviceToken:TOKEN,confirmation:qa.ENROLL_CONFIRM},ACTOR,m.deps),/Banco indisponível/);
- const pre=mock({validate:{ok:false,validateOnly:true,sent:false}});
- pre.deps.readSecret=async()=>qa.fingerprint(TOKEN);
- const out=await qa.handle('send',{deviceToken:TOKEN,confirmation:qa.SEND_CONFIRM},ACTOR,pre.deps);
- assert.equal(out.code,'QA_PREFLIGHT_FAILED');assert.equal(pre.calls.includes('send'),false);
- const broken=mock({failAudit:true});broken.deps.readSecret=async()=>qa.fingerprint(TOKEN);
- await assert.rejects(qa.handle('send',{deviceToken:TOKEN,confirmation:qa.SEND_CONFIRM},ACTOR,broken.deps),/Banco indisponível/);
- assert.equal(broken.calls.includes('send'),false);
+test('aparelho pode ser trocado e envio posterior utiliza somente o novo token',async()=>{
+ const m=mock({stored:TOKEN});
+ await qa.handle('enroll',{deviceToken:OTHER},ACTOR,m.deps);
+ assert.equal(m.getStored(),OTHER);
+ await qa.handle('send',{},ACTOR,m.deps);
+ assert.deepEqual(m.calls.filter(x=>x.type==='send').map(x=>x.token),[OTHER]);
 });
-test('contrato de envio fixa mensagem, não publica clientes e exige direitos elevados',()=>{
- const backend=source('api/_lib/mobile-providers.js');
- const handler=source('api/infra-scan.js');
- const ui=source('assets/dev-console-fcm-qa.js');
- const catalog=source('api/_lib/secrets.js');
- assert.match(backend,/async function fcmRealSend/);
- assert.match(backend,/priority:'high'/);
- assert.match(backend,/Sra\. Luck — Teste de notificação/);
- assert.match(backend,/payload\.name/);
- assert.match(handler,/mode==='mobile-fcm-qa'/);
- assert.match(handler,/requireSession\(req,res,'notifications.manage'\)/);
- assert.match(handler,/hasPermission\(actor,'connectors.manage'\)/);
- assert.match(handler,/sameOrigin\(req\)/);
- assert.match(ui,/ENVIAR TESTE FCM/);
- assert.match(ui,/AUTORIZAR DISPOSITIVO QA/);
- assert.match(catalog,/MOBILE_FIREBASE_QA_DEVICE_SHA256/);
- assert.match(ui,/r\?\.data\?\.reason/);
- assert.doesNotMatch(ui,/FCM.*customer|\/api\/sra-proxy/);
+test('falha de cofre, auditoria ou preflight não libera envio',async()=>{
+ const empty=mock();
+ assert.equal((await qa.handle('send',{},ACTOR,empty.deps)).code,'QA_DEVICE_NOT_REGISTERED');
+ const invalid=mock({stored:TOKEN,validate:{ok:false,validateOnly:true,sent:false}});
+ assert.equal((await qa.handle('send',{},ACTOR,invalid.deps)).code,'QA_PREFLIGHT_FAILED');
+ assert.equal(invalid.calls.some(x=>x.type==='send'),false);
+ const broken=mock({stored:TOKEN,failAudit:true});
+ await assert.rejects(qa.handle('send',{},ACTOR,broken.deps),/Banco indisponível/);
+ assert.equal(broken.calls.some(x=>x.type==='send'),false);
+ const save=mock({failSave:true});
+ await assert.rejects(qa.handle('enroll',{deviceToken:TOKEN},ACTOR,save.deps),/Cofre indisponível/);
 });
-
-test('recebimento é declaração humana com auditoria, nunca recibo técnico FCM',async()=>{
+test('auditoria de recebimento visual, jamais recibo técnico Firebase',async()=>{
  const m=mock();
- const denied=await qa.confirmReceipt(ACTOR,{...m.deps,rest:async()=>[]});
- assert.equal(denied.ok,false);
- m.deps.rest=async(url,init)=>{
-  if(init.method==='GET')return [{created_at:'2026-10-16T17:59:00Z',details:{acceptedByFcm:true}}];
+ let allow=false;
+ const rest=async(url,init)=>{
+  if(init.method==='GET')return allow?[{details:{acceptedByFcm:true}}]:[];
   const row=JSON.parse(init.body);
   assert.equal(row.action,'mobile.fcm.qa_delivery.manually_confirmed');
   assert.equal(row.details.fcmDeliveryReceipt,false);
-  assert.equal(row.details.confirmedByTester,true);
   return [{id:'fake'}];
  };
- const done=await qa.confirmReceipt(ACTOR,m.deps);
- assert.equal(done.ok,true);
- assert.equal(done.confirmedByTester,true);
- assert.equal(done.fcmDeliveryReceipt,false);
+ assert.equal((await qa.confirmReceipt(ACTOR,{...m.deps,rest})).code,'QA_NOT_ACCEPTED');
+ allow=true;
+ const r=await qa.confirmReceipt(ACTOR,{...m.deps,rest});
+ assert.equal(r.ok,true);
+ assert.equal(r.fcmDeliveryReceipt,false);
 });
-test('nunca registra recebimento se o Firebase não aceitou ou se Preview',async()=>{
- const m=mock();
- m.deps.rest=async()=>[{details:{acceptedByFcm:false}}];
- const denied=await qa.confirmReceipt(ACTOR,m.deps);
- assert.equal(denied.code,'QA_NOT_ACCEPTED');
- const preview=await qa.confirmReceipt(ACTOR,{...m.deps,environment:'preview'});
- assert.equal(preview.code,'QA_PRODUCTION_ONLY');
+test('Frontend: formulário aberto após credenciais, sem confirmação textual nem novo token por envio',()=>{
+ const ui=source('assets/dev-console-fcm-qa.js');
+ const integration=source('assets/dev-console-integracoes-firebase.js');
+ const backend=source('api/_lib/fcm-qa.js');
+ const secrets=source('api/_lib/secrets.js');
+ const infra=source('api/infra-scan.js');
+ assert.match(integration,/data-fcm-secrets><\/div><div data-fcm-qa-panel/);
+ assert.match(integration,/window\.DCFcmQA\.mount/);
+ assert.match(ui,/Enviar teste agora/);
+ assert.match(ui,/Trocar aparelho QA/);
+ assert.match(ui,/action:'send'/);
+ assert.match(ui,/body:\{action:'send'\}/);
+ assert.doesNotMatch(ui,/window\.(prompt|confirm)/);
+ assert.doesNotMatch(ui,/maxPerDay|cooldown|60 minutos|3 envios/);
+ assert.doesNotMatch(backend,/QA_DAILY_LIMIT|QA_COOLDOWN|requestsPath/);
+ assert.match(secrets,/MOBILE_FIREBASE_QA_DEVICE_TOKEN/);
+ assert.match(secrets,/if\(id==='mobile_fcm_qa'\)continue/);
+ assert.match(infra,/QA_VAULT_DIRECT_WRITE_DENIED/);
+ assert.match(infra,/requireSession\(req,res,'notifications.manage'\)/);
+ assert.match(infra,/hasPermission\(actor,'connectors.manage'\)/);
+ assert.match(infra,/sameOrigin\(req\)/);
+ assert.match(backend,/mode:'manual_single_registered_device'/);
+});
+test('a implementação mantém texto fixo, sem envio em lote, QA Preview negado',()=>{
+ const backend=source('api/_lib/mobile-providers.js');
+ assert.match(backend,/async function fcmRealSend/);
+ assert.match(backend,/Sra\. Luck — Teste de notificação/);
+ assert.match(backend,/payload\.name/);
+ assert.match(backend,/notification:\{title:/);
+ assert.doesNotMatch(source('assets/dev-console-fcm-qa.js'),/\/api\/sra-proxy/);
 });
