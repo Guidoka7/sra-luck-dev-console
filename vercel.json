@@ -18,6 +18,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/mcp",
+      "destination": "/api/infra-scan?mode=mcp"
+    },
+    {
       "source": "/api/crm-audit",
       "destination": "/api/infra-scan?mode=crm-audit"
     },
