@@ -34,3 +34,7 @@ A execução agendada de `/api/infra-scan` também roda a Central de Problemas: 
 - `GET /api/infra-scan` rejeita requisições sem o Bearer correto.
 - A UI usa `POST /api/infra-scan` e exige sessão + `agents.run`.
 - O scheduler nunca recebe credenciais dos providers; ele só aciona a Function, que lê as variáveis privadas da Vercel.
+
+## Auditoria CRM / IA e MCP
+
+Um cron separado da Vercel aciona `GET /api/crm-audit` diariamente às 11:15 UTC (08:15 Brasília; em Hobby pode ocorrer dentro da janela da hora). Usa a mesma autenticação `CRON_SECRET` e a mesma Function `api/infra-scan.js`, portanto não cria nova Function. Salva somente metadados em `dev_job_runs`, sem consulta automática de ferramentas MCP ou geração de IA. É possível verificar manualmente na aba Integrações → IA e MCP com permissão `agents.run`. Consulte `docs/MCP-AUDITORIA-CRM-2026-10-16.md` para evidências, bloqueios e rollback.

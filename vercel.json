@@ -10,9 +10,17 @@
     {
       "path": "/api/infra-scan",
       "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/crm-audit",
+      "schedule": "15 11 * * *"
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/crm-audit",
+      "destination": "/api/infra-scan?mode=crm-audit"
+    },
     {
       "source": "/api/ai-connections",
       "destination": "/api/infra-scan?mode=ai-connections"
