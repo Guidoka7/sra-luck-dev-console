@@ -165,7 +165,7 @@
 
   function editorVapid(p) {
     const v = I.vapid || {};
-    return `<div class="dc-int-vapid-stack"><div class="dc-note"><b>Web Push / VAPID.</b> Gere o par aqui ou importe um par existente. A chave privada é validada e armazenada cifrada; nunca é devolvida ao navegador.</div>
+    return `<div class="dc-int-vapid-stack"><div data-push-firebase-settings></div><div class="dc-note"><b>Push · Web e Firebase.</b> Os dois canais usam os mesmos templates, funções e regras. <b>Web Push / VAPID.</b> Gere o par aqui ou importe um par existente. A chave privada é validada e armazenada cifrada; nunca é devolvida ao navegador.</div>
       <div class="dc-int-vapid-status">${DC.chip(v.validado ? 'Validado' : 'Aguardando validação', v.validado ? 'ok' : 'warn')}<span>${v.configurado ? 'Chaves configuradas' : 'Chaves ainda não configuradas'}</span></div>
       <div class="dc-ip-kpis" style="margin-top:8px">
         <div><small>Configuração</small><b>${v.configurado ? 'Configurada' : 'Ausente'}</b></div>
@@ -347,6 +347,7 @@
         ['historico', 'Histórico', ev],
       ], footer);
     }
+    if(id==='web_push'){const root=document.querySelector('[data-push-firebase-settings]');if(root&&window.DCPushFirebase)void DCPushFirebase.mount(root);}
     window.lucide?.createIcons();
   }
 

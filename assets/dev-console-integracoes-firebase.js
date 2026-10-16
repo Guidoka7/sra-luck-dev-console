@@ -47,7 +47,7 @@ function open(){
   '<div><small>Envio de push</small><b>Não comprovado</b></div>'+
   '<div><small>Entrega no aparelho</small><b>Não comprovada</b></div></div>'+
   '<p class="dc-int-readable-note">O Firebase já tem rotas de diagnóstico técnico no Console. Este painel usa o mesmo cofre e as mesmas permissões, sem criar outra credencial.</p>'+ 
-  '<button class="dc-btn primary" type="button" data-fcm-open-credentials>Cadastrar / atualizar chaves</button></div>';
+  '<button class="dc-btn primary" type="button" data-fcm-open-credentials>Cadastrar / atualizar chaves</button><button class="dc-btn" type="button" data-open-shared-push>Templates e funções do Push</button></div>'; 
  const footer='<button class="dc-btn primary" type="button" data-fcm-recheck>Reverificar autenticação</button>';
  const ov=DCIntegracoes.abrirLivre('firebase','Firebase · Cloud Messaging',[
   ['visao','Visão geral',overview],
