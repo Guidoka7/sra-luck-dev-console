@@ -211,7 +211,10 @@ module.exports=async function handler(req,res){
     await saveSecret(key,input?.value,actor.id);
     await audit({actor_user_id:actor.id,action:'connector_secret.save',resource:'connector_secret',resource_id:key,details:{source:'dev_vault'}});
     return json(res,200,{ok:true,groups:await catalogStatus()});
-   }catch(e){return json(res,e?.status||503,{erro:'Não foi possível salvar a credencial técnica.',codigo:'DEV_VAULT_WRITE_FAILED'})}
+   }catch(e){
+    if(e?.status===400)return json(res,400,{erro:String(e.message||'Credencial inválida.').slice(0,180),codigo:'DEV_VAULT_INVALID_FIELD'});
+    return json(res,503,{erro:'Não foi possível salvar a credencial técnica. Verifique o cofre e tente novamente.',codigo:'DEV_VAULT_WRITE_FAILED'});
+   }
   }
   return methodNotAllowed(res,['GET','POST']);
  }
