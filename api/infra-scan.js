@@ -82,6 +82,7 @@ async function persistScan(overview){
 }
 module.exports=async function handler(req,res){
  const mode=String(req.query?.mode||'scan');
+ if(mode==='push-firebase')return require('./_lib/push-firebase').handler(req,res);
  if(mode==='ai-connections')return require('./_lib/ai-connections').handler(req,res);
  if(mode==='mcp')return require('./_lib/mcp-readonly').handler(req,res);
  if(mode==='crm-audit')return require('./_lib/crm-audit').handler(req,res,cronAuthorized);
