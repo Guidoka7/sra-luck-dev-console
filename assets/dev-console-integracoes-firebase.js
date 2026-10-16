@@ -14,7 +14,7 @@ async function load(force=false){
 function normalize(data){return DCIntegrationReports.normalizeFirebase(data);}
 function card(data){return normalize(data);}
 async function updateScreen(data){
- if(window.I?.status){
+ if(typeof I!=='undefined'&&I.status){
   const all=I.status.integracoes||[];
   I.status.integracoes=[...all.filter(x=>x.id!=='firebase'),normalize(data)];
   I.firebase=data;
@@ -34,7 +34,7 @@ async function test(btn){
  return r;
 }
 function open(){
- const data=window.I?.firebase||cached;
+ const data=(typeof I!=='undefined'?I.firebase:null)||cached;
  const x=normalize(data);
  const s=DCIntegrationReports.summary(x);
  const state=x.estado==='firebase_autenticado'?'Credencial autenticada · entrega não testada':
