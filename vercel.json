@@ -178,6 +178,6 @@
   "git": {
     "deploymentEnabled": false
   },
-  "buildCommand": "npm run check",
+  "buildCommand": "node scripts/validate.mjs && node scripts/security-check.mjs && node --test tests/ai-connections.test.js tests/mcp-readonly.test.js",
   "outputDirectory": "public"
 }
