@@ -101,3 +101,29 @@ test('contrato de envio fixa mensagem, não publica clientes e exige direitos el
  assert.match(ui,/r\?\.data\?\.reason/);
  assert.doesNotMatch(ui,/FCM.*customer|\/api\/sra-proxy/);
 });
+
+test('recebimento é declaração humana com auditoria, nunca recibo técnico FCM',async()=>{
+ const m=mock();
+ const denied=await qa.confirmReceipt(ACTOR,m.deps);
+ assert.equal(denied.ok,false);
+ m.deps.rest=async(url,init)=>{
+  if(init.method==='GET')return [{created_at:'2026-10-16T17:59:00Z',details:{acceptedByFcm:true}}];
+  const row=JSON.parse(init.body);
+  assert.equal(row.action,'mobile.fcm.qa_delivery.manually_confirmed');
+  assert.equal(row.details.fcmDeliveryReceipt,false);
+  assert.equal(row.details.confirmedByTester,true);
+  return [{id:'fake'}];
+ };
+ const done=await qa.confirmReceipt(ACTOR,m.deps);
+ assert.equal(done.ok,true);
+ assert.equal(done.confirmedByTester,true);
+ assert.equal(done.fcmDeliveryReceipt,false);
+});
+test('nunca registra recebimento se o Firebase não aceitou ou se Preview',async()=>{
+ const m=mock();
+ m.deps.rest=async()=>[{details:{acceptedByFcm:false}}];
+ const denied=await qa.confirmReceipt(ACTOR,m.deps);
+ assert.equal(denied.code,'QA_NOT_ACCEPTED');
+ const preview=await qa.confirmReceipt(ACTOR,{...m.deps,environment:'preview'});
+ assert.equal(preview.code,'QA_PRODUCTION_ONLY');
+});
