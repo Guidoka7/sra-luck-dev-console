@@ -177,5 +177,7 @@
   ],
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "buildCommand": "node scripts/validate.mjs && node scripts/security-check.mjs && node --test tests/ai-mcp-results.test.js tests/ai-interface.test.js tests/ai-connections.test.js",
+  "outputDirectory": "public"
 }
