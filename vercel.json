@@ -177,5 +177,7 @@
   ],
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "outputDirectory": "public",
+  "buildCommand": "node scripts/check-fcm-qa.mjs"
 }
