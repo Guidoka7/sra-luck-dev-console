@@ -34,7 +34,7 @@ function summarizeAudit(result) {
   for (const key of METRICS) {
     const value = result?.leitura?.[key];
     leitura[key] = typeof value === 'boolean' ? value : 
-      ['ultimo_status'].includes(key) ? (typeof value === 'string' ? value.slice(0,40) : null) :
+      ['ultimo_status'].includes(key) ? (typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value) ? value : null) :
       key === 'ultima_execucao_em' ? safeDate(value) : safeInt(value);
   }
   const paridade = {};
