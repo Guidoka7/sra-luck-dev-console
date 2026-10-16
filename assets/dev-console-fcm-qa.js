@@ -61,9 +61,16 @@ function mount(root){
  }
  enroll.addEventListener('click',()=>void call('enroll','AUTORIZAR DISPOSITIVO QA'));
  send.addEventListener('click',()=>void call('send','ENVIAR TESTE FCM'));
- receive.addEventListener('click',()=>{
-  receive.hidden=true;
-  message.textContent='Recebimento confirmado manualmente neste navegador. O FCM não forneceu comprovante de entrega; este é um registro visual da sua conferência no Android.';
+ receive.addEventListener('click',async()=>{
+  const phrase=window.prompt('Você viu a notificação no APK Android? Digite CONFIRMO RECEBIMENTO para registrar sua verificação manual.');
+  if(phrase!=='CONFIRMO RECEBIMENTO'){message.textContent='Confirmação de recebimento cancelada.';return;}
+  receive.disabled=true;message.textContent='Registrando sua confirmação na auditoria técnica…';
+  try{
+   const r=await DC.api(API,{method:'POST',body:{action:'received'},timeout:20000});
+   message.textContent=r?.data?.reason||r?.error||'Não foi possível registrar a confirmação manual.';
+   if(r?.ok&&r?.data?.confirmedByTester)receive.hidden=true;
+  }catch{message.textContent='Não foi possível confirmar o registro. Consulte a auditoria antes de tentar novamente.';}
+  finally{receive.disabled=false;}
  });
  buttons.append(enroll,send);content.append(token,buttons,info,message,receive);
  content.append(field('p','ops-subtle','O título e o texto da mensagem são fixos. Este teste não muda regras de notificações, clientes ou CRM. Não compartilhe o token em prints.'));
