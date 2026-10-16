@@ -36,6 +36,15 @@ test('API autenticada sem eventos continua pendente',async()=>{
  assert.equal(JSON.stringify(r).includes(configured.POSTHOG_PERSONAL_API_KEY),false);
  const [url,options]=b.calls[1];assert.match(url,/projects\/604507\/query/);assert.equal(options.redirect,'error');
  assert.equal(JSON.parse(options.body).query.kind,'HogQLQuery');assert.match(JSON.parse(options.body).query.query,/properties.sistema = 'sra_luck'/);
+ assert.equal(JSON.parse(options.body).refresh,'force_blocking');
+});
+test('verificação recalcula em vez de reutilizar resultado vazio em cache',async()=>{
+ const b=backend({secrets:configured,fetcher:async(url,options)=>{
+  if(!url.includes('/query/'))return response({id:604507});
+  const fresh=JSON.parse(options.body).refresh==='force_blocking';
+  return response({results:fresh?[['sra_luck_tela_aberta','producao',1,NOW]]:[],is_cached:!fresh});
+ }});
+ const r=await b.posthogReport();assert.equal(r.estado,'conectada');assert.equal(r.metrics[0].total24h,1);
 });
 test('somente telemetria recente de produção comprova instalação operacional',async()=>{
  for(const [env,date,state]of [['homologacao',NOW,'homologacao'],['producao',OLD,'desatualizada'],['producao',NOW,'conectada']]){
