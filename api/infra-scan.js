@@ -251,9 +251,9 @@ module.exports=async function handler(req,res){
   let input;
   try{input=await body(req,5000)}catch{return json(res,400,{ok:false,reason:'Solicitação de QA inválida.'})}
   const action=input?.action;
-  if(!['enroll','send'].includes(action))return json(res,400,{ok:false,reason:'Ação QA desconhecida.'});
+  if(!['enroll','send','received'].includes(action))return json(res,400,{ok:false,reason:'Ação QA desconhecida.'});
   try{
-   const outcome=await qa.handle(action,input,actor.id);
+   const outcome=action==='received'?await qa.confirmReceipt(actor.id):await qa.handle(action,input,actor.id);
    return json(res,outcome.ok?200:400,outcome);
   }catch{
    return json(res,503,{ok:false,code:'QA_AUDIT_OR_VAULT_UNAVAILABLE',
