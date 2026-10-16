@@ -4,7 +4,7 @@
 // mas não fornece a lista integral de IDs elegíveis e IDs importados.
 const { createHash, randomUUID } = require('node:crypto');
 const { json, sameOrigin, methodNotAllowed } = require('./http');
-const { requireSession } = require('./rbac');
+const { requireSession, hasPermission } = require('./rbac');
 const { rest } = require('./supabase');
 const { sraConnection } = require('./sra-config');
 
@@ -134,7 +134,7 @@ async function handler(req,res,cronAuthorized){
  }
  if(req.method==='POST'&&!sameOrigin(req))return json(res,403,{erro:'Origem não autorizada.'});
  const actor=await requireSession(req,res,req.method==='GET'?'audit.view':'agents.run');if(!actor)return;
- try{return json(res,200,req.method==='GET'?await history():await run({actor}));}
+ try{return json(res,200,req.method==='GET'?{...await history(),canRun:hasPermission(actor,'agents.run')}:await run({actor}));}
  catch{return json(res,503,{ok:false,codigo:'CRM_AUDIT_UNAVAILABLE'});}
 }
 module.exports={JOB,ENDPOINTS,localDay,dayId,evaluate,readJson,capture,run,history,handler};
