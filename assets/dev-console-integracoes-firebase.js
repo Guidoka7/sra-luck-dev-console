@@ -2,12 +2,12 @@
 (()=>{
 'use strict';
 let cached=null,lastAt=0;
-const API='/api/infra-scan?mode=module-ops&module=stores';
+const API='/api/infra-scan?mode=mobile-firebase-status';
 const esc=s=>DC.esc(String(s??''));
 const verified=d=>d?.providers?.firebase && typeof d.providers.firebase==='object';
 async function load(force=false){
  if(!force&&cached && Date.now()-lastAt<300000)return cached;
- const r=await DC.api(API,{timeout:29000});
+ let r;try{r=await DC.api(API,{timeout:11000})}catch{cached=null;return null;}
  if(!r?.ok||!verified(r.data)){cached=null;return null;}
  cached=r.data;lastAt=Date.now();return cached;
 }
@@ -73,5 +73,5 @@ function open(){
  });
  window.lucide?.createIcons();
 }
-window.DCIntegrationFirebase={load,normalize,card,test,open};
+window.DCIntegrationFirebase={load,normalize,card,test,open,updateScreen};
 })();
