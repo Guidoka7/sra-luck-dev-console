@@ -68,9 +68,12 @@
     const f=ov.querySelector('[data-ai-run]');let request=null;
     if(isMcp){
       const updateSelection=()=>{
-        const tool=available.find(t=>t.name===f.querySelector('[name="tool"]').value);
+        const select=f.querySelector('[name="tool"]');
+        const tool=available.find(t=>t.name===select.value)||available[0];
+        if(tool && !select.value)select.value=tool.name;
         const empty=noArgs(tool);
-        f.querySelector('[data-ai-args]').hidden=empty;
+        if(empty)f.querySelector('[data-ai-args]').setAttribute('hidden','');
+        else f.querySelector('[data-ai-args]').removeAttribute('hidden');
         f.querySelector('[data-ai-tool-hint]').textContent=empty?
           'Esta consulta não precisa de parâmetros. Basta revisar e executar.':
           'Esta ferramenta exige um JSON compatível com os parâmetros autorizados.';
