@@ -41,3 +41,19 @@
 .dc-fcm-secret-controls{margin-top:10px;display:flex;justify-content:flex-end}
 .dc-fcm-secret-field .ops-mobile-secret-feedback{margin:9px 0 0;white-space:normal;overflow-wrap:anywhere}
 .dc-int-firebase-summary [data-fcm-open-credentials]{margin-top:4px}
+
+/* Fluxo compacto de QA: aparelho persistido, teste ilimitado de um clique. */
+[data-fcm-qa-panel]{margin:14px 0;min-width:0}
+.dc-fcm-qa-panel{border:1px solid var(--dc-border,#304b5d);border-radius:14px;padding:15px;background:rgba(255,255,255,.025);display:grid;gap:9px}
+.dc-fcm-qa-heading{font-size:14px;font-weight:700;line-height:1.4;margin:0}
+.dc-fcm-qa-desc,.dc-fcm-qa-caption{font-size:11px;line-height:1.65;color:var(--dc-text-muted,#b4c1cd);margin:0}
+.dc-fcm-qa-state{font-size:11px;line-height:1.55;margin:3px 0;padding:8px 10px;border-left:2px solid #5ea98d;background:rgba(94,169,141,.05)}
+.dc-fcm-qa-registration{display:flex;flex-direction:column;gap:10px}
+.dc-fcm-qa-registration label{display:grid;gap:6px;font-size:11px;font-weight:650}
+.dc-fcm-qa-registration input{min-width:0;width:100%;box-sizing:border-box}
+.dc-fcm-qa-send-controls{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.dc-fcm-qa-send-controls button:first-child{flex:1 1 190px;font-weight:700}
+.dc-fcm-qa-send-controls button:last-child{flex:0 1 auto}
+.dc-fcm-qa-panel .dc-fcm-qa-result{font-size:11px;line-height:1.6;margin:0;overflow-wrap:anywhere}
+.dc-fcm-qa-panel [hidden]{display:none!important}
+@media(max-width:580px){.dc-fcm-qa-send-controls{flex-direction:column}.dc-fcm-qa-panel{padding:12px}}
