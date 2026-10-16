@@ -177,5 +177,6 @@
   ],
   "git": {
     "deploymentEnabled": false
-  }
+  },
+  "buildCommand": "npm run check"
 }
