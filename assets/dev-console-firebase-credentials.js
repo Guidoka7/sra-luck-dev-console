@@ -36,6 +36,14 @@ function checkAccount(raw,projectId){
   return '';
  }catch{return 'O conteúdo colado não é um JSON válido. Use o arquivo inteiro da conta de serviço.';}
 }
+function accountProjectId(value){
+ try{
+  const x=JSON.parse(String(value||''));
+  if(x?.type!=='service_account')return '';
+  const project=String(x.project_id||'').trim();
+  return /^[a-z][a-z0-9-]{4,60}$/.test(project)?project:'';
+ }catch{return '';}
+}
 function validateField(key,value,projectId){
  if(!FIELDS.has(key))return 'Campo de credencial desconhecido.';
  if(!value)return 'Preencha o campo antes de salvar.';
@@ -86,6 +94,37 @@ async function render(host,{afterSave}={}){
  ];
  const form=el('div','dc-fcm-secret-form');
  let savedProject=String(info.project.visible||'').trim();
+ let projectInput=null,accountInput=null,projectReview=null;
+ const updateProjectReview=()=>{
+  if(!projectReview || !accountInput || !projectInput)return;
+  projectReview.replaceChildren();
+  const jsonProject=accountProjectId(accountInput.value);
+  if(!jsonProject)return;
+  const current=savedProject || 'Ainda não cadastrado';
+  if(jsonProject===savedProject){
+   projectReview.append(el('p','dc-fcm-match-good','Projeto confirmado: o JSON pertence ao mesmo Project ID salvo ('+jsonProject+').'));
+   return;
+  }
+  projectReview.append(
+    el('p','dc-fcm-match-title','Os projetos estão diferentes.'),
+    el('p','', 'Project ID salvo no cofre: '+current),
+    el('p','', 'Project ID encontrado no JSON: '+jsonProject)
+  );
+  projectReview.append(el('p','', 'Confira se este JSON pertence ao projeto correto da Sra. Luck. A atualização do Project ID só ocorre depois da sua confirmação.'));
+  const entered=projectInput.value.trim();
+  if(entered===jsonProject){
+   projectReview.append(el('p','dc-fcm-match-next','Agora clique em “Salvar Project ID”. Depois salve o JSON.'));
+  }else{
+   const button=el('button','dc-btn','Preencher Project ID a partir do JSON');
+   button.type='button';
+   button.addEventListener('click',()=>{
+    projectInput.value=jsonProject;
+    updateProjectReview();
+    projectInput.focus();
+   });
+   projectReview.append(button);
+  }
+ };
  for(const [key,label,kind,meta] of fields){
   const block=el('div','dc-fcm-secret-field');
   const header=el('div','dc-fcm-secret-field-head');
@@ -107,6 +146,11 @@ async function render(host,{afterSave}={}){
    input.placeholder=meta?.configured?'Preencha somente para substituir':'Ex.: sra-luck';
    // O Project ID não é confidencial; preferir campo vazio para evitar substituições acidentais.
   }
+  if(key===KEY_PROJECT)projectInput=input;
+  if(key===KEY_ACCOUNT){
+   accountInput=input;
+   projectReview=el('div','dc-fcm-project-review');
+  }
   const controls=el('div','dc-fcm-secret-controls');
   const save=el('button','dc-btn primary',kind==='textarea'?'Salvar JSON com segurança':'Salvar Project ID');
   save.type='button';
@@ -121,7 +165,13 @@ async function render(host,{afterSave}={}){
    }
    const err=validateField(key,value,projectId);
    if(err){statusLine.textContent=err;return;}
+   if(kind==='textarea' && projectId!==savedProject){
+    statusLine.textContent='Primeiro salve o Project ID identificado no JSON. O cofre ainda contém outro projeto.';
+    updateProjectReview();return;
+   }
    if(kind==='textarea'&&!window.confirm('Salvar a conta de serviço Firebase no cofre técnico? Ela substituirá apenas a credencial FCM deste ambiente.'))return;
+   if(key===KEY_PROJECT && savedProject && value!==savedProject &&
+      !window.confirm('Atenção: substituir o Project ID atual ('+savedProject+') pelo projeto '+value+'? Confirme que este é o Firebase correto antes de continuar.'))return;
    save.disabled=true;
    statusLine.textContent='Salvando e confirmando no cofre…';
    try{
@@ -132,7 +182,7 @@ async function render(host,{afterSave}={}){
      input.value='';
      statusLine.textContent='Credencial salva e confirmada no cofre. A autenticação Firebase precisa ser revalidada.';
      header.querySelector('.dc-fcm-secret-state').textContent='Salva no cofre do Dev Console';
-     if(key===KEY_PROJECT){info.project.visible=value;savedProject=value;}
+     if(key===KEY_PROJECT){info.project.visible=value;savedProject=value;updateProjectReview();}
      if(typeof afterSave==='function')await afterSave();
     }else{
      statusLine.textContent=String(out?.data?.erro||out?.error||
@@ -143,11 +193,16 @@ async function render(host,{afterSave}={}){
    }finally{save.disabled=false;}
   };
   save.addEventListener('click',doSave);
-  controls.append(save);block.append(input,controls,statusLine);form.append(block);
+  controls.append(save);
+  block.append(input);
+  if(key===KEY_ACCOUNT)block.append(projectReview);
+  block.append(controls,statusLine);form.append(block);
  }
  host.append(form);
+ projectInput?.addEventListener('input',updateProjectReview);
+ accountInput?.addEventListener('input',updateProjectReview);
  host.append(el('p','dc-int-readable-note','Após salvar as duas credenciais, use “Reverificar autenticação”. O teste OAuth confirma apenas a autorização FCM, não a entrega da notificação no aparelho.'));
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={shape,validateField,checkAccount,status};
+if(typeof module!=='undefined'&&module.exports)module.exports={shape,validateField,checkAccount,status,accountProjectId};
 if(typeof window!=='undefined')window.DCFirebaseCredentials={render,shape,validateField};
 })();
