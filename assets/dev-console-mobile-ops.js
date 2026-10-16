@@ -34,6 +34,7 @@ function row(container,k,v){const d=el('div','ops-mobile-row');d.append(el('span
 function provider(name,p,root){
  const section=el('section','ops-mobile-provider');
  const header=el('div','ops-mobile-provider-head');
+ if(name==='firebase'){const mark=el('img','ops-mobile-firebase-mark');mark.src='assets/logos/firebase.svg';mark.alt='Logo Firebase';mark.loading='lazy';header.append(mark)}
  header.append(el('strong','',labels[name]),el('span','ops-mobile-pill '+(p?.state==='observed'||p?.state==='authenticated'?'ok':p?.configured?'warn':'unknown'),state(p?.state)));
  section.append(header);
  const help=guides[name];if(help){
