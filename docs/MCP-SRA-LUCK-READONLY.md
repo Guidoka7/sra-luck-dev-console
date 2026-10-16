@@ -6,7 +6,7 @@
 
 `ChatGPT/Claude/cliente MCP -> HTTPS /api/mcp -> token próprio -> MCP stateless -> consultas agregadas do Dev Console`.
 
-Reutiliza a função Vercel `api/infra-scan.js` via rewrite `/api/mcp`, sem criar uma nova Function. Não altera RD Station, o agendador, o cursor de importação, o banco do aplicativo nem tabelas do Dev Console. A leitura de progresso usa as duas rotas **GET** fixas e o M2M já existente em `crm-audit.js`.
+Reutiliza a função Vercel `api/infra-scan.js` via rewrite `/api/mcp`, sem criar uma nova Function. Não altera RD Station, o agendador, o cursor de importação, o banco do aplicativo nem tabelas do Dev Console. A leitura de progresso usa as duas rotas **GET** fixas e o M2M já existente em `crm-audit.js`. Na evolução para reconciliação, filtrar somente negociações com `closed_at` preenchido e modalidade **Online** ou **Presencial**; excluir explicitamente os funis **Inadimplentes** e **Vendas**, respeitar a seleção vigente e nunca reler/importar cadastros indiscriminadamente.
 
 O serviço é **deny by default**: sem a variável `SRA_MCP_READ_TOKEN` configurada com 32 ou mais caracteres, responde 503; token ausente/incorreto, 401. O segredo nunca deve ser usado em frontend, repositório ou documentação pública. Gere uma credencial exclusiva para cada ambiente. Esta fase usa um **Bearer compartilhado** para acesso técnico; não há OAuth, login individual ou escopo por usuário. Portanto, **não habilite acesso de colaboradores sem controle adicional**.
 
