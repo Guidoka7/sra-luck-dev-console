@@ -64,7 +64,7 @@
     </form>`;
   }
   function liveHtml(x) {
-    const readable=DCIntegrationReports.summary(x);
+    const readable=window.DCIntegrationReports?.summary(x)||{tone:'neutral',title:'Consulta ao provedor',description:'Confira as evidências registradas abaixo.'};
     const status='<div class="dc-int-readability is-'+readable.tone+'"><strong>'+esc(readable.title)+'</strong><p>'+esc(readable.description)+'</p></div>';
     return `${status}<div class="dc-int-top"><span class="dc-logo-tile"><img src="assets/logos/${x.id}.svg" alt="Logo ${esc(x.nome)}"></span><strong>${esc(x.nome)}</strong>${DC.chip(x.statusLabel||'Não comprovado',stateTone(x))}</div>
       <details class="dc-int-tech-details"><summary>Informações da consulta original</summary><div class="dc-observe-note">${esc(x.detalhes)}</div></details><p class="dc-observe-muted">Consulta ao backend: ${esc(when(x.checkedAt||latest.generatedAt))} · validação concluída: ${esc(when(x.ultimaVerificacao))}</p>${x.id==='posthog'?posthogBody(x):guardianBody(x)}`;
