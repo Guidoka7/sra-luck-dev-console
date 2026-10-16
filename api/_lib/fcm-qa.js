@@ -99,6 +99,31 @@ async function handle(action,input,actorId,deps={}){
   acceptedByFcm:sent?.acceptedByFcm===true,delivered:false,deliveryConfirmed:false,
   sent:sent?.acceptedByFcm===true,httpStatus:sent?.httpStatus||null};
 }
+async function confirmReceipt(actorId,deps={}){
+ const now=deps.now?deps.now():Date.now();
+ if((deps.environment??process.env.VERCEL_ENV)!=='production'){
+  return result(false,'QA_PRODUCTION_ONLY','Confirmação do aparelho QA indisponível em Preview.');
+ }
+ const db=deps.rest||rest;
+ const url='dev_audit_logs?action=eq.mobile.fcm.qa_send.result&actor_user_id=eq.'+
+  encodeURIComponent(actorId)+'&resource=eq.mobile_firebase&created_at=gte.'+
+  encodeURIComponent(new Date(now-15*60000).toISOString())+
+  '&select=details,created_at&order=created_at.desc&limit=1';
+ const latest=await db(url,{method:'GET'});
+ if(!Array.isArray(latest)||latest[0]?.details?.acceptedByFcm!==true){
+  return result(false,'QA_NOT_ACCEPTED','Não há envio aceito pelo Firebase nos últimos 15 minutos para confirmar.');
+ }
+ // Deliberately a HUMAN attestation, never an FCM delivery receipt.
+ await db('dev_audit_logs',{method:'POST',body:JSON.stringify({
+  actor_user_id:actorId,action:'mobile.fcm.qa_delivery.manually_confirmed',
+  resource:'mobile_firebase',resource_id:'qa_device',
+  details:{confirmedByTester:true,source:'manual_android_visual_check',fcmDeliveryReceipt:false}
+ })});
+ return result(true,'QA_MANUAL_RECEIPT_RECORDED',
+  'Confirmação visual registrada na auditoria. Isso é um relato do testador, não comprovante técnico de entrega do Firebase.',
+  {confirmedByTester:true,fcmDeliveryReceipt:false});
+}
+
 async function status(deps={}){
  const environment=deps.environment??process.env.VERCEL_ENV;
  const read=deps.readSecret||getSecret;
@@ -107,4 +132,4 @@ async function status(deps={}){
   enabled:environment==='production',maxPerDay:3,cooldownMinutes:60,
   delivered:false,confirmationRequired:true};
 }
-module.exports={handle,status,preconditions,fingerprint,equivalent,ENROLL_CONFIRM,SEND_CONFIRM};
+module.exports={handle,status,confirmReceipt,preconditions,fingerprint,equivalent,ENROLL_CONFIRM,SEND_CONFIRM};
