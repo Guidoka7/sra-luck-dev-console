@@ -43,7 +43,9 @@ test('Integrações: estados conhecidos geram orientação e não escondem sem t
 test('Firebase usa exclusivamente cofre técnico e teste FCM validate_only existentes',()=>{
  const firebase=read('assets/dev-console-integracoes-firebase.js');
  const ops=read('assets/dev-console-mobile-ops.js');
- assert.match(firebase,/mode=module-ops&module=stores/);
+ assert.match(firebase,/mode=mobile-firebase-status/);
+ assert.match(read('api/infra-scan.js'),/if\(mode==='mobile-firebase-status'\)/);
+ assert.match(read('api/_lib/mobile-providers.js'),/module\.exports=\{mobileStatus,firebase/);
  assert.match(firebase,/renderMobileOps/);
  assert.match(ops,/integration-firebase/);
  assert.match(ops,/data\?\.providers/);
