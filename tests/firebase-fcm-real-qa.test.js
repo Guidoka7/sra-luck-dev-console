@@ -104,7 +104,7 @@ test('contrato de envio fixa mensagem, não publica clientes e exige direitos el
 
 test('recebimento é declaração humana com auditoria, nunca recibo técnico FCM',async()=>{
  const m=mock();
- const denied=await qa.confirmReceipt(ACTOR,m.deps);
+ const denied=await qa.confirmReceipt(ACTOR,{...m.deps,rest:async()=>[]});
  assert.equal(denied.ok,false);
  m.deps.rest=async(url,init)=>{
   if(init.method==='GET')return [{created_at:'2026-10-16T17:59:00Z',details:{acceptedByFcm:true}}];
