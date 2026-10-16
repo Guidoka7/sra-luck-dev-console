@@ -62,7 +62,7 @@
     <div id="tab-ai" class="dc-int-main-panel" role="tabpanel" hidden>
       <div class="dc-int-panel-intro"><div><h2>IA e MCP</h2><p>Conexões, credenciais no cofre e execuções manuais autorizadas.</p></div><div class="dc-toolbar"><button class="dc-btn" id="aiRefresh">Atualizar</button><button class="dc-btn" data-ai-new="openai" hidden>Adicionar OpenAI</button><button class="dc-btn" data-ai-new="anthropic" hidden>Adicionar Claude</button><button class="dc-btn primary" data-ai-new="mcp" hidden>Adicionar MCP</button></div></div>
       <div class="dc-int-help-line">Configure, teste e autorize antes de executar. Nenhuma IA recebe acesso automático aos dados do aplicativo.</div>
-      <div id="inAiConnections" aria-live="polite"><div class="dc-empty">Abra esta aba para consultar as conexões.</div></div><div id="inAiHistory"></div>
+      <div id="inAiConnections" aria-live="polite"><div class="dc-empty">Abra esta aba para consultar as conexões.</div></div><div id="inAiHistory"></div><section id="inAiCrmAudit" class="dc-ai-section" aria-live="polite"></section>
     </div>
     <div id="tab-history" class="dc-int-main-panel" role="tabpanel" hidden>
       <div class="dc-int-panel-intro"><div><h2>Registro de atividades</h2><p>Histórico de testes, autenticação, mudanças e sincronizações.</p></div><span class="dc-int-caption">Eventos recentes</span></div>
@@ -71,7 +71,7 @@
   </section>
 </div></main></div>
 <script src="assets/dev-console-core.js?v=ai-mcp-1"></script><script src="assets/dev-console-crm-campos.js?v=2"></script>
-  <script src="assets/dev-console-integracoes.js?v=13"></script><script src="assets/dev-console-observability.js?v=2"></script><script src="assets/dev-console-ai.js?v=1"></script><script>
+  <script src="assets/dev-console-integracoes.js?v=13"></script><script src="assets/dev-console-observability.js?v=2"></script><script src="assets/dev-console-ai.js?v=1"></script><script src="assets/dev-console-crm-audit.js?v=1"></script><script>
 const I={status:null,creds:null,history:[],vapid:null,custom:[],customAvailable:true,group:'',health:'all',view:'grid',tab:'services',gemini:{messages:[],hoje:null,candidate:null,thread:[]}};
 const LOGOS={posthog:'posthog.svg',guardian:'guardian.svg',mercado_pago:'mercado_pago.svg',conta_azul:'conta_azul.svg',rd_station:'rd_station.svg',gemini:'gemini.svg',bb:'bb.svg',santander:'santander.svg',sicredi:'sicredi.svg',brb:'brb.svg',efi:'efi.svg'};
 const FULL=new Set(['conta_azul','bb']);
