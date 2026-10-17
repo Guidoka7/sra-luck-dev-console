@@ -242,3 +242,5 @@ module.exports = async function handler(req, res) {
 };
 module.exports.changes = changes;
 module.exports.teamFor = teamFor;
+// Backend-only shared adapters for the agent correction lifecycle.
+module.exports.agentAdapters = { github, vercel, ciFor, REPOS, PROJECTS };

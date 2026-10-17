@@ -82,7 +82,6 @@ async function persistScan(overview){
 }
 module.exports=async function handler(req,res){
  const mode=String(req.query?.mode||'scan');
- if(mode==='push-firebase')return require('./_lib/push-firebase').handler(req,res);
  if(mode==='ai-connections')return require('./_lib/ai-connections').handler(req,res);
  if(mode==='mcp')return require('./_lib/mcp-readonly').handler(req,res);
  if(mode==='crm-audit')return require('./_lib/crm-audit').handler(req,res,cronAuthorized);
@@ -141,7 +140,29 @@ module.exports=async function handler(req,res){
  }
 
  // Agentes (rewrite /api/agentes): resumo em linguagem simples e análise por IA.
+ if(mode==='push-firebase')return require('./_lib/push-firebase').handler(req,res);
+ if(mode==='agent-cycle'){
+  if(req.method!=='GET')return methodNotAllowed(res,['GET']);
+  if(!await cronAuthorized(req))return json(res,401,{ok:false,codigo:'CRON_UNAUTHORIZED'});
+  try{return json(res,200,{ok:true,...await require('./_lib/agent-operations').tick()})}
+  catch{return json(res,503,{ok:false,codigo:'AGENT_CYCLE_FAILED'})}
+ }
  if(mode==='agents'){
+  if(req.method==='GET'&&req.query?.resource==='operations'){
+   const actor=await requireSession(req,res,'code.view');if(!actor)return;
+   try{const ops=require('./_lib/agent-operations');return json(res,200,req.query?.id?{ok:true,fix:await ops.detail(req.query.id)}:{ok:true,...await ops.overview(actor)})}
+   catch(e){return json(res,503,{ok:false,erro:'Relatório de correções indisponível.',codigo:e.code||'AGENT_OPERATIONS_UNAVAILABLE'})}
+  }
+  if(req.method==='POST'&&req.query?.resource==='operations'){
+   if(!sameOrigin(req))return json(res,403,{erro:'Origem não autorizada.'});
+   const actor=await requireSession(req,res,'code.view');if(!actor)return;
+   let input;try{input=await body(req,8192)}catch{return json(res,400,{erro:'Payload inválido.'})}
+   const permissions={cycle:['agents.run','ai.execute'],configure:['agents.configure','ai.execute'],feed:['ai.execute'],prepare:['ai.execute'],commit:['releases.manage'],deploy:['releases.manage'],verifyAction:['agents.run']};
+   const required=permissions[input?.action];if(!required)return json(res,400,{erro:'Ação desconhecida.'});
+   for(const permission of required)if(!hasPermission(actor,permission))return json(res,403,{erro:'Sem permissão.',permission});
+   try{const ops=require('./_lib/agent-operations');return json(res,200,await ops[input.action](actor,input))}
+   catch(e){const ops=require('./_lib/agent-operations');return json(res,409,{ok:false,codigo:e.code||'AGENT_OPERATION_FAILED',erro:ops.message(e)})}
+  }
   if(req.method==='GET'){
    const actor=await requireSession(req,res,'monitoring.view');if(!actor)return;
    try{return json(res,200,await agents.briefing(actor))}
@@ -217,7 +238,7 @@ module.exports=async function handler(req,res){
     return json(res,200,{ok:true,groups:await catalogStatus()});
    }catch(e){
     if(e?.status===400)return json(res,400,{erro:String(e.message||'Credencial inválida.').slice(0,180),codigo:'DEV_VAULT_INVALID_FIELD'});
-    return json(res,503,{erro:'Não foi possível salvar a credencial técnica. Verifique o cofre e tente novamente.',codigo:'DEV_VAULT_WRITE_FAILED'});
+    return json(res,Number.isInteger(e?.status)&&e.status>=400&&e.status<500?e.status:503,{erro:'Não foi possível salvar a credencial técnica.',codigo:'DEV_VAULT_WRITE_FAILED'});
    }
   }
   return methodNotAllowed(res,['GET','POST']);
@@ -453,8 +474,11 @@ module.exports=async function handler(req,res){
    else{const found=await detect(actor);problems={detectados:found.resumo.total,incidents:await persistIncidents(found,overview.generatedAt),probes:await persistProbes(found.fontes,overview.generatedAt)}}
   }catch(e){problems={erro:'Falha na Central de Problemas.'}}
   if(actor)await audit({actor_user_id:actor.id,action:'infra.guardian.scan',resource:'infrastructure',details:{...result,problems}});
-  return json(res,200,{ok:true,result,problems,overall:overview.overall,signals:overview.signals});
+  let agentOperations=null;
+  if(cron)try{agentOperations=await require('./_lib/agent-operations').tick()}catch{agentOperations={erro:'Ciclo de agentes indisponível.'}}
+  return json(res,200,{ok:true,result,problems,agentOperations,overall:overview.overall,signals:overview.signals});
  }catch(e){
+  if(cron)try{await require('./_lib/agent-operations').tick()}catch{}
   return json(res,500,{erro:'Falha ao executar o Infrastructure & Resource Guardian.',codigo:'INFRA_SCAN_FAILED',detalhe:null});
  }
 };

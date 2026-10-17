@@ -56,6 +56,7 @@ function saudacao() {
 
 function resumoDoDia(found, infraRuins, boas, configurado) {
   const r = found.resumo;
+  if(found.fontes?.some(f=>!f.ok||f.naoConfigurado))return `${saudacao()}! Há fontes indisponíveis ou sem configuração. O relatório mostra os achados disponíveis; não é possível confirmar o funcionamento completo.`;
   const graves = r.critical + r.high + infraRuins.filter((x) => x.severidade === 'critical').length;
   if (!configurado) return `${saudacao()}! Ainda não consigo olhar o Sra Luck por dentro: falta configurar o conector (SRA_LUCK_SERVICE_TOKEN). Por enquanto só vejo se ele está no ar.`;
   if (!graves && !r.warning && !infraRuins.length) return `${saudacao()}! Dei uma volta completa: está tudo funcionando. ${boas[0]?.texto || ''}`.trim();
@@ -107,10 +108,11 @@ async function briefing(actor) {
   const agentes = AGENTS.map((a) => {
     const achados = a.id === 'infra' ? infraRuins : found.problemas.filter((p) => agentOf(p) === a.id);
     const graves = achados.filter((p) => p.severidade === 'critical' || p.severidade === 'high').length;
-    const status = achados.some((p) => p.severidade === 'critical') ? 'critico' : graves ? 'atencao' : achados.some((p) => p.severidade === 'warning') ? 'aviso' : 'ok';
+    const coverage = a.id === 'infra' ? Boolean(infra?.configurationComplete && infra?.providers?.guardian?.ok && infra?.overall==='healthy') : found.configurado && found.fontes?.length && found.fontes.every(f => f.ok && !f.naoConfigurado);
+    const status = achados.some((p) => p.severidade === 'critical') ? 'critico' : graves ? 'atencao' : achados.some((p) => p.severidade === 'warning') ? 'aviso' : !coverage ? 'desconhecido' : 'ok';
     const corrigidos = hist.correcoes.filter((c) => a.id === 'infra' ? false : agentOf({ id: c.resource_id || '', dominio: c.resource }) === a.id && c.details?.ok);
     const boasDoAgente = boas.filter((b) => b.agente === a.id);
-    const fala = status === 'ok'
+    const fala = status === 'desconhecido' ? 'Sem cobertura completa para confirmar o funcionamento. Confira as fontes no relatório.' : status === 'ok'
       ? (boasDoAgente[0]?.texto || 'Tudo certo por aqui.')
       : `${pl(achados.length, 'coisa precisa', 'coisas precisam')} de atenção. ${achados[0].explicacao?.oQue || achados[0].titulo}`;
     return { ...a, status, fala, achados: achados.map((p) => ({ ...p, ultimaCorrecao: correcoesPorProblema.get(p.id) || null })), corrigidos: corrigidos.slice(0, 10), boas: boasDoAgente };
@@ -121,7 +123,7 @@ async function briefing(actor) {
     ok: true,
     geradoEm: new Date().toISOString(),
     configurado: found.configurado,
-    ia: { configurada: await ai.configured(), provedor: 'Google Gemini (camada gratuita)' },
+    ia: await existingAI(),
     resumo: resumoDoDia(found, infraRuins, boas, found.configurado),
     contagem: { ...found.resumo, infra: infraRuins.length },
     agentes,
@@ -132,11 +134,19 @@ async function briefing(actor) {
 }
 
 async function analisarComIA(actor, problemaId) {
-  const found = await detect(actor);
-  const p = found.problemas.find((x) => x.id === problemaId);
-  if (!p) return { ok: false, status: 409, codigo: 'PROBLEM_NOT_ACTIVE', erro: 'Este problema não está mais ativo.' };
-  const r = await ai.analisar(p);
-  return { ...r, status: r.ok ? 200 : r.codigo === 'AI_NOT_CONFIGURED' ? 400 : 502 };
+  if (!require('./rbac').hasPermission(actor,'ai.execute')) return {ok:false,status:403,erro:'Seu perfil não pode executar análises de IA.'};
+  const ops=require('./agent-operations');
+  try { return await ops.analyse(actor,problemaId); }
+  catch(e) { return {ok:false,status:409,codigo:e.code||'AI_UNAVAILABLE',erro:ops.message(e)}; }
+}
+
+async function existingAI() {
+  try {
+    const s=(await rest('dev_agent_settings?id=eq.default&select=ai_connection_id&limit=1'))?.[0];
+    if(!s?.ai_connection_id)return {configurada:false,provedor:'OpenAI existente'};
+    const c=(await rest('dev_ai_connections?id=eq.'+s.ai_connection_id+'&select=enabled,last_status,model&limit=1'))?.[0];
+    return {configurada:Boolean(c?.enabled&&c.last_status==='verified'&&c.model),provedor:'OpenAI existente'};
+  } catch { return {configurada:false,provedor:'OpenAI existente'}; }
 }
 
 module.exports = { AGENTS, briefing, analisarComIA, agentOf };
