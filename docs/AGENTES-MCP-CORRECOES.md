@@ -40,3 +40,15 @@ Os checks do GitHub falharam sem iniciar o runner. A interface do GitHub informo
 O ciclo tem fallback diário próprio às 08:30 de São Paulo (`30 11 * * *`), além da chamada pelo Guardian existente. A trava compartilhada impede duplicidade. O drawer permite Executar ciclo agora pelo mesmo serviço, com RBAC de agents.run e ai.execute; não ignora a trava nem a cota. A coleta automática usa o usuário configurador ativo e autorizado; se ele perder o acesso, interrompe e registra o bloqueio. O Firebase publicado permanece preservado. A migration já estava aplicada; não reaplicar.
 
 Análise e correções continuam dependendo da validação real da conexão OpenAI existente. A assinatura do ChatGPT não substitui uma credencial do provedor no servidor. CI em falha ou sem execução bloqueia Deploy; não há bypass.
+# Análise operacional das evidências MCP
+
+O drawer agora prioriza evidências por regras verificáveis, mesmo com a OpenAI indisponível. A leitura usa até 14 relatórios da conexão MCP selecionada, dentro de 14 dias, sem novas chamadas MCP, alterações de schema ou operações no CRM. A análise não consome tokens de IA.
+
+- Verifica oito fontes esperadas e a data de cada registro (janela de 26 horas para a rotina diária); atualizar o relatório não torna um registro antigo recente. Dados ausentes, duplicados, futuros ou inválidos permanecem desconhecidos.
+- Destaca falhas de sincronização, seleção alterada, revisão pendente, contagens inconsistentes e passada incompleta. As recomendações preservam os filtros de elegibilidade e funis excluídos; nenhuma delas executa importação, reprocessamento ou exclusão.
+- Compara contagens apenas quando há duas coletas da mesma conexão e seleção declarada estável. Contagens iguais de funis não garantem identidade da seleção, e quedas no contador não viram progresso negativo.
+- Sinaliza possível estagnação somente com consultas distintas, pelo menos 24 horas entre elas, passada incompleta, contador estável e mesma última execução. É uma hipótese para investigar, nunca autorização para reiniciar a sincronização.
+- Recorrência conta relatórios consecutivos, não incidentes independentes. Um alerta ausente em nova evidência válida aparece como “não observado”, sem marcar o problema resolvido.
+- A análise OpenAI recebe prioridades, cobertura, tendências e limitações sanitizadas, em vez do payload MCP bruto. Deve separar fatos, hipóteses e testes necessários. As restrições de escopo, aprovação de Commit/Deploy, CI e verificação em produção continuam obrigatórias.
+
+O MCP continua sendo uma fonte de dados somente leitura; essa camada não transforma o protocolo em modelo de linguagem nem substitui a reconciliação por ID, a validação no dispositivo ou uma credencial OpenAI válida para gerar correções.
