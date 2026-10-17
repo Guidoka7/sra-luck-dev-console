@@ -33,7 +33,7 @@ test('READY deploy and disappearing alerts alone do not establish resolution',()
 });
 function loadOps(rest,extra={}){
  const files=['../api/_lib/supabase','../api/_lib/ai-connections','../api/_lib/rbac','../api/_lib/problems','../api/_lib/ai'];
- const mocks=[{rest,getProfileById:async()=>null},{execute:async()=>{throw Error('Unexpected external call')}},{hasPermission:()=>true},{detect:async()=>({configurado:true,problemas:[]})},{safeContext:p=>p}];
+ const mocks=[{rest,getProfileById:extra.getProfileById|| (async()=>null)},{execute:extra.execute|| (async()=>{throw Error('Unexpected external call')})},{hasPermission:()=>true},{detect:async()=>({configurado:true,problemas:[]})},{safeContext:p=>p}];
  const old=files.map(x=>require.cache[require.resolve(x)]);
  files.forEach((x,i)=>require.cache[require.resolve(x)]={id:require.resolve(x),filename:require.resolve(x),loaded:true,exports:mocks[i]});
  const id=require.resolve('../api/_lib/agent-operations');delete require.cache[id];const ops=require(id);
@@ -66,4 +66,23 @@ test('drawer shows MCP data and provider failure without inventing code actions'
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Resumo do monitoramento/);
  assert.equal(window.document.querySelector('#agentCommit'),null);assert.equal(window.document.querySelector('#agentDeploy'),null);
  assert.equal(writes.length,0);
+});
+
+test('scheduled cycle stops before MCP calls when configuring user is inactive',async()=>{
+ const calls=[];
+ const ops=loadOps(async(q,o)=>{calls.push(q);if(q.startsWith('dev_agent_settings?')&&!o)return [{automatic:true,configured_by:'owner'}];if(q==='rpc/dev_agent_claim_tick')return true;return [];});
+ const r=await ops.tick();assert.deepEqual(r.errors,['CONFIGURING_USER_UNAVAILABLE']);
+ assert.ok(!calls.some(q=>q.startsWith('dev_ai_connections')));
+ assert.ok(calls.filter(q=>q.startsWith('dev_agent_settings?')).length>=3);
+});
+test('scheduled collection uses the authorized configuring principal, not a synthetic viewer',async()=>{
+ const actors=[];const toolNames=['crm_sync_progress','system_monitoring_status'];
+ const connection={id:'11111111-1111-1111-1111-111111111111',enabled:true,last_status:'verified',revision:'revision',tools:toolNames.map(name=>({name,digest:name})),approved_tools:Object.fromEntries(toolNames.map(name=>[name,name]))};
+ const ops=loadOps(async(q,o)=>{
+  if(q.startsWith('dev_agent_settings?')&&!o)return [{automatic:true,configured_by:'owner',mcp_connection_id:connection.id}];
+  if(q==='rpc/dev_agent_claim_tick')return true;
+  if(q.startsWith('dev_ai_connections?'))return [connection];
+  return [];
+ },{getProfileById:async()=>({id:'owner',active:true,role:'owner'}),execute:async(input,actor)=>{actors.push(actor.id);return {status:'succeeded',output:{result:JSON.stringify({content:[{type:'text',text:'{"ok":true}'}]})}}}});
+ assert.deepEqual((await ops.tick()).errors,[]);assert.deepEqual(actors,['owner','owner']);
 });

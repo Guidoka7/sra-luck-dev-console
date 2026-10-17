@@ -182,15 +182,19 @@ async function tick(actor={id:null,role:'viewer'}){
  const lock=await rest('rpc/dev_agent_claim_tick',{method:'POST',body:'{}'});if(!lock)return {busy:true};
  const errors=[];
  try{
+  const principal=s.configured_by?await getProfileById(s.configured_by):null;
+  if(!principal?.active||!hasPermission(principal,'ai.execute')){
+   await rest('dev_agent_settings?id=eq.default',{method:'PATCH',body:JSON.stringify({last_tick_at:new Date().toISOString(),last_errors:['CONFIGURING_USER_UNAVAILABLE']})});
+   return {enabled:true,errors:['CONFIGURING_USER_UNAVAILABLE']};
+  }
   const latest=(await rest('dev_agent_reports?select=observed_at&order=observed_at.desc&limit=1'))?.[0];
   // Two MCP reads per collection; six-hour spacing preserves the connection's existing daily quota.
-  if(!latest||Date.now()-Date.parse(latest.observed_at)>21600000)await feed(actor).catch(e=>errors.push(e.code||'MCP_UNAVAILABLE'));
+  if(!latest||Date.now()-Date.parse(latest.observed_at)>21600000)await feed(principal).catch(e=>errors.push(e.code||'MCP_UNAVAILABLE'));
   const rows=await rest('dev_agent_fixes?state=in.(verifying,preparing,committing,deploying)&order=updated_at.asc&limit=5');
   for(const r of rows){
    if(r.state==='verifying')await verify(r,actor).catch(()=>errors.push('VERIFY_UNAVAILABLE'));
    else if(Date.now()-Date.parse(r.updated_at)>180000)await change(r,{state:'unknown',notice:'Execução interrompida. Verifique os serviços externos antes de retomar.'});
   }
-  const principal=s.configured_by?await getProfileById(s.configured_by):null;
   if(principal?.active&&hasPermission(principal,'ai.execute')){
    const found=await detect(principal);
    const p=found.problemas.find(x=>x.tipo==='codigo'&&P.evidencePath(x));
@@ -201,4 +205,5 @@ async function tick(actor={id:null,role:'viewer'}){
   return {enabled:true,errors};
  }finally{await rest('dev_agent_settings?id=eq.default',{method:'PATCH',body:JSON.stringify({tick_locked_until:null})});}
 }
-module.exports={overview,configure,feed,prepare,analyse,commit,deploy,detail,tick,message,verify,verifyAction,testsPassed};
+async function cycle(actor){return {ok:true,...await tick(actor)};}
+module.exports={cycle,overview,configure,feed,prepare,analyse,commit,deploy,detail,tick,message,verify,verifyAction,testsPassed};

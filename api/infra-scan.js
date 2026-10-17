@@ -140,6 +140,13 @@ module.exports=async function handler(req,res){
  }
 
  // Agentes (rewrite /api/agentes): resumo em linguagem simples e análise por IA.
+ if(mode==='push-firebase')return require('./_lib/push-firebase').handler(req,res);
+ if(mode==='agent-cycle'){
+  if(req.method!=='GET')return methodNotAllowed(res,['GET']);
+  if(!await cronAuthorized(req))return json(res,401,{ok:false,codigo:'CRON_UNAUTHORIZED'});
+  try{return json(res,200,{ok:true,...await require('./_lib/agent-operations').tick()})}
+  catch{return json(res,503,{ok:false,codigo:'AGENT_CYCLE_FAILED'})}
+ }
  if(mode==='agents'){
   if(req.method==='GET'&&req.query?.resource==='operations'){
    const actor=await requireSession(req,res,'code.view');if(!actor)return;
@@ -150,7 +157,7 @@ module.exports=async function handler(req,res){
    if(!sameOrigin(req))return json(res,403,{erro:'Origem não autorizada.'});
    const actor=await requireSession(req,res,'code.view');if(!actor)return;
    let input;try{input=await body(req,8192)}catch{return json(res,400,{erro:'Payload inválido.'})}
-   const permissions={configure:['agents.configure','ai.execute'],feed:['ai.execute'],prepare:['ai.execute'],commit:['releases.manage'],deploy:['releases.manage'],verifyAction:['agents.run']};
+   const permissions={cycle:['agents.run','ai.execute'],configure:['agents.configure','ai.execute'],feed:['ai.execute'],prepare:['ai.execute'],commit:['releases.manage'],deploy:['releases.manage'],verifyAction:['agents.run']};
    const required=permissions[input?.action];if(!required)return json(res,400,{erro:'Ação desconhecida.'});
    for(const permission of required)if(!hasPermission(actor,permission))return json(res,403,{erro:'Sem permissão.',permission});
    try{const ops=require('./_lib/agent-operations');return json(res,200,await ops[input.action](actor,input))}
@@ -221,7 +228,7 @@ module.exports=async function handler(req,res){
    let input;try{input=await body(req)}catch(e){return json(res,e.statusCode||400,{erro:'Payload inválido.'})}
    const key=String(input?.key||'').trim(),action=String(input?.action||'save');
    // QA recipient can only be changed by the Firebase enrollment endpoint.
-   if(['MOBILE_FIREBASE_QA_DEVICE_TOKEN','MOBILE_FIREBASE_QA_DEVICE_SHA256'].includes(key))
+   if(key.startsWith('MOBILE_FIREBASE_QA_'))
     return json(res,403,{ok:false,erro:'Cadastre o aparelho QA somente no painel Firebase.',codigo:'QA_VAULT_DIRECT_WRITE_DENIED'});
    try{
     if(action==='remove'){await removeSecret(key);await audit({actor_user_id:actor.id,action:'connector_secret.remove',resource:'connector_secret',resource_id:key,details:{}});return json(res,200,{ok:true,groups:await catalogStatus()})}

@@ -57,3 +57,10 @@
 .dc-fcm-qa-panel .dc-fcm-qa-result{font-size:11px;line-height:1.6;margin:0;overflow-wrap:anywhere}
 .dc-fcm-qa-panel [hidden]{display:none!important}
 @media(max-width:580px){.dc-fcm-qa-send-controls{flex-direction:column}.dc-fcm-qa-panel{padding:12px}}
+
+/* Seletor de múltiplos aparelhos FCM QA cadastrados (sem exposição de tokens). */
+.dc-fcm-qa-device-selector{display:grid;gap:6px;min-width:0}
+.dc-fcm-qa-device-selector label{display:grid;gap:7px;font-size:11px;font-weight:650}
+.dc-fcm-qa-device-selector select{width:100%;min-width:0;max-width:100%;box-sizing:border-box;border-radius:9px;padding:10px;min-height:38px}
+.dc-fcm-qa-registration{padding:11px;border:1px solid var(--dc-border,#304b5d);border-radius:10px}
+.dc-fcm-qa-registration label{line-height:1.5}

@@ -34,3 +34,9 @@ Migration `20261016215811_agent_mcp_corrections.sql`: configurações, relatóri
 ## Bloqueio de publicação observado
 
 Os checks do GitHub falharam sem iniciar o runner. A interface do GitHub informou falha de pagamentos recentes ou necessidade de aumentar o limite de gastos. Isso bloqueia tanto o Guardian por Actions quanto os gates de CI. Não foram alterados dados de cobrança, limites ou proteções. Testes locais: 296 aprovados; segurança do repositório e pacote estático aprovados.
+
+## Operacionalização em 17/10/2026
+
+O ciclo tem fallback diário próprio às 08:30 de São Paulo (`30 11 * * *`), além da chamada pelo Guardian existente. A trava compartilhada impede duplicidade. O drawer permite Executar ciclo agora pelo mesmo serviço, com RBAC de agents.run e ai.execute; não ignora a trava nem a cota. A coleta automática usa o usuário configurador ativo e autorizado; se ele perder o acesso, interrompe e registra o bloqueio. O Firebase publicado permanece preservado. A migration já estava aplicada; não reaplicar.
+
+Análise e correções continuam dependendo da validação real da conexão OpenAI existente. A assinatura do ChatGPT não substitui uma credencial do provedor no servidor. CI em falha ou sem execução bloqueia Deploy; não há bypass.
