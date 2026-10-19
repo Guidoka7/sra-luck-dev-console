@@ -38,7 +38,7 @@ async function configure(actor,input={}){
    if(!pc||!['openai','anthropic'].includes(pc.kind)||!pc.enabled||pc.last_status!=='verified'||!pc.model||!pc.models?.includes(pc.model))P.fail('AI_UNAVAILABLE');
   }
   const model=String(profile.model||'').trim();
-  if(model&&(!selected&&!aiId||!/^[A-Za-z0-9_.:/-]{1,160}$/.test(model)))P.fail('INVALID_AGENT_PROFILE');
+  if(model&&((!selected&&!aiId)||!/^[A-Za-z0-9_.:/-]{1,160}$/.test(model)))P.fail('INVALID_AGENT_PROFILE');
   const source=selected?await connection(selected):aiId?await connection(aiId):null;
   if(model&&!source?.models?.includes(model))P.fail('MODEL_NOT_DISCOVERED');
   clean[agentId]={enabled,ai_connection_id:selected,model:model||null};
@@ -268,14 +268,14 @@ async function tick(actor={id:null,role:'viewer'}){
    if(['verifying','not_resolved'].includes(r.state))await verify(r,principal).catch(()=>errors.push('VERIFY_UNAVAILABLE'));
    else if(Date.now()-Date.parse(r.updated_at)>180000)await change(r,{state:'unknown',notice:'Execução interrompida. Verifique os serviços externos antes de retomar.'});
   }
-  if(s.ai_connection_id&&principal?.active&&hasPermission(principal,'ai.execute')){
+  if((s.ai_connection_id||Object.values(s.agent_profiles||{}).some(p=>p.ai_connection_id))&&principal?.active&&hasPermission(principal,'ai.execute')){
    const found=await detect(principal);
    const priorities={critical:0,high:1,warning:2,info:3};
-   const candidates=found.problemas.filter(x=>x.tipo==='codigo'&&P.evidencePath(x)).sort((a,b)=>(priorities[a.severidade]??4)-(priorities[b.severidade]??4));
+   const candidates=found.problemas.filter(x=>x.tipo==='codigo'&&P.evidencePath(x)&&s.agent_profiles?.[require('./agents').agentOf(x)]?.enabled!==false).sort((a,b)=>(priorities[a.severidade]??4)-(priorities[b.severidade]??4));
    for(const p of candidates.slice(0,10)){
     const old=await rest('dev_agent_fixes?problem_id=eq.'+encodeURIComponent(p.id)+'&or=(state.in.(preparing,draft,committing,awaiting_ci,deploying,verifying,unknown,not_resolved),created_at.gte.'+encodeURIComponent(new Date(Date.now()-86400000).toISOString())+')&select=id&limit=1');
     if(old.length)continue;
-    await prepare(principal,{problem_id:p.id,path:P.evidencePath(p),repo:'sra'},found).catch(e=>errors.push(e.code||'PREPARE_FAILED'));break;
+    await prepare(principal,{problem_id:p.id,agent_id:require('./agents').agentOf(p),path:P.evidencePath(p),repo:'sra'},found).catch(e=>errors.push(e.code||'PREPARE_FAILED'));break;
    }
   }
   await rest('dev_agent_settings?id=eq.default',{method:'PATCH',body:JSON.stringify({last_tick_at:new Date().toISOString(),last_errors:errors})});
