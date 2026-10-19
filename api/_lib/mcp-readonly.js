@@ -5,6 +5,7 @@ const { timingSafeEqual } = require('node:crypto');
 const { body, json } = require('./http');
 const { capture, history } = require('./crm-audit');
 const { rest } = require('./supabase');
+const specialists = require('./crm-specialists');
 
 const MAX_BODY = 32768;
 const SOURCES = new Set(['supabase','dev_supabase','cloudflare','dev_runtime','vercel','storage','backups','guardian']);
@@ -46,7 +47,8 @@ function summarizeAudit(result) {
     paridade: { comprovada: false, ...paridade },
     explicacao: 'Progresso de leitura não comprova paridade por ID entre o RD Station e o cadastro.',
     verificado_em: safeDate(result?.verificado_em),
-    somente_leitura: true
+    somente_leitura: true,
+    especialistas: specialists.sanitize(result?.especialistas)
   };
 }
 function summarizeHistory(data) {

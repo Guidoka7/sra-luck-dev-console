@@ -14,6 +14,8 @@ const ENDPOINTS=[
   '/api/admin/integrations/rd-station/importacoes?limite=20'
 ];
 const LIMIT=192*1024;
+const SPECIALISTS_ENDPOINT='/api/admin/integrations/rd-station/importacoes/especialistas';
+const specialists=require('./crm-specialists');
 
 function localDay(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'})
@@ -103,7 +105,10 @@ async function capture(fetcher=fetch){
  if(!conn.base||!conn.token||conn.legacy||conn.invalid)throw error('CRM_CONNECTOR_UNAVAILABLE');
  // As duas rotas têm escopo fixo e não escrevem no aplicativo, no CRM ou nas clientes.
  const [progresso,lista]=await Promise.all(ENDPOINTS.map(path=>readJson(conn,path,fetcher)));
- return evaluate(progresso,lista);
+ const result=evaluate(progresso,lista);
+ // Older or unavailable upstream never turns missing specialist evidence into zero findings.
+ result.especialistas=specialists.sanitize(await readJson(conn,SPECIALISTS_ENDPOINT,fetcher).catch(()=>null));
+ return result;
 }
 async function run({automatic=false,actor=null,dependencies={}}={}){
  const db=dependencies.rest||rest;
@@ -149,4 +154,4 @@ async function handler(req,res,cronAuthorized){
  }
  catch{return json(res,503,{ok:false,codigo:'CRM_AUDIT_UNAVAILABLE'});}
 }
-module.exports={JOB,ENDPOINTS,localDay,dayId,evaluate,readJson,capture,run,history,handler};
+module.exports={JOB,ENDPOINTS,SPECIALISTS_ENDPOINT,localDay,dayId,evaluate,readJson,capture,run,history,handler};
