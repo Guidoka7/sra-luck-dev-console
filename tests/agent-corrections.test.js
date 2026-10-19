@@ -54,7 +54,7 @@ test('unapproved MCP tool blocks before an external invocation',async()=>{
 test('drawer shows MCP data and provider failure without inventing code actions',async()=>{
  const {parseHTML}=require('linkedom'),vm=require('node:vm'),fs=require('node:fs');
  const {window}=parseHTML('<html><body><div><button id="refreshBtn"></button></div></body></html>');
- const state={settings:{automatic:true},connections:[],suggested:{},report:{observed_at:new Date().toISOString(),data:{system_monitoring_status:{incompleto:true,fontes:[]}}},intelligence:require('../api/_lib/agent-intelligence').assess([]),fixes:[],blockers:['AI_UNAVAILABLE'],canConfigure:false,canPrepare:false,canRelease:false};
+ const state={settings:{automatic:true},connections:[],suggested:{},report:{observed_at:new Date().toISOString(),data:{system_monitoring_status:{incompleto:true,fontes:[]}}},intelligence:require('../api/_lib/agent-intelligence').assess([]),crm_specialists:require('../api/_lib/crm-specialists').assess(null),fixes:[],blockers:['AI_UNAVAILABLE'],canConfigure:false,canPrepare:false,canRelease:false};
  const writes=[];
  const DC={esc:x=>String(x??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),api:async(url,o)=>{if(o?.method==='POST')writes.push(o);return {ok:true,data:state};},poll:()=>{},toast:()=>{},openDrawer:(title,body)=>{window.document.querySelector('.dc-overlay')?.remove();const e=window.document.createElement('div');e.className='dc-overlay';e.innerHTML=body;window.document.body.appendChild(e);return e;}};
  const ctx={window,document:window.document,DC,Date,console};
@@ -68,6 +68,8 @@ test('drawer shows MCP data and provider failure without inventing code actions'
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Análise por regras · sem chamada de IA/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Fontes com registros recentes: 0\/8/);
  assert.equal(window.document.querySelector('#agentCommit'),null);assert.equal(window.document.querySelector('#agentDeploy'),null);
+ assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Especialistas de sincronização CRM/);
+ assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Evidência insuficiente/);
  assert.equal(writes.length,0);
 });
 
@@ -79,6 +81,7 @@ test('overview evaluates only configured MCP history without invoking AI or extr
   return [];
  });
  const out=await ops.overview({});
+ assert.equal(out.crm_specialists.agents.length,5);assert.deepEqual(out.blockers,[]);
  assert.equal(out.intelligence.mode,'rules');assert.equal(out.intelligence.status,'insufficient');
  assert.ok(calls.some(q=>q.startsWith('dev_agent_reports?connection_id=eq.'+id)&&q.endsWith('limit=14')));
 });

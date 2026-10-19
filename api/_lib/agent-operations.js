@@ -7,9 +7,10 @@ const {detect}=require('./problems');
 const {safeContext}=require('./ai');
 const P=require('./agent-policy');
 const {assess}=require('./agent-intelligence');
+const specialists=require('./crm-specialists');
 const adapters=()=>require('../github-status').agentAdapters;
 const uuid=x=>{if(!/^[a-f0-9-]{36}$/i.test(String(x)))P.fail('INVALID_ID');return x;};
-const MESSAGES={MCP_UNAVAILABLE:'O MCP selecionado está pausado ou não foi verificado.',MCP_TOOL_DENIED:'A consulta MCP mudou ou não está autorizada.',AI_UNAVAILABLE:'A conexão OpenAI cadastrada está com erro, sem modelo validado ou pausada. Teste a conexão em Integrações.',SOURCE_UNAVAILABLE:'Não há evidência técnica suficiente para preparar ou verificar esta correção.',PATCH_SCOPE_DENIED:'Correção fora do escopo automático de interface. Exige revisão técnica.',PATCH_REQUIRES_REVIEW:'Esta mudança exige revisão técnica.',PATCH_TOO_LARGE:'Alteração maior que 60 linhas; exige revisão técnica.',CI_NOT_PASSED:'Os testes deste commit ainda não passaram.',BASE_CHANGED:'O código mudou desde a proposta. Prepare uma nova correção.',RUN_CHANGED:'Esta operação já está em andamento ou foi atualizada.',WORKFLOW_UNCERTAIN:'Operação externa com resultado desconhecido. Confira GitHub/Vercel antes de continuar.',SETUP_REQUIRED:'Configure a alimentação MCP dos agentes.',CONNECTION_AMBIGUOUS:'Selecione a conexão em Integrações.',RELEASE_BLOCKED:'Commit ou deploy não disponível neste estado.'};
+const MESSAGES={SPECIALISTS_CONFIG_INVALID:'Seleção de especialistas inválida.',MCP_UNAVAILABLE:'O MCP selecionado está pausado ou não foi verificado.',MCP_TOOL_DENIED:'A consulta MCP mudou ou não está autorizada.',AI_UNAVAILABLE:'A conexão OpenAI cadastrada está com erro, sem modelo validado ou pausada. Teste a conexão em Integrações.',SOURCE_UNAVAILABLE:'Não há evidência técnica suficiente para preparar ou verificar esta correção.',PATCH_SCOPE_DENIED:'Correção fora do escopo automático de interface. Exige revisão técnica.',PATCH_REQUIRES_REVIEW:'Esta mudança exige revisão técnica.',PATCH_TOO_LARGE:'Alteração maior que 60 linhas; exige revisão técnica.',CI_NOT_PASSED:'Os testes deste commit ainda não passaram.',BASE_CHANGED:'O código mudou desde a proposta. Prepare uma nova correção.',RUN_CHANGED:'Esta operação já está em andamento ou foi atualizada.',WORKFLOW_UNCERTAIN:'Operação externa com resultado desconhecido. Confira GitHub/Vercel antes de continuar.',SETUP_REQUIRED:'Configure a alimentação MCP dos agentes.',CONNECTION_AMBIGUOUS:'Selecione a conexão em Integrações.',RELEASE_BLOCKED:'Commit ou deploy não disponível neste estado.'};
 function message(e){return MESSAGES[e.code]||'Não foi possível concluir. Consulte o estado e tente novamente somente após verificar a operação.';}
 async function settings(){return (await rest('dev_agent_settings?id=eq.default&limit=1'))?.[0]||null;}
 async function connection(id){return (await rest('dev_ai_connections?id=eq.'+uuid(id)+'&limit=1'))?.[0]||null;}
@@ -24,7 +25,7 @@ async function configure(actor,input={}){
  if(!mcpId)P.fail('CONNECTION_AMBIGUOUS');
  const c=await connection(mcpId);if(!c||c.kind!=='mcp'||!c.enabled||c.last_status!=='verified')P.fail('MCP_UNAVAILABLE');
  if(aiId&&(await connection(aiId))?.kind!=='openai')P.fail('AI_UNAVAILABLE');
- const row={id:'default',mcp_connection_id:mcpId,ai_connection_id:aiId,automatic:input.automatic!==false,configured_by:actor.id,updated_at:new Date().toISOString()};
+ const row={id:'default',crm_specialists:specialists.configuration(input.crm_specialists),mcp_connection_id:mcpId,ai_connection_id:aiId,automatic:input.automatic!==false,configured_by:actor.id,updated_at:new Date().toISOString()};
  await rest('dev_agent_settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(row)});
  return {ok:true};
 }
@@ -60,7 +61,7 @@ async function overview(actor){
  const s=await settings(), choices=await choose();
  const [reports,fixes]=await Promise.all([reportHistory(s),rest('dev_agent_fixes?select=id,problem_id,title,repo,path,state,summary,validation,branch,commit_sha,merge_sha,pr_number,deployment_id,verification,notice,revision,created_at,updated_at&order=created_at.desc&limit=30')]);
  const provider=s?.ai_connection_id?choices.all.find(x=>x.id===s.ai_connection_id):null;
- return {settings:s?{...s,configured_by:undefined}:null,connections:choices.all.map(c=>({id:c.id,name:c.name,kind:c.kind,status:c.last_status,model:c.model})),suggested:{mcp:choices.mcp?.id,ai:choices.ai?.id},report:reports[0]||null,intelligence:assess(reports),fixes,blockers:[...(!s?['SETUP_REQUIRED']:[]),...(s&&!provider?['AI_UNAVAILABLE']:provider?.last_status!=='verified'?['AI_UNAVAILABLE']:[])],canConfigure:hasPermission(actor,'agents.configure')&&hasPermission(actor,'ai.execute'),canPrepare:hasPermission(actor,'ai.execute'),canVerify:hasPermission(actor,'agents.run'),canRelease:hasPermission(actor,'releases.manage')};
+ return {settings:s?{...s,configured_by:undefined}:null,connections:choices.all.map(c=>({id:c.id,name:c.name,kind:c.kind,status:c.last_status,model:c.model})),suggested:{mcp:choices.mcp?.id,ai:choices.ai?.id},report:reports[0]||null,intelligence:assess(reports),crm_specialists:specialists.assess(reports[0]?.data?.crm_sync_progress?.especialistas,{enabled:s?.crm_specialists,collectionFresh:Number.isFinite(Date.parse(reports[0]?.observed_at))&&Date.now()-Date.parse(reports[0].observed_at)>=-300000&&Date.now()-Date.parse(reports[0].observed_at)<=93600000}),fixes,blockers:[...(!s?['SETUP_REQUIRED']:[]),...(s?.ai_connection_id&&provider?.last_status!=='verified'?['AI_UNAVAILABLE']:[])],canConfigure:hasPermission(actor,'agents.configure')&&hasPermission(actor,'ai.execute'),canPrepare:hasPermission(actor,'ai.execute'),canVerify:hasPermission(actor,'agents.run'),canRelease:hasPermission(actor,'releases.manage')};
 }
 async function getFix(id){const r=(await rest('dev_agent_fixes?id=eq.'+uuid(id)+'&limit=1'))?.[0];if(!r)P.fail('INVALID_ID');return r;}
 async function change(row,patch){
@@ -201,7 +202,7 @@ async function tick(actor={id:null,role:'viewer'}){
    if(r.state==='verifying')await verify(r,principal).catch(()=>errors.push('VERIFY_UNAVAILABLE'));
    else if(Date.now()-Date.parse(r.updated_at)>180000)await change(r,{state:'unknown',notice:'Execução interrompida. Verifique os serviços externos antes de retomar.'});
   }
-  if(principal?.active&&hasPermission(principal,'ai.execute')){
+  if(s.ai_connection_id&&principal?.active&&hasPermission(principal,'ai.execute')){
    const found=await detect(principal);
    const priorities={critical:0,high:1,warning:2,info:3};
    const candidates=found.problemas.filter(x=>x.tipo==='codigo'&&P.evidencePath(x)).sort((a,b)=>(priorities[a.severidade]??4)-(priorities[b.severidade]??4));
