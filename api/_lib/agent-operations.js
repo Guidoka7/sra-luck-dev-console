@@ -10,7 +10,7 @@ const {assess}=require('./agent-intelligence');
 const specialists=require('./crm-specialists');
 const adapters=()=>require('../github-status').agentAdapters;
 const uuid=x=>{if(!/^[a-f0-9-]{36}$/i.test(String(x)))P.fail('INVALID_ID');return x;};
-const MESSAGES={SPECIALISTS_CONFIG_INVALID:'Seleção de especialistas inválida.',MCP_UNAVAILABLE:'O MCP selecionado está pausado ou não foi verificado.',MCP_TOOL_DENIED:'A consulta MCP mudou ou não está autorizada.',AI_UNAVAILABLE:'A conexão ChatGPT ou Claude está pausada, com erro ou sem modelo validado. Confira em Integrações.',SOURCE_UNAVAILABLE:'Não há evidência técnica suficiente para preparar ou verificar esta correção.',PATCH_SCOPE_DENIED:'Correção fora do escopo automático de interface. Exige revisão técnica.',PATCH_REQUIRES_REVIEW:'Esta mudança exige revisão técnica.',PATCH_TOO_LARGE:'Alteração maior que 60 linhas; exige revisão técnica.',CI_NOT_PASSED:'Os testes deste commit ainda não passaram.',BASE_CHANGED:'O código mudou desde a proposta. Prepare uma nova correção.',RUN_CHANGED:'Esta operação já está em andamento ou foi atualizada.',WORKFLOW_UNCERTAIN:'Operação externa com resultado desconhecido. Confira GitHub/Vercel antes de continuar.',SETUP_REQUIRED:'Configure a alimentação MCP dos agentes.',CONNECTION_AMBIGUOUS:'Selecione a conexão em Integrações.',RELEASE_BLOCKED:'Commit ou deploy não disponível neste estado.'};
+const MESSAGES={SPECIALISTS_CONFIG_INVALID:'Seleção de especialistas inválida.',MCP_UNAVAILABLE:'O MCP selecionado está pausado ou não foi verificado.',MCP_TOOL_DENIED:'A consulta MCP mudou ou não está autorizada.',INVALID_AGENT_PROFILE:'Configuração individual inválida.',AI_UNAVAILABLE:'A conexão ChatGPT ou Claude está pausada, com erro ou sem modelo validado. Confira em Integrações.',SOURCE_UNAVAILABLE:'Não há evidência técnica suficiente para preparar ou verificar esta correção.',PATCH_SCOPE_DENIED:'Correção fora do escopo automático de interface. Exige revisão técnica.',PATCH_REQUIRES_REVIEW:'Esta mudança exige revisão técnica.',PATCH_TOO_LARGE:'Alteração maior que 60 linhas; exige revisão técnica.',CI_NOT_PASSED:'Os testes deste commit ainda não passaram.',BASE_CHANGED:'O código mudou desde a proposta. Prepare uma nova correção.',RUN_CHANGED:'Esta operação já está em andamento ou foi atualizada.',WORKFLOW_UNCERTAIN:'Operação externa com resultado desconhecido. Confira GitHub/Vercel antes de continuar.',SETUP_REQUIRED:'Configure a alimentação MCP dos agentes.',CONNECTION_AMBIGUOUS:'Selecione a conexão em Integrações.',RELEASE_BLOCKED:'Commit ou deploy não disponível neste estado.'};
 function message(e){return MESSAGES[e.code]||'Não foi possível concluir. Consulte o estado e tente novamente somente após verificar a operação.';}
 async function settings(){return (await rest('dev_agent_settings?id=eq.default&limit=1'))?.[0]||null;}
 async function connection(id){return (await rest('dev_ai_connections?id=eq.'+uuid(id)+'&limit=1'))?.[0]||null;}
@@ -25,7 +25,21 @@ async function configure(actor,input={}){
  if(!mcpId)P.fail('CONNECTION_AMBIGUOUS');
  const c=await connection(mcpId);if(!c||c.kind!=='mcp'||!c.enabled||c.last_status!=='verified')P.fail('MCP_UNAVAILABLE');
  if(aiId){const selected=await connection(aiId);if(!selected||!['openai','anthropic'].includes(selected.kind)||!selected.enabled||selected.last_status!=='verified'||!selected.model||!selected.models?.includes(selected.model))P.fail('AI_UNAVAILABLE');}
- const row={id:'default',crm_specialists:specialists.configuration(input.crm_specialists),mcp_connection_id:mcpId,ai_connection_id:aiId,automatic:input.automatic!==false,configured_by:actor.id,updated_at:new Date().toISOString()};
+ const knownIds=new Set(require('./agents').AGENTS.map(agent=>agent.id));
+ const profiles=input.agent_profiles===undefined?(await settings())?.agent_profiles||{}:input.agent_profiles;
+ if(!profiles||typeof profiles!=='object'||Array.isArray(profiles)||Object.keys(profiles).some(id=>!knownIds.has(id)))P.fail('INVALID_AGENT_PROFILE');
+ const clean={};
+ for(const [agentId,profile] of Object.entries(profiles)){
+  if(!profile||typeof profile!=='object'||Array.isArray(profile))P.fail('INVALID_AGENT_PROFILE');
+  if(Object.keys(profile).some(key=>!['enabled','ai_connection_id'].includes(key)))P.fail('INVALID_AGENT_PROFILE');
+  const enabled=profile.enabled!==false,selected=profile.ai_connection_id||null;
+  if(selected){
+   const pc=await connection(selected);
+   if(!pc||!['openai','anthropic'].includes(pc.kind)||!pc.enabled||pc.last_status!=='verified'||!pc.model||!pc.models?.includes(pc.model))P.fail('AI_UNAVAILABLE');
+  }
+  clean[agentId]={enabled,ai_connection_id:selected};
+ }
+ const row={id:'default',crm_specialists:specialists.configuration(input.crm_specialists),mcp_connection_id:mcpId,ai_connection_id:aiId,agent_profiles:clean,automatic:input.automatic!==false,configured_by:actor.id,updated_at:new Date().toISOString()};
  await rest('dev_agent_settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(row)});
  return {ok:true};
 }
@@ -78,7 +92,10 @@ async function prepare(actor,input,found){
  const previous=input.previous_fix_id?await getFix(input.previous_fix_id):null;
  if(previous&&(!['not_resolved','failed'].includes(previous.state)||previous.problem_id!==input.problem_id))P.fail('RELEASE_BLOCKED');
  const s=await settings();if(!s)P.fail('SETUP_REQUIRED');
- const ai=s.ai_connection_id?await connection(s.ai_connection_id):null;
+ const agentId=String(input.agent_id||'');
+ if(agentId&&(!require('./agents').AGENTS.some(a=>a.id===agentId)||s.agent_profiles?.[agentId]?.enabled===false))P.fail('INVALID_AGENT_PROFILE');
+ const selectedAi=agentId?s.agent_profiles?.[agentId]?.ai_connection_id||s.ai_connection_id:s.ai_connection_id;
+ const ai=selectedAi?await connection(selectedAi):null;
  if(!ai?.enabled||!['openai','anthropic'].includes(ai.kind)||ai.last_status!=='verified'||!ai.model||!ai.models.includes(ai.model))P.fail('AI_UNAVAILABLE');
  found=found||await detect(actor);
  const p=found.problemas.find(x=>x.id===input.problem_id);
