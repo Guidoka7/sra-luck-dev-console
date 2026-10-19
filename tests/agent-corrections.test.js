@@ -147,3 +147,22 @@ test('unapplied migration never enables scheduled agents or assigns AI automatic
  const sql=fs.readFileSync(require.resolve('../supabase/migrations/20261016215811_agent_mcp_corrections.sql'),'utf8');
  assert.match(sql,/select 'default',m\.id,null,false,m\.updated_by/);
 });
+
+test('first configuration does not activate scheduled execution or silently choose AI',async()=>{
+ const id='11111111-1111-1111-1111-111111111111';
+ const tools=P.READ_TOOLS.map(name=>({name,digest:name}));
+ const mcp={id,kind:'mcp',enabled:true,last_status:'verified',tools,approved_tools:Object.fromEntries(tools.map(t=>[t.name,t.digest]))};
+ let saved=null;
+ const ops=loadOps(async(q,init={})=>{
+  if(q.startsWith('dev_ai_connections?enabled=eq.true'))return [mcp];
+  if(q.startsWith('dev_agent_settings?id=eq.default'))return [];
+  if(q.startsWith('dev_ai_connections?id=eq.'))return [mcp];
+  if(q.startsWith('dev_agent_settings?on_conflict=')){saved=JSON.parse(init.body);return [saved];}
+  return [];
+ });
+ const r=await ops.configure({id:'actor'},{mcp_connection_id:id});
+ assert.equal(r.ok,true);
+ assert.equal(saved.automatic,false);
+ assert.equal(saved.ai_connection_id,null);
+ assert.deepEqual(saved.agent_profiles,{});
+});
