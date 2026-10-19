@@ -209,3 +209,33 @@ test('simulated MCP collection feeds Claude analysis and stores only execution m
  assert.equal(JSON.stringify(runs).includes('Análise técnica'),false);
  assert.equal(JSON.stringify(runs).includes('crm_sync_progress'),false);
 });
+
+test('MCP-only analysis explains available evidence without invoking any AI provider',async()=>{
+ const mcpId='11111111-1111-1111-1111-111111111111',calls=[];
+ const ops=loadOps(async q=>{
+  if(q.startsWith('dev_agent_settings?id='))return [{mcp_connection_id:mcpId,analysis_route:'mcp',agent_profiles:{}}];
+  if(q.startsWith('dev_agent_reports?'))return [];
+  return [];
+ },{detect:async()=>({configurado:true,problemas:[{id:'bug:connection',titulo:'Erro de conexão',dominio:'app',explicacao:{oQue:'A fonte não respondeu.',comoResolver:['Verificar o serviço de origem.']}}]}),execute:async x=>{calls.push(x);throw Error('LLM must not run');}});
+ const r=await ops.analyse({id:'actor'},'bug:connection');
+ assert.equal(r.ok,true);
+ assert.equal(r.modo,'rules');
+ assert.match(r.texto,/sem IA generativa/);
+ assert.match(r.texto,/dados insuficientes/);
+ assert.match(r.texto,/Verificar o serviço de origem/);
+ assert.equal(calls.length,0);
+});
+test('MCP-only scheduled cycle does not attempt automatic AI code generation',async()=>{
+ const mcpId='11111111-1111-1111-1111-111111111111',calls=[];
+ const ops=loadOps(async(q,init={})=>{
+  calls.push(q);
+  if(q.startsWith('dev_agent_settings?id='))return [{automatic:true,analysis_route:'mcp',ai_connection_id:'22222222-2222-2222-2222-222222222222',mcp_connection_id:mcpId,configured_by:'owner',agent_profiles:{}}];
+  if(q==='rpc/dev_agent_claim_tick')return true;
+  if(q.startsWith('dev_agent_reports?'))return [{connection_id:mcpId,observed_at:new Date().toISOString(),data:{}}];
+  return [];
+ },{getProfileById:async()=>({id:'owner',active:true,role:'owner'}),detect:async()=>({configurado:true,problemas:[{id:'bug:connection',tipo:'codigo',dominio:'app',pacote:{arquivo:'assets/widget.js'}}]})});
+ const result=await ops.tick();
+ assert.deepEqual(result.errors,[]);
+ assert.equal(calls.some(q=>q.startsWith('dev_ai_connections')),false);
+ assert.equal(calls.some(q=>q.startsWith('dev_agent_fixes?problem_id')),false);
+});
