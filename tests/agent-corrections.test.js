@@ -112,3 +112,13 @@ test('a correction stays in its agent report when the current alert disappears',
  assert.match(window.AgentOperations.cardsFor([],'bugs'),/Correção acompanhada/);
  assert.doesNotMatch(window.AgentOperations.cardsFor([],'notificacoes'),/Correção acompanhada/);
 });
+
+test('preparation resolves agent identity from detected problem, not caller input',()=>{
+ const fs=require('node:fs');
+ const source=fs.readFileSync(require.resolve('../api/_lib/agent-operations'),'utf8');
+ const segment=source.slice(source.indexOf('async function prepare('),source.indexOf('async function analyse('));
+ assert.match(segment,/const agentId=require\('\.\/agents'\)\.agentOf\(p\)/);
+ assert.match(segment,/input\.agent_id&&input\.agent_id!==agentId/);
+ assert.match(segment,/s\.agent_profiles\?\.\[agentId\]\?\.enabled===false/);
+ assert.doesNotMatch(segment,/const agentId=String\(input\.agent_id/);
+});
