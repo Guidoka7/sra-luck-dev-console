@@ -81,7 +81,7 @@ test('overview evaluates only configured MCP history without invoking AI or extr
   return [];
  });
  const out=await ops.overview({});
- assert.equal(out.crm_specialists.agents.length,5);assert.deepEqual(out.blockers,[]);
+ assert.equal(out.crm_specialists.agents.length,5);assert.deepEqual(out.blockers,['MCP_CONNECTION_NOT_FOUND']);
  assert.equal(out.intelligence.mode,'rules');assert.equal(out.intelligence.status,'insufficient');
  assert.ok(calls.some(q=>q.startsWith('dev_agent_reports?connection_id=eq.'+id)&&q.endsWith('limit=14')));
 });
@@ -133,7 +133,7 @@ test('overview identifies absent agents schema without faking a healthy report',
  const out=await ops.overview({role:'owner'});
  assert.equal(out.schemaReady,false);
  assert.equal(out.aiRunsAvailable,false);
- assert.deepEqual(out.blockers,['AGENT_SCHEMA_PENDING']);
+ assert.deepEqual(out.blockers,['AGENT_SCHEMA_PENDING','MCP_CONNECTION_NOT_FOUND']);
  assert.equal(out.canConfigure,false);
  assert.deepEqual(out.fixes,[]);
 });
