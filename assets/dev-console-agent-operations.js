@@ -17,7 +17,7 @@
   const s=state.settings||{},profiles=s.agent_profiles||{},choices=state.connections.filter(c=>['openai','anthropic'].includes(c.kind));
   return `<details><summary>Configurações por agente</summary><p>Escolha uma conexão de IA individual, ou use a configuração global. Desativar um agente impede novas propostas individuais, sem excluir seu histórico.</p>${Object.entries(agentNames).map(([id,name])=>{
    const p=profiles[id]||{};
-   return `<fieldset data-agent-profile="${esc(id)}"><legend>${esc(name)}</legend><label><input type="checkbox" data-agent-enabled${p.enabled!==false?' checked':''}> Ativo</label><label>Modelo e provedor<select data-agent-ai><option value="">Herdar configuração global</option>${choices.map(item=>option(item,p.ai_connection_id)).join('')}</select></label></fieldset>`;
+   return `<fieldset data-agent-profile="${esc(id)}"><legend>${esc(name)}</legend><label><input type="checkbox" data-agent-enabled${p.enabled!==false?' checked':''}> Ativo</label><label>Provedor<select data-agent-ai><option value="">Herdar configuração global</option>${choices.map(item=>option(item,p.ai_connection_id)).join('')}</select></label><label>Modelo manual (identificador validado)<input data-agent-model maxlength="160" placeholder="Herdar modelo da conexão" value="${esc(p.model||'')}"></label></fieldset>`;
   }).join('')}</details>`;
  }
  function settings(){const s=state.settings,choices=state.connections;
@@ -55,7 +55,7 @@
  function bind(){document.querySelectorAll('[data-agent-action]').forEach(b=>b.onclick=()=>act(b.dataset.agentAction,b));}
  async function act(action,button){button.disabled=true;
   try{if(action==='refresh'){await refresh();return}
-   if(action==='configure')await request(action,{mcp_connection_id:document.getElementById('agentMcp').value,ai_connection_id:document.getElementById('agentAi').value||null,automatic:document.getElementById('agentAutomatic').checked,crm_specialists:[...document.querySelectorAll('[data-specialist]:checked')].map(x=>x.dataset.specialist),agent_profiles:Object.fromEntries([...document.querySelectorAll('[data-agent-profile]')].map(el=>[el.dataset.agentProfile,{enabled:el.querySelector('[data-agent-enabled]').checked,ai_connection_id:el.querySelector('[data-agent-ai]').value||null}]))});
+   if(action==='configure')await request(action,{mcp_connection_id:document.getElementById('agentMcp').value,ai_connection_id:document.getElementById('agentAi').value||null,automatic:document.getElementById('agentAutomatic').checked,crm_specialists:[...document.querySelectorAll('[data-specialist]:checked')].map(x=>x.dataset.specialist),agent_profiles:Object.fromEntries([...document.querySelectorAll('[data-agent-profile]')].map(el=>[el.dataset.agentProfile,{enabled:el.querySelector('[data-agent-enabled]').checked,ai_connection_id:el.querySelector('[data-agent-ai]').value||null,model:el.querySelector('[data-agent-model]').value.trim()||null}]))});
    else if(action==='feed')await request('feed');
    else if(action==='cycle')await request('cycle');
    await refresh();
