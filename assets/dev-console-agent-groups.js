@@ -1,10 +1,10 @@
 /* Two agent workspaces, backed by the existing monitoring and MCP snapshots. */
 (()=>{'use strict';
  const CATALOG=[
-  {id:'scope',name:'Guardião dos funis',icon:'filter',mission:'Confere a seleção e protege os funis excluídos.'},
+  {id:'scope',name:'Guardião dos funis',icon:'layers',mission:'Confere a seleção e protege os funis excluídos.'},
   {id:'identity',name:'Identidade e duplicidades',icon:'users',mission:'Identifica correspondências ambíguas entre os cadastros.'},
   {id:'won',name:'Preferência pelo vendido',icon:'badge-check',mission:'Confere a prioridade do vendido elegível sobre o perdido.'},
-  {id:'required',name:'Qualidade do cadastro',icon:'clipboard-check',mission:'Verifica fechamento do contrato e modalidade.'},
+  {id:'required',name:'Qualidade do cadastro',icon:'file-text',mission:'Verifica fechamento do contrato e modalidade.'},
   {id:'links',name:'Reconciliação dos vínculos',icon:'git-compare-arrows',mission:'Acompanha divergências entre os vínculos locais.'}
  ];
  const STATUS={paused:['Pausado no relatório','neutral'],insufficient:['Evidência insuficiente','warn'],attention:['Revisão necessária','bad'],observed:['Sem divergência observada','ok']};
