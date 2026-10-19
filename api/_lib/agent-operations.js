@@ -96,14 +96,17 @@ async function prepare(actor,input,found){
  const previous=input.previous_fix_id?await getFix(input.previous_fix_id):null;
  if(previous&&(!['not_resolved','failed'].includes(previous.state)||previous.problem_id!==input.problem_id))P.fail('RELEASE_BLOCKED');
  const s=await settings();if(!s)P.fail('SETUP_REQUIRED');
- const agentId=String(input.agent_id||'');
- if(agentId&&(!require('./agents').AGENTS.some(a=>a.id===agentId)||s.agent_profiles?.[agentId]?.enabled===false))P.fail('INVALID_AGENT_PROFILE');
- const selectedAi=agentId?s.agent_profiles?.[agentId]?.ai_connection_id||s.ai_connection_id:s.ai_connection_id;
- const ai=selectedAi?await connection(selectedAi):null;
- if(!ai?.enabled||!['openai','anthropic'].includes(ai.kind)||ai.last_status!=='verified'||!ai.model||!ai.models.includes(ai.model))P.fail('AI_UNAVAILABLE');
  found=found||await detect(actor);
  const p=found.problemas.find(x=>x.id===input.problem_id);
  if(!p||p.tipo!=='codigo'||!found.configurado)P.fail('SOURCE_UNAVAILABLE');
+ // Never trust a caller-supplied agent ID to select another agent's provider or bypass a disabled profile.
+ const agentId=require('./agents').agentOf(p);
+ if(input.agent_id&&input.agent_id!==agentId)P.fail('INVALID_AGENT_PROFILE');
+ if(s.agent_profiles?.[agentId]?.enabled===false)P.fail('INVALID_AGENT_PROFILE');
+ const selectedAi=s.agent_profiles?.[agentId]?.ai_connection_id||s.ai_connection_id;
+ const ai=selectedAi?await connection(selectedAi):null;
+ const chosenModel=s.agent_profiles?.[agentId]?.model||ai?.model;
+ if(!ai?.enabled||!['openai','anthropic'].includes(ai.kind)||ai.last_status!=='verified'||!ai.models?.includes(chosenModel))P.fail('AI_UNAVAILABLE');
  const path=String(input.path||P.evidencePath(p)||'');if(!P.allowedPath(path))P.fail('PATCH_SCOPE_DENIED');
  const which=input.repo==='console'?'console':'sra',repo=(await adapters().REPOS())[which];
  const base=await adapters().github(repo,'/git/ref/heads/main');
@@ -120,7 +123,6 @@ async function prepare(actor,input,found){
    JSON.stringify({dados:{problema:safeContext(p),mcp:{status:assessment.status,coletado_em:assessment.observed_at,prioridades:assessment.findings.slice(0,3),limites:assessment.limits},path,arquivo:source.text}})].join('\n');
   // Existing connection contract limits prompt size; large source files are explicitly blocked.
   if(prompt.length>8000)P.fail('PATCH_SIZE_INVALID');
-  const chosenModel=agentId?s.agent_profiles?.[agentId]?.model:null;
   const output=await invoke(ai,actor,'generate',{prompt,...(chosenModel?{model_override:chosenModel}:{})});
   const proposal=JSON.parse(output.text.replace(/^```(?:json)?\s*|\s*```$/g,''));
   const patch=P.validatePatch(proposal,source.text,path);
