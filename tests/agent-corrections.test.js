@@ -239,3 +239,37 @@ test('MCP-only scheduled cycle does not attempt automatic AI code generation',as
  assert.equal(calls.some(q=>q.startsWith('dev_ai_connections')),false);
  assert.equal(calls.some(q=>q.startsWith('dev_agent_fixes?problem_id')),false);
 });
+
+test('paused MCP remains visible but is not counted as connected or suggested',async()=>{
+ const id='11111111-1111-1111-1111-111111111111';
+ const ops=loadOps(async q=>{
+  if(q.startsWith('dev_agent_settings'))return [{mcp_connection_id:id,analysis_route:'mcp',agent_profiles:{}}];
+  if(q.startsWith('dev_ai_connections?select='))return [{id,name:'MCP pausado',kind:'mcp',enabled:false,last_status:'verified',tools:[],approved_tools:{}}];
+  return [];
+ });
+ const result=await ops.overview({});
+ assert.equal(result.connections.length,1);
+ assert.equal(result.connections[0].enabled,false);
+ assert.equal(result.suggested.mcp,undefined);
+ assert.equal(result.diagnostic.mcp.verified,false);
+ assert.equal(result.diagnostic.mcp.toolsApproved,false);
+ assert.equal(result.blockers.includes('MCP_CONNECTION_NOT_FOUND'),false);
+});
+test('MCP-only mode never labels a failed optional AI connection as blocker',async()=>{
+ const mcp='11111111-1111-1111-1111-111111111111',ai='22222222-2222-2222-2222-222222222222';
+ const tools=P.READ_TOOLS.map(name=>({name,digest:name}));
+ const all=[
+  {id:mcp,name:'MCP operacional',kind:'mcp',enabled:true,last_status:'verified',tools,approved_tools:Object.fromEntries(tools.map(t=>[t.name,t.digest]))},
+  {id:ai,name:'IA com erro',kind:'openai',enabled:true,last_status:'error',model:'test-model',models:['test-model']}
+ ];
+ const setup=route=>loadOps(async query=>{
+  if(query.startsWith('dev_agent_settings'))return [{mcp_connection_id:mcp,ai_connection_id:ai,analysis_route:route}];
+  if(query.startsWith('dev_ai_connections?select='))return all;
+  return [];
+ });
+ const rules=await setup('mcp').overview({});
+ assert.equal(rules.diagnostic.mcp.verified,true);
+ assert.equal(rules.blockers.includes('AI_UNAVAILABLE'),false);
+ const generated=await setup('ai').overview({});
+ assert.equal(generated.blockers.includes('AI_UNAVAILABLE'),true);
+});
