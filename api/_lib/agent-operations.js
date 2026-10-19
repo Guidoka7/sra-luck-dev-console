@@ -75,6 +75,8 @@ async function readFile(repo,path,ref){
  return {text:Buffer.from(f.content,'base64').toString('utf8'),blob:f.sha};
 }
 async function prepare(actor,input,found){
+ const previous=input.previous_fix_id?await getFix(input.previous_fix_id):null;
+ if(previous&&(!['not_resolved','failed'].includes(previous.state)||previous.problem_id!==input.problem_id))P.fail('RELEASE_BLOCKED');
  const s=await settings();if(!s)P.fail('SETUP_REQUIRED');
  const ai=s.ai_connection_id?await connection(s.ai_connection_id):null;
  if(!ai?.enabled||ai.kind!=='openai'||ai.last_status!=='verified'||!ai.model||!ai.models.includes(ai.model))P.fail('AI_UNAVAILABLE');
@@ -86,7 +88,7 @@ async function prepare(actor,input,found){
  const base=await adapters().github(repo,'/git/ref/heads/main');
  const source=await readFile(repo,path,base.object.sha);
  // Unique active problem index prevents concurrent/automatic duplicate proposals.
- const inserted=await rest('dev_agent_fixes',{method:'POST',body:JSON.stringify({problem_id:p.id,title:p.titulo,repo:which,repository:repo,path,state:'preparing',base_sha:base.object.sha,source_blob:source.blob,created_by:actor.id||null,notice:'Preparando correção de interface.'})});
+ const inserted=await rest('dev_agent_fixes',{method:'POST',body:JSON.stringify({problem_id:p.id,title:p.titulo,repo:which,repository:repo,path,state:'preparing',base_sha:base.object.sha,source_blob:source.blob,validation:previous?{previous_fix_id:previous.id}:{},created_by:actor.id||null,notice:'Preparando correção de interface.'})});
  let row=inserted[0];
  try{
   const assessment=assess(await reportHistory(s));
@@ -101,7 +103,7 @@ async function prepare(actor,input,found){
   const proposal=JSON.parse(output.text.replace(/^```(?:json)?\s*|\s*```$/g,''));
   const patch=P.validatePatch(proposal,source.text,path);
   const fingerprint=P.hash({base:row.base_sha,path,content:patch.content});
-  row=await change(row,{state:'draft',content:patch.content,summary:patch.summary,validation:{checks:patch.checks,test:patch.test,changedLines:patch.changedLines},patch_hash:fingerprint,notice:'Correção preparada. Revise o código e clique em Commit; o CI será executado antes do deploy.'});
+  row=await change(row,{state:'draft',content:patch.content,summary:patch.summary,validation:{...row.validation,checks:patch.checks,test:patch.test,changedLines:patch.changedLines},patch_hash:fingerprint,notice:'Correção preparada. Revise o código e clique em Commit; o CI será executado antes do deploy.'});
   return {ok:true,id:row.id};
  }catch(e){await change(row,{state:'failed',notice:message(e)});throw e;}
 }
@@ -165,23 +167,53 @@ async function deploy(actor,input){
   return {ok:true,id:row.id};
  }catch(e){await change(row,{state:'unknown',notice:'Merge/deploy com resultado incerto. Confira Engenharia; não será repetido automaticamente.'});throw Object.assign(e,{code:'WORKFLOW_UNCERTAIN'});}
 }
+// Verification is read-only outside the Console. A compare-and-swap lease prevents duplicate probes.
 async function verify(row,actor){
- const a=adapters(),project=(await a.PROJECTS())[row.repo];
- const [d,p]=await Promise.all([a.vercel('/v13/deployments/'+row.deployment_id,{},row.repo),a.vercel('/v9/projects/'+project,{},row.repo)]);
- if(['ERROR','CANCELED'].includes(d.readyState))return change(row,{state:'failed',notice:'O deploy falhou. O problema não foi marcado como resolvido.'});
- if(d.readyState!=='READY')return row;
- if(d.meta?.githubCommitSha!==row.merge_sha||p.targets?.production?.id!==d.id)return change(row,{state:'unknown',notice:'A produção não corresponde ao commit da correção. Verificação suspensa.'});
- if(!row.deployed_at)return change(row,{deployed_at:new Date().toISOString(),notice:'Correção publicada. Observando por 24 horas para distinguir erros antigos de recorrência.'});
- if(row.verification?.observed_at&&Date.now()-Date.parse(row.verification.observed_at)<900000)return row;
- const found=await detect(actor), healthy=P.sourcesHealthy(found), present=found.problemas.some(x=>x.id===row.problem_id);
- const verification={observed_at:new Date().toISOString(),sources_ok:healthy,problem_present:present,sha:row.merge_sha,deployment_id:d.id};
- const resolved=P.resolvedEvidence({deployment:d,productionId:p.targets.production.id,sha:row.merge_sha,found,problemId:row.problem_id,since:row.deployed_at});
- const elapsed=Date.now()-Date.parse(row.deployed_at)>=86400000;
- const state=resolved?'resolved':healthy&&present&&elapsed?'not_resolved':'verifying';
- return change(row,{state,verification,notice:resolved?'Corrigido e verificado: produção no commit esperado, fontes disponíveis e falha ausente após a janela de observação.':state==='not_resolved'?'A falha continua após o deploy. A correção não resolveu o problema.':!healthy?'Publicação concluída; fontes indisponíveis impedem confirmar a resolução.':'Monitorando a correção publicada; resolução ainda não comprovada.'});
+ if(!['verifying','not_resolved'].includes(row.state)||!row.deployment_id||!row.merge_sha)return row;
+ const now=Date.now(),due=Date.parse(row.verification?.next_check_at);
+ if(Number.isFinite(due)&&due>now)return row;
+ try{row=await change(row,{verification:{...row.verification,check_started_at:new Date(now).toISOString(),next_check_at:new Date(now+300000).toISOString()}});}catch(e){if(e.code==='RUN_CHANGED')return row;throw e;}
+ try{
+  const a=adapters(),project=(await a.PROJECTS())[row.repo];
+  const [d,p]=await Promise.all([a.vercel('/v13/deployments/'+row.deployment_id,{},row.repo),a.vercel('/v9/projects/'+project,{},row.repo)]);
+  if(['ERROR','CANCELED'].includes(d.readyState))return change(row,{state:'failed',notice:'O deploy falhou. O caso continua pendente: confira o erro da publicação antes de preparar outra tentativa.'});
+  if(d.readyState!=='READY')return change(row,{notice:'A publicação ainda está em andamento. O agente continua acompanhando e fará uma nova análise quando ela estiver pronta.'});
+  if(d.target!=='production'||d.meta?.githubCommitSha!==row.merge_sha||p.targets?.production?.id!==d.id)return change(row,{state:'unknown',notice:'Outra versão está em produção ou o commit não confere. O caso continua pendente para revisão, sem repetir o deploy.'});
+  const deployedAt=row.deployed_at||new Date(now).toISOString();
+  // Perform the first new collection in the same invocation that observes READY.
+  const found=await detect(actor),healthy=row.repo==='sra'&&P.sourcesHealthy(found),problem=found.problemas?.find(x=>x.id===row.problem_id),present=Boolean(problem);
+  const sourceTime=Date.parse(found.geradoEm),collectionFresh=Number.isFinite(sourceTime)&&sourceTime>=Date.parse(deployedAt)&&sourceTime<=Date.now()+300000;
+  const latest=Date.parse(problem?.ultimaVez),recurred=healthy&&collectionFresh&&Number.isFinite(latest)&&latest>Date.parse(deployedAt)&&latest<=Date.now()+300000;
+  const elapsed=now-Date.parse(deployedAt)>=86400000;
+  const resolved=healthy&&collectionFresh&&P.resolvedEvidence({deployment:d,productionId:p.targets.production.id,sha:row.merge_sha,found,problemId:row.problem_id,since:deployedAt,now});
+  const state=resolved?'resolved':healthy&&collectionFresh&&present&&(recurred||elapsed)?'not_resolved':row.state==='not_resolved'?'not_resolved':'verifying';
+  const result=resolved?'resolved':!healthy||!collectionFresh?'insufficient':recurred?'recurred':present?'present':'not_observed';
+  const sample={observed_at:new Date().toISOString(),result,sources_ok:healthy&&collectionFresh,problem_present:present,last_occurrence:problem?.ultimaVez||null};
+  const samples=[...(row.verification?.samples||[]),sample].slice(-12);
+  const verification={...row.verification,...sample,samples,sha:row.merge_sha,deployment_id:d.id,observation_ends_at:new Date(Date.parse(deployedAt)+86400000).toISOString()};
+  return change(row,{state,deployed_at:deployedAt,verification,notice:resolved?'A versão corrigida está em produção. O mesmo sinal não apareceu após 24 horas de observação, com as fontes disponíveis. Verificação deste sinal concluída.':state==='not_resolved'?'A falha continua ou voltou depois da publicação. O caso segue pendente; revise o diagnóstico e prepare uma nova tentativa.':!healthy||!collectionFresh?'A correção foi publicada, mas faltam dados atuais para confirmar o resultado. O agente continuará tentando verificar.':present?'A primeira análise encontrou o sinal na janela de 24 horas. Ele pode conter registros anteriores ao deploy; o acompanhamento continua.':'A nova análise não encontrou o sinal. O acompanhamento continua por 24 horas antes de confirmar a correção.'});
+ }catch(e){
+  if(e.code==='RUN_CHANGED')return row;
+  return change(row,{verification:{...row.verification,last_error_at:new Date().toISOString(),last_error:'VERIFY_UNAVAILABLE'},notice:'Não foi possível consultar o deploy ou os dados do sistema. O caso continua pendente e a verificação será tentada novamente.'});
+ }
+}
+async function retry(actor,input){
+ const prior=await getFix(input.id);
+ if(!['not_resolved','failed'].includes(prior.state))P.fail('RELEASE_BLOCKED');
+ return prepare(actor,{problem_id:prior.problem_id,repo:prior.repo,path:prior.path,previous_fix_id:prior.id});
+}
+// Independent of AI and of the daily collection quota: follows only already-approved releases.
+async function followup(){
+ const s=await settings();if(!s?.automatic)return {enabled:false};
+ const principal=s.configured_by?await getProfileById(s.configured_by):null;
+ if(!principal?.active||!hasPermission(principal,'agents.run'))return {enabled:true,errors:['CONFIGURING_USER_UNAVAILABLE']};
+ const rows=await rest('dev_agent_fixes?state=in.(verifying,not_resolved)&order=updated_at.asc&limit=3');
+ const errors=[];
+ for(const row of rows)try{await verify(row,principal);}catch{errors.push('VERIFY_UNAVAILABLE');}
+ return {enabled:true,checked:rows.length,errors};
 }
 async function detail(id){const r=await getFix(id);const original=await readFile(r.repository,r.path,r.base_sha);return {...r,original:original.text};}
-async function verifyAction(actor,input){const row=await getFix(input.id);if(row.state!=='verifying')return {ok:true,id:row.id};await verify(row,actor);return {ok:true,id:row.id};}
+async function verifyAction(actor,input){const row=await getFix(input.id);if(!['verifying','not_resolved'].includes(row.state))return {ok:true,id:row.id};await verify(row,actor);return {ok:true,id:row.id};}
 async function tick(actor={id:null,role:'viewer'}){
  const s=await settings();if(!s?.automatic)return {enabled:false};
  // Durable lock makes a killed invocation visible and prevents duplicate scheduled calls.
@@ -197,9 +229,9 @@ async function tick(actor={id:null,role:'viewer'}){
   // Two MCP reads per collection; six-hour spacing preserves the connection's existing daily quota.
   const age=Date.now()-Date.parse(latest?.observed_at);
   if(!Number.isFinite(age)||age< -300000||age>21600000)await feed(principal).catch(e=>errors.push(e.code||'MCP_UNAVAILABLE'));
-  const rows=await rest('dev_agent_fixes?state=in.(verifying,preparing,committing,deploying)&order=updated_at.asc&limit=5');
+  const rows=await rest('dev_agent_fixes?state=in.(verifying,not_resolved,preparing,committing,deploying)&order=updated_at.asc&limit=5');
   for(const r of rows){
-   if(r.state==='verifying')await verify(r,principal).catch(()=>errors.push('VERIFY_UNAVAILABLE'));
+   if(['verifying','not_resolved'].includes(r.state))await verify(r,principal).catch(()=>errors.push('VERIFY_UNAVAILABLE'));
    else if(Date.now()-Date.parse(r.updated_at)>180000)await change(r,{state:'unknown',notice:'Execução interrompida. Verifique os serviços externos antes de retomar.'});
   }
   if(s.ai_connection_id&&principal?.active&&hasPermission(principal,'ai.execute')){
@@ -207,7 +239,7 @@ async function tick(actor={id:null,role:'viewer'}){
    const priorities={critical:0,high:1,warning:2,info:3};
    const candidates=found.problemas.filter(x=>x.tipo==='codigo'&&P.evidencePath(x)).sort((a,b)=>(priorities[a.severidade]??4)-(priorities[b.severidade]??4));
    for(const p of candidates.slice(0,10)){
-    const old=await rest('dev_agent_fixes?problem_id=eq.'+encodeURIComponent(p.id)+'&or=(state.in.(preparing,draft,committing,awaiting_ci,deploying,verifying,unknown),created_at.gte.'+encodeURIComponent(new Date(Date.now()-86400000).toISOString())+')&select=id&limit=1');
+    const old=await rest('dev_agent_fixes?problem_id=eq.'+encodeURIComponent(p.id)+'&or=(state.in.(preparing,draft,committing,awaiting_ci,deploying,verifying,unknown,not_resolved),created_at.gte.'+encodeURIComponent(new Date(Date.now()-86400000).toISOString())+')&select=id&limit=1');
     if(old.length)continue;
     await prepare(principal,{problem_id:p.id,path:P.evidencePath(p),repo:'sra'},found).catch(e=>errors.push(e.code||'PREPARE_FAILED'));break;
    }
@@ -217,4 +249,4 @@ async function tick(actor={id:null,role:'viewer'}){
  }finally{await rest('dev_agent_settings?id=eq.default',{method:'PATCH',body:JSON.stringify({tick_locked_until:null})});}
 }
 async function cycle(actor){return {ok:true,...await tick(actor)};}
-module.exports={cycle,overview,configure,feed,prepare,analyse,commit,deploy,detail,tick,message,verify,verifyAction,testsPassed};
+module.exports={cycle,followup,retry,overview,configure,feed,prepare,analyse,commit,deploy,detail,tick,message,verify,verifyAction,testsPassed};

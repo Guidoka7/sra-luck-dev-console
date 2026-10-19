@@ -35,7 +35,7 @@ function validatePatch(proposal, original, path) {
   return {path,content:next,summary:proposal.summary.slice(0,1000),test:proposal.test.slice(0,1000),changedLines:changed,checks:['Escopo de interface','Até 60 linhas','Validação estática; CI obrigatório após commit']};
 }
 function sourcesHealthy(found) {
-  return found?.configurado===true && Array.isArray(found.fontes) && found.fontes.length>0 && found.fontes.every(x=>x.ok===true&&!x.naoConfigurado);
+  return found?.configurado===true && Array.isArray(found.problemas) && Array.isArray(found.fontes) && found.fontes.length>0 && found.fontes.every(x=>x.ok===true&&!x.naoConfigurado);
 }
 function resolvedEvidence({deployment,productionId,sha,found,problemId,since,now=Date.now()}) {
   if(!deployment || deployment.id!==productionId || deployment.readyState!=='READY' || deployment.target!=='production' || deployment.meta?.githubCommitSha!==sha)return false;

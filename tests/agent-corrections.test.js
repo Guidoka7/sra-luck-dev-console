@@ -65,11 +65,11 @@ test('drawer shows MCP data and provider failure without inventing code actions'
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/A OpenAI cadastrada precisa ser testada/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Resumo do monitoramento/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Análise operacional/);
- assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Análise por regras · sem chamada de IA/);
+ assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Conferência automática dos dados recebidos pelo MCP/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Fontes com registros recentes: 0\/8/);
  assert.equal(window.document.querySelector('#agentCommit'),null);assert.equal(window.document.querySelector('#agentDeploy'),null);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Especialistas de sincronização CRM/);
- assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Evidência insuficiente/);
+ assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Faltam dados para concluir/);
  assert.equal(writes.length,0);
 });
 
@@ -103,4 +103,12 @@ test('scheduled collection uses the authorized configuring principal, not a synt
   return [];
  },{getProfileById:async()=>({id:'owner',active:true,role:'owner'}),execute:async(input,actor)=>{actors.push(actor.id);return {status:'succeeded',output:{result:JSON.stringify({content:[{type:'text',text:'{"ok":true}'}]})}}}});
  assert.deepEqual((await ops.tick()).errors,[]);assert.deepEqual(actors,['owner','owner']);
+});
+test('a correction stays in its agent report when the current alert disappears',async()=>{
+ const {parseHTML}=require('linkedom'),vm=require('node:vm'),fs=require('node:fs');const {window}=parseHTML('<html><body></body></html>');
+ const state={fixes:[{id:'fix-a',repo:'sra',problem_id:'bug:old',title:'Correção acompanhada',state:'verifying',notice:'Observando a versão publicada.'}],blockers:[]};
+ const DC={esc:x=>String(x??''),api:async()=>({ok:true,data:state}),toast:()=>{}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../assets/dev-console-agent-operations.js'),'utf8'),{window,document:window.document,DC,Date});await window.AgentOperations.refresh();
+ assert.match(window.AgentOperations.cardsFor([],'bugs'),/Correção acompanhada/);
+ assert.doesNotMatch(window.AgentOperations.cardsFor([],'notificacoes'),/Correção acompanhada/);
 });

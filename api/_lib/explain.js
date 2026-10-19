@@ -11,28 +11,27 @@ function bug(p) {
   const status = Number(t.status_http) || 0;
   const rota = t.rota || 'uma rota';
   if (status >= 500) return {
-    oQue: `O servidor do Sra Luck quebrou ${p.ocorrencias}x ao responder ${t.metodo || ''} ${rota}. Quem passou por ali viu erro em vez da tela funcionando.`,
-    porQue: 'Erro 5xx é falha do nosso código ou de algo que ele depende (banco, integração). Não é culpa da cliente e tende a se repetir até ser corrigido.',
+    oQue: `O sistema registrou ${p.ocorrencias} resposta(s) de erro ao consultar ${rota}.`,
+    porQue: 'Essa falha pode impedir uma ação ou o carregamento de uma tela. O registro ainda não informa a causa nem quantas pessoas foram afetadas.',
     comoResolver: [
-      'Abra o pacote técnico e copie um request ID.',
-      'Procure esse request ID nos logs da Vercel do sra-luck-react para ver a exceção completa.',
-      'Veja em Engenharia se houve deploy pouco antes do primeiro erro; se sim, provavelmente veio dele (dá para voltar o deploy anterior).',
-      'Corrija, publique e acompanhe aqui: o problema some sozinho quando parar de acontecer.',
+      'Peça à equipe técnica para conferir o horário e os detalhes do erro na Central de Problemas.',
+      'A equipe deve testar a ação afetada e verificar o servidor, o banco e as integrações envolvidos.',
+      'Depois da correção, teste a mesma ação e acompanhe se o erro volta a aparecer.',
     ],
   };
   if (status === 401 || status === 403) return {
-    oQue: `Pessoas estão levando "sem permissão" em ${rota} (${p.ocorrencias}x).`,
-    porQue: 'Pode ser normal (sessão expirou) ou uma regra de permissão errada impedindo alguém de fazer o próprio trabalho.',
-    comoResolver: ['Veja se é sempre a mesma pessoa/tela (Atividade do Admin ajuda).', 'Se for sessão expirada, é esperado; se for alguém com o cargo certo sendo barrado, revise as permissões do cargo.'],
+    oQue: `Foram registradas ${p.ocorrencias} tentativa(s) de acesso não autorizado em ${rota}.`,
+    porQue: 'Isso pode acontecer quando o login expira ou quando a pessoa não tem permissão. O registro, sozinho, não confirma um defeito.',
+    comoResolver: ['Confira em Atividade quem tentou acessar e em qual horário.', 'Se o login expirou, entre novamente e repita a ação. Se a pessoa tem o cargo correto e continua bloqueada, peça à equipe técnica para revisar a permissão.'],
   };
   if (status === 404) return {
-    oQue: `Alguma tela está chamando ${rota}, mas esse endereço não existe mais (${p.ocorrencias}x).`,
+    oQue: `Foi registrado acesso a ${rota}, mas o endereço não foi encontrado (${p.ocorrencias}x).`,
     porQue: 'Geralmente é app antigo em cache ou um link esquecido depois de uma mudança.',
     comoResolver: ['Confira se a rota foi renomeada/removida recentemente.', 'Se for app antigo em cache, peça para a cliente atualizar o app; se for link do código, corrija o link.'],
   };
   if (/NETWORK/.test(t.codigo || '')) return {
     oQue: `O app não conseguiu falar com o servidor em ${rota} (${p.ocorrencias}x).`,
-    porQue: 'Costuma ser internet fraca da cliente; se muita gente tiver ao mesmo tempo, o servidor pode estar fora do ar.',
+    porQue: 'Pode ser uma falha de conexão no aparelho ou uma indisponibilidade do serviço. É preciso conferir antes de concluir a causa.',
     comoResolver: ['Se for uma pessoa só, geralmente é conexão dela.', 'Se forem várias ao mesmo tempo, olhe Infraestrutura e a prontidão do Sra Luck.'],
   };
   if (/GLOBAL_JS_ERROR|UNHANDLED_REJECTION|CONSOLE_ERROR/.test(t.codigo || '')) return {
@@ -42,7 +41,7 @@ function bug(p) {
   };
   return {
     oQue: `Erro repetido em ${rota} (${p.ocorrencias}x): "${String(t.mensagem || p.descricao || '').slice(0, 140)}".`,
-    porQue: 'Erro que se repete costuma ser bug de verdade, não acaso.',
+    porQue: 'A repetição merece investigação. Ainda é necessário confirmar a causa e o impacto na operação.',
     comoResolver: ['Abra o pacote técnico para ver onde e quando acontece.', 'Reproduza o caminho e corrija; acompanhe aqui se parou.'],
   };
 }
@@ -50,18 +49,18 @@ function bug(p) {
 const RULES = [
   [/^plataforma:ready$/, () => ({ oQue: 'O Sra Luck não está respondendo que está pronto.', porQue: 'Se ele não está pronto, clientes e equipe podem não conseguir entrar nem usar nada.', comoResolver: ['Veja Infraestrutura: banco (Supabase) e hospedagem (Vercel).', 'Confira o último deploy em Engenharia; se quebrou, volte o anterior.', 'Verifique se as variáveis do Supabase estão configuradas na Vercel.'] })],
   [/^plataforma:diagnostico:/, (p) => ({ oQue: `${p.titulo.replace('Falha no diagnóstico: ', 'A tabela ')} não respondeu no teste do banco.`, porQue: 'Tudo que depende dessa tabela (telas, rotinas, relatórios) pode falhar.', comoResolver: ['Veja em Infraestrutura se o Supabase está com RAM/CPU/disco no limite.', 'Confira no Supabase se a tabela existe e se alguma migration ficou pela metade.'] })],
-  [/^plataforma:storage$/, () => ({ oQue: 'Algum “armário” de arquivos (bucket do Storage) está faltando, inacessível ou público.', porQue: 'Boletos, comprovantes, fotos e vouchers podem não subir/abrir; bucket público expõe arquivos de clientes.', comoResolver: ['No Supabase → Storage, confira os buckets boletos-clientes, clientes-perfil e clube-vouchers.', 'Eles precisam existir e estar privados.'] })],
+  [/^plataforma:storage$/, () => ({ oQue: 'Uma área de armazenamento de arquivos está faltando, inacessível ou público.', porQue: 'Boletos, comprovantes, fotos e vouchers podem não subir/abrir; bucket público expõe arquivos de clientes.', comoResolver: ['No Supabase → Storage, confira os buckets boletos-clientes, clientes-perfil e clube-vouchers.', 'Eles precisam existir e estar privados.'] })],
   [/^funcao:/, (p) => p.tipo === 'configuracao'
     ? { oQue: `O Dev Console não tem acesso à função "${p.titulo.match(/"(.+)"/)?.[1] || ''}".`, porQue: 'Não é o Admin quebrado: é o conector que não deixou ler. Enquanto isso, essa área fica sem monitoramento.', comoResolver: ['Confira em Conexões se o token do conector está igual nos dois projetos.', 'Se o token está certo, a rota pode não estar liberada no conector do Sra Luck.'] }
-    : { oQue: `A função "${p.titulo.match(/"(.+)"/)?.[1] || ''}" do Admin respondeu com erro.`, porQue: 'Essa tela provavelmente está quebrada também para a equipe no Admin.', comoResolver: ['Abra a mesma tela no Admin para confirmar.', 'Procure o erro nos logs da Vercel do sra-luck-react (horário do teste).', 'Veja se houve deploy recente em Engenharia.'] }],
+    : { oQue: `A função "${p.titulo.match(/"(.+)"/)?.[1] || ''}" do Admin respondeu com erro.`, porQue: 'A consulta de monitoramento falhou. Teste a tela no Admin para saber se a equipe também foi afetada.', comoResolver: ['Abra a mesma tela no Admin para confirmar.', 'Procure o erro nos logs da Vercel do sra-luck-react (horário do teste).', 'Veja se houve deploy recente em Engenharia.'] }],
   [/^app:desempenho:APP_MEMORY_PRESSURE$/, (p) => ({ oQue: `O app está usando memória demais no celular de algumas clientes (${ev(p, 'Maior uso de memória') || 'acima de 80%'}).`, porQue: 'Com pouca memória o celular fica lento, trava ou fecha o app.', comoResolver: ['Veja em quais telas acontece (evidências).', 'Procure listas muito grandes, imagens pesadas ou coisas que não são limpas ao trocar de aba.', 'Peça análise da IA com o pacote técnico para achar o suspeito.'] })],
   [/^app:desempenho:APP_MAIN_THREAD_BLOCKED$/, () => ({ oQue: 'O app travou a tela por alguns segundos para algumas clientes.', porQue: 'Nesse tempo nada responde ao toque; parece que o app congelou.', comoResolver: ['Veja as telas afetadas.', 'Procure cálculos pesados ou listas enormes renderizadas de uma vez; divida ou pagine.'] })],
   [/^app:desempenho:APP_SLOW_LOAD$/, () => ({ oQue: 'Algumas telas do app estão demorando mais de 4 segundos para aparecer.', porQue: 'Demora faz a cliente achar que não funcionou e desistir.', comoResolver: ['Veja as telas afetadas.', 'Reduza imagens, carregue dados aos poucos e confira se a API está lenta em Infraestrutura.'] })],
-  [/^notificacoes:vapid$/, () => ({ oQue: 'As chaves do Web Push (VAPID) estão faltando ou inválidas.', porQue: 'Sem elas nenhuma notificação chega no celular das clientes.', comoResolver: ['No Admin do Sra Luck → Integrações → Web Push, gere ou salve um par de chaves válido.', 'Depois teste aqui em Integrações.'] })],
+  [/^notificacoes:vapid$/, () => ({ oQue: 'As chaves do Web Push (VAPID) estão faltando ou inválidas.', porQue: 'Sem chaves válidas, os envios pelo Web Push podem falhar. Esse teste não verifica o Firebase.', comoResolver: ['No Admin do Sra Luck → Integrações → Web Push, gere ou salve um par de chaves válido.', 'Depois teste aqui em Integrações.'] })],
   [/^notificacoes:entrega$/, () => ({ oQue: 'Muitas notificações push não estão chegando nos aparelhos.', porQue: 'A cliente deixa de receber lembrete de parcela e avisos da jornada.', comoResolver: ['Veja em Notificações quais envios falharam e a mensagem de erro.', 'Erro 404/410 = aparelho desinstalou/desativou (normal, o sistema limpa).', 'Erro 401/403 = problema de chave VAPID: confira em Integrações.'] })],
-  [/^notificacoes:sem-inscricoes$/, () => ({ oQue: 'Nenhuma cliente ativou as notificações no celular.', porQue: 'Os avisos só aparecem dentro do app, então muita coisa passa despercebida.', comoResolver: ['Incentive as clientes a tocar em “Ativar notificações” no app.', 'Confira se o botão de ativar está aparecendo no app.'] })],
-  [/^notificacoes:rotina-atraso$/, () => ({ oQue: 'A rotina que lembra as clientes de parcela atrasada não roda há mais tempo que o normal.', porQue: 'Cliente atrasada sem lembrete tende a atrasar mais.', comoResolver: ['Clique em “Rodar rotina agora” (é seguro: não manda duplicado).', 'O Agente de Notificações também roda sozinho na varredura diária.', 'Se continuar parando, configure um agendamento automático para a rotina.'] })],
-  [/^notificacoes:rotina-vencimento$/, () => ({ oQue: 'A rotina que avisa sobre parcelas vencendo não rodou nas últimas 26h.', porQue: 'A cliente pode esquecer do vencimento.', comoResolver: ['Clique em “Rodar rotina agora” (é seguro: não repete aviso).'] })],
+  [/^notificacoes:sem-inscricoes$/, () => ({ oQue: 'Não foram encontradas inscrições de Web Push na base consultada.', porQue: 'Os avisos só aparecem dentro do app, então muita coisa passa despercebida.', comoResolver: ['Incentive as clientes a tocar em “Ativar notificações” no app.', 'Confira se o botão de ativar está aparecendo no app.'] })],
+  [/^notificacoes:rotina-atraso$/, () => ({ oQue: 'A rotina que lembra as clientes de parcela atrasada não roda há mais tempo que o normal.', porQue: 'Cliente atrasada sem lembrete tende a atrasar mais.', comoResolver: ['Clique em “Rodar rotina agora” (confira o público e o resultado da execução).', 'O Agente de Notificações também roda sozinho na varredura diária.', 'Se continuar parando, configure um agendamento automático para a rotina.'] })],
+  [/^notificacoes:rotina-vencimento$/, () => ({ oQue: 'A rotina que avisa sobre parcelas vencendo não rodou nas últimas 26h.', porQue: 'A cliente pode esquecer do vencimento.', comoResolver: ['Clique em “Rodar rotina agora” (confira o público e o resultado da execução).'] })],
   [/^notificacoes:atraso-desligado$/, () => ({ oQue: 'O lembrete automático de parcela atrasada foi desligado.', porQue: 'Se não foi de propósito, clientes em atraso não estão sendo avisadas.', comoResolver: ['Se foi sem querer, religue em Notificações → Configuração da automação.'] })],
   [/^app:aptas-sem-acesso$/, (p) => ({ oQue: `${p.ocorrencias} cliente(s) já têm tudo certo no cadastro, mas ainda não receberam acesso ao app.`, porQue: 'Elas não conseguem acompanhar parcelas e agenda pelo celular.', comoResolver: ['Clique em “Liberar acesso”, escolha as clientes e confirme.', 'O sistema confere os requisitos de cada uma antes de liberar.'] })],
   [/^app:liberadas-cadastro-incompleto$/, () => ({ oQue: 'Algumas clientes têm o app liberado, mas falta dado obrigatório no cadastro.', porQue: 'Partes do app podem aparecer vazias ou com erro para elas.', comoResolver: ['Complete CPF, data de nascimento ou parcelas no Admin (cadastro da cliente).'] })],
@@ -86,9 +85,9 @@ function explicar(p) {
 const INFRA = {
   memory_usage_percent: ['A memória (RAM) do banco está alta', 'Banco sem memória fica lento e pode derrubar consultas.', ['Veja as consultas mais pesadas no Supabase.', 'Se for crescimento normal, aumente o plano/compute.']],
   swap_usage_percent: ['O banco está usando swap (memória de disco)', 'Swap é bem mais lento que RAM: sinal de falta de memória.', ['Trate como RAM alta: otimize consultas ou aumente o compute.']],
-  disk_usage_percent: ['O disco do banco está enchendo', 'Disco cheio para o banco de gravar.', ['Limpe dados antigos (logs/monitoramento) ou aumente o disco no Supabase.']],
+  disk_usage_percent: ['O disco do banco está enchendo', 'Se o espaço acabar, o banco pode deixar de salvar informações.', ['Limpe dados antigos (logs/monitoramento) ou aumente o disco no Supabase.']],
   cpu_usage_percent: ['A CPU do banco está alta', 'Consultas ficam lentas para todo mundo.', ['Procure consultas sem índice ou rotinas pesadas rodando.']],
-  oom_kills_delta: ['O banco matou processos por falta de memória', 'Consultas foram derrubadas no meio.', ['Aumente o compute ou reduza consultas pesadas urgente.']],
+  oom_kills_delta: ['O banco encerrou processos por falta de memória', 'Consultas foram derrubadas no meio.', ['Aumente o compute ou reduza consultas pesadas urgente.']],
   postgres_restarts_delta: ['O banco reiniciou', 'Durante o reinício tudo fica fora do ar.', ['Veja os logs do Supabase no horário.']],
   worker_memory_p99_percent: ['O servidor (Worker) está perto do limite de memória', 'Se passar do limite, requisições falham.', ['Procure respostas muito grandes ou objetos acumulando em memória.']],
   worker_error_rate_percent: ['Muitas requisições do servidor estão dando erro', 'Clientes e equipe veem falhas.', ['Veja a Central de Problemas para os erros 5xx.']],
@@ -96,7 +95,7 @@ const INFRA = {
   storage_unavailable: ['O Storage de arquivos está com problema', 'Upload e download de arquivos podem falhar.', ['Veja os buckets em Infraestrutura.']],
   backup_age_hours: ['O último backup do banco está antigo', 'Se algo der errado, pode-se perder dados recentes.', ['Confira os backups no Supabase.']],
   guardian_age_hours: ['A varredura automática não roda há muito tempo', 'Problemas podem passar sem ninguém ver.', ['Confira o agendamento (cron) da Vercel e o CRON_SECRET.']],
-  provider_unavailable: ['Uma fonte de monitoramento não respondeu', 'É um ponto cego: não dá para ver essa parte.', ['Confira a credencial dessa fonte em Conexões.']],
+  provider_unavailable: ['Uma fonte de monitoramento não respondeu', 'Sem a resposta dessa fonte, não conseguimos confirmar como essa parte está funcionando.', ['Confira a credencial dessa fonte em Conexões.']],
 };
 
 function explicarSinal(s) {

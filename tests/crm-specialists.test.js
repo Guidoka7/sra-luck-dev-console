@@ -34,3 +34,16 @@ test('MCP keeps only sanitized specialist aggregates',()=>{
  const r=summarizeAudit({especialistas:{...input(),records:[{name:'secret@example.test'}]}});
  assert.equal(r.especialistas.version,1);assert.doesNotMatch(JSON.stringify(r),/secret@example/);assert.equal(r.paridade.comprovada,false);
 });
+test('report explains the situation without prescribing a correction for missing or paused evidence',()=>{
+ const missing=S.assess(null,{now}).agents.find(x=>x.id==='won');
+ assert.match(missing.explanation.oQue,/faltam dados/);
+ assert.doesNotMatch(missing.explanation.comoResolver.join(' '),/preferência ao vendido/);
+ const paused=S.assess(input(),{now,enabled:[]}).agents[0];
+ assert.match(paused.explanation.oQue,/pausado/);
+ const clean=S.assess(input(),{now}).agents[0];
+ assert.match(clean.explanation.porQue,/não confirma que todos/);
+ const e=input();e.metricas.perdidos_preferidos_com_venda=2;
+ const attention=S.assess(e,{now}).agents.find(x=>x.id==='won');
+ assert.match(attention.explanation.oQue,/perdidos.*venda/);
+ assert.match(attention.explanation.comoResolver.join(' '),/continua bloqueada/);
+});
