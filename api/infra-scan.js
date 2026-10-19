@@ -174,7 +174,7 @@ module.exports=async function handler(req,res){
    let input;try{input=await body(req)}catch(e){return json(res,e.statusCode||400,{erro:'Payload inválido.'})}
    if(input?.action!=='analisar')return json(res,400,{erro:'Ação desconhecida.'});
    const r=await agents.analisarComIA(actor,String(input?.problema||'').slice(0,200));
-   if(r.ok)await audit({actor_user_id:actor.id,action:'agents.ai_analysis',resource:'problems',resource_id:String(input.problema).slice(0,200),details:{modelo:r.modelo}});
+   if(r.ok)await audit({actor_user_id:actor.id,action:'agents.mcp_analysis',resource:'problems',resource_id:String(input.problema).slice(0,200),details:{metodo:'rules',mcp_observed_at:r.evidence?.collected_at||null,model_executed:false}});
    const {status,...payload}=r;return json(res,status,payload);
   }
   return methodNotAllowed(res,['GET','POST']);
