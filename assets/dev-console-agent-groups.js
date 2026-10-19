@@ -24,7 +24,7 @@
  function renderCrm(){
   snapshot=window.AgentOperations?.crmSnapshot?.()||null;
   const agents=snapshot?.agents||[],active=agents.filter(a=>a.enabled).length,attention=agents.filter(a=>a.status==='attention').length;
-  document.getElementById('agCrmMeta').textContent=snapshot?`${active} especialista(s) ativo(s) · ${attention} com alertas${unavailable?' · atualização indisponível':''}${agents.some(a=>a.status==='insufficient')?' · cobertura incompleta':''}`:unavailable?'Consulta indisponível':'5 especialidades · aguardando evidências';
+  document.getElementById('agCrmMeta').textContent=snapshot?`${active} relatório(s) habilitado(s)${attention?' · '+attention+' com alertas':''}${unavailable?' · atualização indisponível':''}${agents.some(a=>a.status==='insufficient')?' · cobertura incompleta':''}`:unavailable?'Consulta indisponível':'5 especialidades · aguardando evidências';
   document.getElementById('agCrmContext').textContent=snapshot?`${unavailable?'Atualização indisponível. Últimos dados conhecidos · ':'Dados do MCP · '}evidência: ${date(snapshot.observed_at)} · consulta: ${date(snapshot.queried_at)} (Brasília).`:unavailable?'Não foi possível consultar os especialistas. Use Atualizar para tentar novamente.':'Aguardando o relatório MCP. Os estados serão exibidos após a consulta.';
   document.getElementById('agCrmGrid').innerHTML=CATALOG.map(c=>{
    const a=agents.find(x=>x.id===c.id),[label,tone]=STATUS[a?.status]||STATUS.insufficient;
@@ -50,5 +50,5 @@
  });
  window.addEventListener('agent-operations-updated',()=>{unavailable=false;renderCrm();if(detail&&document.querySelector('.dc-crm-agent-detail')&&!document.activeElement?.matches('input,select'))openCrm(detail);});
  window.addEventListener('agent-operations-unavailable',()=>{unavailable=true;renderCrm();});
- window.AgentGroups={updateMonitoring};
+ window.AgentGroups={updateMonitoring,monitoringUnavailable:()=>{document.getElementById('agMonitoringMeta').textContent='Consulta indisponível · tente atualizar';}};
 })();
