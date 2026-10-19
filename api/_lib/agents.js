@@ -34,12 +34,12 @@ function boasNoticias(s, problemas) {
   const out = [];
   const add = (agente, texto) => out.push({ tipo: 'boa', agente, texto });
   if (s.funcoesTotal && s.funcoesOk === s.funcoesTotal) add('saude', `Todas as ${s.funcoesTotal} funções do Admin responderam${s.latenciaMedia != null ? ` (média de ${s.latenciaMedia} ms)` : ''}. 👌`);
-  if (s.erros24h === 0) add('bugs', 'Nenhum erro registrado no Admin nem no app nas últimas 24h. 🎉');
+  if (s.erros24h === 0) add('bugs', 'A fonte consultada retornou zero erros nas últimas 24h; confirmar cobertura da telemetria.');
   else if (s.erros1h === 0 && s.erros24h > 0) add('bugs', `Última hora sem erros novos (foram ${pl(s.erros24h, 'erro', 'erros')} nas últimas 24h).`);
   if (s.clientesHoje) add('app', `${pl(s.clientesHoje, 'cliente usou', 'clientes usaram')} o app hoje${s.clientesAtivas7d ? ` e ${s.clientesAtivas7d} nos últimos 7 dias` : ''}.`);
   if (s.appInstalado) add('app', `${pl(s.appInstalado, 'cliente já tem', 'clientes já têm')} o app instalado no celular.`);
   if (s.pushEnviadas24h && (s.pushFalhas24h || 0) / Math.max(1, s.pushEnviadas24h + (s.pushFalhas24h || 0)) < 0.1) add('notificacoes', `${pl(s.pushEnviadas24h, 'notificação entregue', 'notificações entregues')} nas últimas 24h, quase sem falhas.`);
-  if (s.validacoesPendentes === 0) add('jornada', 'Nenhum comprovante esperando validação. Financeiro em dia! ✅');
+  if (s.validacoesPendentes === 0) add('jornada', 'A contagem consultada retornou zero validações pendentes; outras obrigações financeiras não foram auditadas.');
   if (s.jornada) {
     const total = Object.values(s.jornada).reduce((a, b) => a + b, 0);
     if (total && !problemas.some((p) => p.dominio === 'v46')) add('jornada', `${pl(total, 'cliente em andamento', 'clientes em andamento')} na Jornada V46, sem ninguém travado.`);
@@ -59,7 +59,7 @@ function resumoDoDia(found, infraRuins, boas, configurado) {
   if(found.fontes?.some(f=>!f.ok||f.naoConfigurado))return `${saudacao()}! Há fontes indisponíveis ou sem configuração. O relatório mostra os achados disponíveis; não é possível confirmar o funcionamento completo.`;
   const graves = r.critical + r.high + infraRuins.filter((x) => x.severidade === 'critical').length;
   if (!configurado) return `${saudacao()}! Ainda não consigo olhar o Sra Luck por dentro: falta configurar o conector (SRA_LUCK_SERVICE_TOKEN). Por enquanto só vejo se ele está no ar.`;
-  if (!graves && !r.warning && !infraRuins.length) return `${saudacao()}! Dei uma volta completa: está tudo funcionando. ${boas[0]?.texto || ''}`.trim();
+  if (!graves && !r.warning && !infraRuins.length) return `${saudacao()}! Não foram identificados alertas nas fontes consultadas. Isso não comprova todas as funções nem a entrega das integrações; confira o escopo e as evidências no relatório.`;
   const partes = [];
   if (r.critical) partes.push(`${pl(r.critical, 'problema crítico', 'problemas críticos')} (resolve primeiro!)`);
   if (r.high) partes.push(pl(r.high, 'problema importante', 'problemas importantes'));
@@ -141,12 +141,14 @@ async function analisarComIA(actor, problemaId) {
 }
 
 async function existingAI() {
-  try {
-    const s=(await rest('dev_agent_settings?id=eq.default&select=ai_connection_id&limit=1'))?.[0];
-    if(!s?.ai_connection_id)return {configurada:false,provedor:'OpenAI existente'};
-    const c=(await rest('dev_ai_connections?id=eq.'+s.ai_connection_id+'&select=enabled,last_status,model&limit=1'))?.[0];
-    return {configurada:Boolean(c?.enabled&&c.last_status==='verified'&&c.model),provedor:'OpenAI existente'};
-  } catch { return {configurada:false,provedor:'OpenAI existente'}; }
+ try {
+  const row=(await rest('dev_agent_settings?id=eq.default&select=mcp_connection_id,analysis_route,manual_model&limit=1'))?.[0];
+  if(!row?.mcp_connection_id)return {configurada:false,provedor:'MCP',modo:'nao_configurado',modelo:null};
+  const c=(await rest('dev_ai_connections?id=eq.'+row.mcp_connection_id+'&select=enabled,kind,last_status,tools,approved_tools&limit=1'))?.[0];
+  const read=['crm_sync_progress','system_monitoring_status'];
+  const ready=Boolean(c?.enabled&&c.kind==='mcp'&&c.last_status==='verified'&&read.every(n=>c.tools?.some(t=>t.name===n&&c.approved_tools?.[n]===t.digest)));
+  return {configurada:ready,provedor:'MCP',modo:row.analysis_route||'mcp',modelo:row.manual_model||null,observacao:'ChatGPT/Work somente após execução manual e confirmação; não há API do modelo em uso.'};
+ } catch { return {configurada:false,provedor:'MCP',modo:'nao_verificado',modelo:null}; }
 }
 
 module.exports = { AGENTS, briefing, analisarComIA, agentOf };
