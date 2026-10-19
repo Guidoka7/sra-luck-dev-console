@@ -34,7 +34,7 @@ A alimentação agregada atual ainda consulta apenas duas das quatro ferramentas
 
 ## Implantação segura
 
-1. Aplicar `supabase/migrations/20261019130000_agent_mcp_manual_route.sql` no **banco correto**, após revisar o schema. É uma migração aditiva (duas colunas e duas constraints).
+1. **Executado em produção em 19/10/2026:** migration `20261019155216_agent_mcp_manual_route.sql`, histórico `20261019155216 / agent_mcp_manual_route`. Confirmar no Supabase as colunas e duas constraints após cada restauração ou novo ambiente. A alteração é aditiva (duas colunas e duas constraints), sem seleção manual de modelo automática.
 2. Validar `npm ci && npm run check` e testes de segurança no commit final. Se GitHub Actions não iniciar ou falhar, **não** tratar como aprovado e não publicar.
 3. Realizar deploy de preview sem usar credenciais de produção onde não forem autorizadas. Conferir o drawer, o bloqueio de API, os campos manuais e o diagnóstico. Confirmar que a origem RD Station continua somente leitura.
 4. Publicar após aprovação e verificações. No drawer, gravar a configuração `work` ou `chatgpt` e modelo selecionado pelo operador; somente então testar manualmente o acesso aos conectores no ambiente escolhido.
