@@ -166,3 +166,46 @@ test('first configuration does not activate scheduled execution or silently choo
  assert.equal(saved.ai_connection_id,null);
  assert.deepEqual(saved.agent_profiles,{});
 });
+
+test('simulated MCP collection feeds Claude analysis and stores only execution metadata',async()=>{
+ const mcpId='11111111-1111-1111-1111-111111111111';
+ const aiId='22222222-2222-2222-2222-222222222222';
+ const actor={id:'33333333-3333-3333-3333-333333333333'};
+ const names=['crm_sync_progress','system_monitoring_status'];
+ const mcp={id:mcpId,kind:'mcp',enabled:true,last_status:'verified',revision:'revision-mcp',tools:names.map(name=>({name,digest:name})),approved_tools:Object.fromEntries(names.map(name=>[name,name]))};
+ const ai={id:aiId,kind:'anthropic',enabled:true,last_status:'verified',revision:'revision-ai',model:'claude-verified',models:['claude-verified']};
+ const savedReports=[],runs=[],operations=[];
+ const rest=async(query,request={})=>{
+  if(query.startsWith('dev_agent_settings?id='))return [{mcp_connection_id:mcpId,ai_connection_id:aiId,agent_profiles:{bugs:{enabled:true,ai_connection_id:aiId,model:'claude-verified'}}}];
+  if(query.startsWith('dev_ai_connections?id='))return [query.includes(mcpId)?mcp:ai];
+  if(query==='dev_agent_reports'&&request.method==='POST'){const report=JSON.parse(request.body);savedReports.push(report);return [report];}
+  if(query.startsWith('dev_agent_reports?'))return savedReports.slice().reverse();
+  if(query==='dev_agent_ai_runs'&&request.method==='POST'){const record=JSON.parse(request.body);runs.push(record);return [record];}
+  if(query.startsWith('dev_agent_ai_runs?id=eq.')&&request.method==='PATCH'){
+   Object.assign(runs[0],JSON.parse(request.body));return [runs[0]];
+  }
+  return [];
+ };
+ const execute=async(input)=>{
+  operations.push({action:input.action,tool:input.tool,model:input.model_override});
+  if(input.action==='mcp_call'){
+   const response=input.tool==='crm_sync_progress'?{status:'ok',verificado_em:new Date().toISOString(),leitura:{funis_selecionados:1,funis_lidos:1,passada_concluida:true,importacoes_com_erro_ultimas_24h:0,aguardando_revisao:0}}:{fontes:[]};
+   return {status:'succeeded',output:{result:JSON.stringify({content:[{type:'text',text:JSON.stringify(response)}]})}};
+  }
+  if(input.action==='generate')return {status:'succeeded',output:{text:'Análise técnica com evidências, sem alterar o CRM.'}};
+  throw new Error('Unexpected action');
+ };
+ const ops=loadOps(rest,{execute,detect:async()=>({configurado:true,problemas:[{id:'bug:network',tipo:'codigo',dominio:'app',titulo:'Falha de conexão'}]})});
+ const report=await ops.feed(actor);
+ assert.equal(report.connection_id,mcpId);
+ assert.deepEqual(operations.slice(0,2).map(o=>o.tool),names);
+ const analysis=await ops.analyse(actor,'bug:network');
+ assert.equal(analysis.modelo,'claude-verified');
+ assert.equal(operations.at(-1).model,'claude-verified');
+ assert.equal(runs.length,1);
+ assert.equal(runs[0].agent_id,'bugs');
+ assert.equal(runs[0].status,'succeeded');
+ assert.equal(runs[0].provider,'anthropic');
+ assert.equal(JSON.stringify(runs).includes('Análise técnica'),false);
+ assert.equal(JSON.stringify(runs).includes('crm_sync_progress'),false);
+});
