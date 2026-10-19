@@ -48,6 +48,7 @@ async function configure(actor,input={}){
   if(model&&!source?.models?.includes(model))P.fail('MODEL_NOT_DISCOVERED');
   clean[agentId]={enabled,ai_connection_id:selected,model:model||null};
  }
+ if(analysisRoute==='ai'&&!aiId&&!Object.values(clean).some(p=>p.enabled&&p.ai_connection_id))P.fail('AI_UNAVAILABLE');
  const row={id:'default',crm_specialists:specialists.configuration(input.crm_specialists),mcp_connection_id:mcpId,ai_connection_id:aiId,agent_profiles:clean,analysis_route:analysisRoute,automatic:input.automatic===undefined?current?.automatic===true:input.automatic===true,configured_by:actor.id,updated_at:new Date().toISOString()};
  await rest('dev_agent_settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(row)});
  return {ok:true};
