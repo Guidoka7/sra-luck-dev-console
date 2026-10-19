@@ -148,22 +148,22 @@ async function analisarComIA(actor, problemaId) {
 }
 
 async function existingAI() {
-  const unavailable={configurada:false,provedor:null,modelo:null,estado:'unknown',motivo:'Nao foi possivel verificar a configuracao de IA.'};
+  const unavailable={configurada:false,operacional:false,modo:'unknown',provedor:null,modelo:null,estado:'unknown',motivo:'Nao foi possivel verificar a configuracao.'};
   try {
-    const s=(await rest('dev_agent_settings?id=eq.default&select=ai_connection_id,mcp_connection_id&limit=1'))?.[0];
+    const s=(await rest('dev_agent_settings?id=eq.default&select=ai_connection_id,mcp_connection_id,analysis_route&limit=1'))?.[0];
     if(!s)return {...unavailable,estado:'unconfigured',motivo:'Configuracao dos agentes nao encontrada.'};
-    if(!s.ai_connection_id)return {...unavailable,estado:'unconfigured',motivo:'Selecione uma conexao ChatGPT ou Claude.'};
     const [c,m]=await Promise.all([
-      rest('dev_ai_connections?id=eq.'+s.ai_connection_id+'&select=kind,enabled,last_status,last_check_at,last_error_code,model&limit=1'),
+      s.ai_connection_id?rest('dev_ai_connections?id=eq.'+s.ai_connection_id+'&select=kind,enabled,last_status,last_check_at,last_error_code,model&limit=1'):Promise.resolve([]),
       s.mcp_connection_id?rest('dev_ai_connections?id=eq.'+s.mcp_connection_id+'&select=kind,enabled,last_status,last_check_at,last_error_code&limit=1'):Promise.resolve([])
     ]);
     const ai=c?.[0],mcp=m?.[0],provider=ai?.kind==='anthropic'?'Claude':ai?.kind==='openai'?'ChatGPT':null;
     const verified=Boolean(provider&&ai.enabled&&ai.last_status==='verified'&&ai.model&&ai.last_check_at&&Date.now()-Date.parse(ai.last_check_at)<86400000);
     const mcpVerified=Boolean(mcp?.kind==='mcp'&&mcp.enabled&&mcp.last_status==='verified'&&mcp.last_check_at&&Date.now()-Date.parse(mcp.last_check_at)<86400000);
-    return {configurada:verified&&mcpVerified,provedor:provider,modelo:ai?.model||null,
-      estado:verified&&mcpVerified?'verified':'incomplete',mcp_conectado:mcpVerified,
+    const mode=s.analysis_route==='mcp'?'mcp':'ai',operational=mode==='mcp'?mcpVerified:verified&&mcpVerified;
+    return {configurada:verified&&mcpVerified,operacional:operational,modo:mode,provedor:provider,modelo:ai?.model||null,
+      estado:operational?'verified':'incomplete',mcp_conectado:mcpVerified,
       ia_conectada:verified,erro_ia:ai?.last_error_code||null,erro_mcp:mcp?.last_error_code||null,
-      motivo:!provider?'Provedor invalido. Selecione ChatGPT ou Claude.':!verified?'Conexao de IA sem verificacao recente, modelo ou ativacao.':!mcpVerified?'MCP sem verificacao recente ou desativado.':'Conexoes verificadas recentemente; execucao do agente ainda exige teste.'};
+      motivo:!mcpVerified?'MCP sem verificacao recente ou desativado.':mode==='mcp'?'Diagnostico por regras do MCP; nenhuma IA generativa foi executada.':!verified?'Conexao de IA sem verificacao recente, modelo ou ativacao.':'Conexoes verificadas recentemente; execucao do agente ainda exige teste.'};
   } catch { return unavailable; }
 }
 
