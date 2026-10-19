@@ -13,7 +13,7 @@ function snapshot(report,now){
  const add=(id,severity,title,evidence,next,domain='crm')=>findings.push({id,severity,title,evidence,next,domain,automatic:false});
  const collectionFresh=fresh(report?.observed_at,now),crmFresh=collectionFresh&&fresh(crm.verificado_em,now);
  if(!collectionFresh)add('report:stale','high','Coleta ausente ou desatualizada','Não há uma coleta válida nas últimas 26 horas.','Atualizar os dados pelo MCP antes de decidir sobre correções.','coverage');
- if(!crmFresh)add('crm:stale','warning','Evidência CRM insuficiente ou antiga','O horário da consulta CRM está ausente, inválido ou fora da janela de 26 horas.','Conferir a fonte CRM; não interpretar ausência de dados como ausência de falhas.','coverage');
+ if(!crmFresh)add('crm:stale','warning','Faltam dados recentes do CRM','O horário da consulta CRM está ausente, inválido ou fora da janela de 26 horas.','Atualize a consulta do CRM. Sem dados recentes, ainda não dá para confirmar o resultado.','coverage');
  if(crmFresh){
   const codes=Array.isArray(crm.problemas)?crm.problemas:[];
   if(codes.includes('SINCRONIZACAO_PAUSADA'))add('crm:paused','warning','Sincronização pausada','A auditoria de origem informa sincronização pausada.','Conferir se a pausa é intencional; não retomar automaticamente.');
@@ -22,15 +22,15 @@ function snapshot(report,now){
   const failed=count(read.importacoes_com_erro_ultimas_24h);
   if(failed>0)add('crm:failures','high','Falhas recentes na sincronização',`${failed} execução(ões) com erro na janela móvel de 24 horas.`,'Consultar as execuções e identificar a causa antes de qualquer reprocessamento.');
   const pending=count(read.aguardando_revisao);
-  if(pending>0)add('crm:review','warning','Cadastros aguardam revisão',`${pending} registro(s) aguardando revisão; isso não equivale a clientes ausentes.`,'Conferir a elegibilidade por data de fechamento e modalidade, respeitando os funis excluídos.');
+  if(pending>0)add('crm:review','warning','Cadastros aguardam revisão',`${pending} registro(s) aguardando revisão; isso não equivale a clientes ausentes.`,'Confira a data de fechamento e o atendimento online ou presencial de cada cadastro. Mantenha os funis excluídos fora da importação.');
   const selected=count(read.funis_selecionados),scanned=count(read.funis_lidos);
   if(selected===0)add('crm:no-selection','high','Nenhum funil selecionado','A fonte retornou zero funis selecionados.','Revisar a configuração de leitura, mantendo as exclusões solicitadas.');
   else if(selected!==null&&scanned!==null&&(scanned>selected||(read.passada_concluida===true&&scanned!==selected)))add('crm:counts','warning','Contagens de funis inconsistentes',`${scanned} lidos para ${selected} selecionados.`,'Conferir o progresso e a seleção na origem; não presumir conclusão.');
-  if(read.passada_concluida===false)add('crm:incomplete','warning','Passada de leitura ainda incompleta','A fonte informa que a passada não terminou.','Acompanhar o próximo ciclo sem reler registros já processados.');
-  if(pending===null||failed===null||selected===null||scanned===null||typeof read.passada_concluida!=='boolean')add('crm:missing-metrics','warning','Métricas CRM incompletas','Há contagens ou estado de conclusão não informados.','Conferir o contrato de resposta da fonte; valores ausentes não são zero.','coverage');
+  if(read.passada_concluida===false)add('crm:incomplete','warning','A leitura dos funis ainda não terminou','O último resultado informa que a leitura ainda está em andamento.','Acompanhe a próxima execução. Evite reiniciar a leitura de registros que já foram processados.');
+  if(pending===null||failed===null||selected===null||scanned===null||typeof read.passada_concluida!=='boolean')add('crm:missing-metrics','warning','O CRM não retornou todas as informações','Há contagens ou estado de conclusão não informados.','Peça à equipe técnica para conferir a resposta da conexão. Uma contagem ausente não significa zero.','coverage');
  }
  // Aggregate progress never proves one-to-one reconciliation, even if an upstream flag says so.
- add('crm:parity','info','Reconciliação por ID não comprovada','Contagens de leitura não comprovam elegibilidade, ausência de duplicidade nem correspondência de todos os cadastros.','Concluir a conferência por ID em uma auditoria específica, sempre somente leitura.');
+ add('crm:parity','info','Ainda falta conferir os cadastros um a um','Os totais não mostram se cada cliente foi importada corretamente, sem duplicidades e dentro das regras.','Faça uma auditoria comparando o identificador de cada cadastro com o CRM, sem alterar dados no RD Station.');
  const raw=Array.isArray(monitor.fontes)?monitor.fontes:[],sources=[];
  for(const [id,label] of Object.entries(SOURCES)){
   const matches=raw.filter(x=>x?.fonte===id),s=matches.length===1?matches[0]:null;
@@ -38,7 +38,7 @@ function snapshot(report,now){
   const status=recent&&['healthy','ok','warning','degraded','error','failed','critical','unavailable'].includes(s?.estado)?s.estado:'unknown';
   sources.push({id,label,status,observed_at:time(s?.observado_em)!==null?s.observado_em:null,fresh:recent});
   if(!recent||status==='unknown')add('source:'+id+':unknown','warning',`${label}: verificação pendente`,'Registro ausente, duplicado, desatualizado ou com estado desconhecido.','Atualizar a verificação desta fonte antes de confirmar sua saúde.','infra');
-  else if(!['healthy','ok'].includes(status))add('source:'+id+':unhealthy',['error','failed','critical','unavailable'].includes(status)?'high':'warning',`${label}: atenção necessária`,`Último estado conhecido: ${status}.`,'Consultar o diagnóstico da fonte e distinguir indisponibilidade de falha de acesso.','infra');
+  else if(!['healthy','ok'].includes(status))add('source:'+id+':unhealthy',['error','failed','critical','unavailable'].includes(status)?'high':'warning',`${label}: atenção necessária`,`O monitoramento retornou um alerta para esta fonte. O diagnóstico detalhado precisa ser consultado.`,'Abra o diagnóstico desta fonte em Infraestrutura. Confira se o serviço falhou ou se foi apenas a consulta que não teve acesso.','infra');
  }
  return {findings,sources,crmFresh,collectionFresh,read};
 }
@@ -58,7 +58,7 @@ function assess(reports,{now=Date.now()}={}){
   const interval=time(latest.observed_at)-time(previous.observed_at);
   // A counter reset, changed selection or repeated collection of the same source is not a stall.
   trends.stalled=interval>=DAY&&a.passada_concluida===false&&b.passada_concluida===false&&trends.read_delta===0&&time(latest.data?.crm_sync_progress?.verificado_em)>time(previous.data?.crm_sync_progress?.verificado_em)&&time(a.ultima_execucao_em)!==null&&a.ultima_execucao_em===b.ultima_execucao_em;
-  if(trends.stalled)current.findings.push({id:'crm:stalled',severity:'high',domain:'crm',title:'Possível estagnação da leitura',evidence:'Duas consultas distintas, separadas por pelo menos 24 horas, sem avanço e com a mesma última execução.',next:'Investigar o agendamento e as execuções; não reiniciar ou reimportar automaticamente.',automatic:false});
+  if(trends.stalled)current.findings.push({id:'crm:stalled',severity:'high',domain:'crm',title:'A leitura pode estar parada',evidence:'Duas consultas distintas, separadas por pelo menos 24 horas, sem avanço e com a mesma última execução.',next:'Investigar o agendamento e as execuções; não reiniciar ou reimportar automaticamente.',automatic:false});
  }
  const sampled=history.map(r=>({report:r,assessment:snapshot(r,time(r.observed_at))}));
  const findings=current.findings.map(f=>{
@@ -68,7 +68,7 @@ function assess(reports,{now=Date.now()}={}){
   return {...f,consecutive_samples:repeated,score:({high:80,warning:50,info:10}[f.severity])+Math.min(Math.max(0,repeated-1),5)};
  }).sort((a,b)=>rank[a.severity]-rank[b.severity]||b.score-a.score||a.id.localeCompare(b.id));
  const high=findings.filter(f=>f.severity==='high').length,warning=findings.filter(f=>f.severity==='warning').length;
- const noLongerObserved=prior&&current.collectionFresh?prior.findings.filter(f=>f.severity!=='info'&&!findings.some(x=>x.id===f.id)&&(f.domain==='crm'?current.crmFresh:f.domain==='infra'?current.sources.some(s=>f.id.startsWith('source:'+s.id+':')&&s.fresh&&['healthy','ok'].includes(s.status)):false)).map(f=>({id:f.id,title:f.title,status:'not_observed',note:'Não observado nesta coleta; resolução ainda não comprovada.'})):[];
+ const noLongerObserved=prior&&current.collectionFresh?prior.findings.filter(f=>f.severity!=='info'&&!findings.some(x=>x.id===f.id)&&(f.domain==='crm'?current.crmFresh:f.domain==='infra'?current.sources.some(s=>f.id.startsWith('source:'+s.id+':')&&s.fresh&&['healthy','ok'].includes(s.status)):false)).map(f=>({id:f.id,title:f.title,status:'not_observed',note:'Este alerta não apareceu na consulta atual. Ainda precisamos confirmar se o problema foi resolvido.'})):[];
  return {version:1,mode:'rules',generated_at:new Date(now).toISOString(),observed_at:latest?.observed_at||null,status:!current.collectionFresh?'insufficient':high||warning?'attention':'observed',summary:!latest?'Sem relatório MCP válido para avaliar.':`${high} prioridade(s) alta(s) e ${warning} ponto(s) de atenção nas evidências disponíveis.`,coverage:{expected:8,fresh:current.sources.filter(s=>s.fresh&&s.status!=='unknown').length,history_samples:history.length},sources:current.sources,trends,findings,no_longer_observed:noLongerObserved,limits:['Análise por regras e comparação de até 14 coletas; não é inferência de um modelo de IA.','Prioridade orienta investigação; não autoriza escrita no CRM nem comprova resolução.','Funis com a mesma contagem podem ter seleções diferentes; tendências são indicativas.','Causa raiz e entrega real de notificações não são comprovadas por estes agregados.']};
 }
 module.exports={assess};

@@ -65,11 +65,11 @@ test('drawer shows MCP data and provider failure without inventing code actions'
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/A OpenAI cadastrada precisa ser testada/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Resumo do monitoramento/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Análise operacional/);
- assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Análise por regras · sem chamada de IA/);
+ assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Conferência automática dos dados recebidos pelo MCP/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Fontes com registros recentes: 0\/8/);
  assert.equal(window.document.querySelector('#agentCommit'),null);assert.equal(window.document.querySelector('#agentDeploy'),null);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Especialistas de sincronização CRM/);
- assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Evidência insuficiente/);
+ assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Faltam dados para concluir/);
  assert.equal(writes.length,0);
 });
 

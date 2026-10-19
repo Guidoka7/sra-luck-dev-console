@@ -8,13 +8,13 @@ const ai = require('./ai');
 // detectores da Central (regras, custo zero), aplica as correções seguras na
 // varredura agendada e conta o que viu em linguagem simples.
 const AGENTS = [
-  { id: 'saude', nome: 'Agente de Saúde', icone: 'heart-pulse', missao: 'Vigia se o Sra Luck e cada função do Admin estão respondendo.' },
-  { id: 'bugs', nome: 'Agente de Bugs', icone: 'bug', missao: 'Junta erros repetidos, lentidão e travamentos e prepara o pacote para corrigir.' },
+  { id: 'saude', nome: 'Agente de Saúde', icone: 'heart-pulse', missao: 'Verifica se o sistema e as funções do painel estão respondendo.' },
+  { id: 'bugs', nome: 'Agente de Bugs', icone: 'bug', missao: 'Reúne erros e sinais de lentidão para orientar a correção.' },
   { id: 'app', nome: 'Agente do App', icone: 'smartphone', missao: 'Cuida do acesso das clientes ao app: liberação, cadastro e uso.' },
-  { id: 'notificacoes', nome: 'Agente de Notificações', icone: 'bell', missao: 'Garante que lembretes e avisos cheguem no celular das clientes.' },
+  { id: 'notificacoes', nome: 'Agente de Notificações', icone: 'bell', missao: 'Acompanha os envios e as falhas dos lembretes e avisos às clientes.' },
   { id: 'jornada', nome: 'Agente da Jornada & Financeiro', icone: 'route', missao: 'Acha clientes paradas na V46 e comprovantes esperando validação.' },
   { id: 'integracoes', nome: 'Agente de Integrações', icone: 'workflow', missao: 'Testa as integrações e as suas APIs personalizadas.' },
-  { id: 'infra', nome: 'Agente de Infraestrutura', icone: 'server', missao: 'Olha memória, CPU, disco, backups e servidores.' },
+  { id: 'infra', nome: 'Agente de Infraestrutura', icone: 'server', missao: 'Acompanha o banco, os servidores, os arquivos e os backups.' },
 ];
 
 function agentOf(p) {
@@ -33,16 +33,16 @@ const pl = (v, um, varios) => `${v} ${v === 1 ? um : varios}`;
 function boasNoticias(s, problemas) {
   const out = [];
   const add = (agente, texto) => out.push({ tipo: 'boa', agente, texto });
-  if (s.funcoesTotal && s.funcoesOk === s.funcoesTotal) add('saude', `Todas as ${s.funcoesTotal} funções do Admin responderam${s.latenciaMedia != null ? ` (média de ${s.latenciaMedia} ms)` : ''}. 👌`);
-  if (s.erros24h === 0) add('bugs', 'Nenhum erro registrado no Admin nem no app nas últimas 24h. 🎉');
+  if (s.funcoesTotal && s.funcoesOk === s.funcoesTotal) add('saude', `Todas as ${s.funcoesTotal} funções do Admin responderam${s.latenciaMedia != null ? ` (média de ${s.latenciaMedia} ms)` : ''}.`);
+  if (s.erros24h === 0) add('bugs', 'Nenhum erro registrado no Admin nem no app nas últimas 24h nos registros disponíveis.');
   else if (s.erros1h === 0 && s.erros24h > 0) add('bugs', `Última hora sem erros novos (foram ${pl(s.erros24h, 'erro', 'erros')} nas últimas 24h).`);
   if (s.clientesHoje) add('app', `${pl(s.clientesHoje, 'cliente usou', 'clientes usaram')} o app hoje${s.clientesAtivas7d ? ` e ${s.clientesAtivas7d} nos últimos 7 dias` : ''}.`);
   if (s.appInstalado) add('app', `${pl(s.appInstalado, 'cliente já tem', 'clientes já têm')} o app instalado no celular.`);
-  if (s.pushEnviadas24h && (s.pushFalhas24h || 0) / Math.max(1, s.pushEnviadas24h + (s.pushFalhas24h || 0)) < 0.1) add('notificacoes', `${pl(s.pushEnviadas24h, 'notificação entregue', 'notificações entregues')} nas últimas 24h, quase sem falhas.`);
-  if (s.validacoesPendentes === 0) add('jornada', 'Nenhum comprovante esperando validação. Financeiro em dia! ✅');
+  if (s.pushEnviadas24h && (s.pushFalhas24h || 0) / Math.max(1, s.pushEnviadas24h + (s.pushFalhas24h || 0)) < 0.1) add('notificacoes', `${pl(s.pushEnviadas24h, 'envio aceito pelo serviço', 'envios aceitos pelo serviço')} nas últimas 24h, com menos de 10% de falhas registradas. Isso não confirma o recebimento no celular.`);
+  if (s.validacoesPendentes === 0) add('jornada', 'Nenhum comprovante aguardando validação nos dados consultados.');
   if (s.jornada) {
     const total = Object.values(s.jornada).reduce((a, b) => a + b, 0);
-    if (total && !problemas.some((p) => p.dominio === 'v46')) add('jornada', `${pl(total, 'cliente em andamento', 'clientes em andamento')} na Jornada V46, sem ninguém travado.`);
+    if (total && !problemas.some((p) => p.dominio === 'v46')) add('jornada', `${pl(total, 'cliente em andamento', 'clientes em andamento')} na Jornada V46, sem os bloqueios acompanhados por esta verificação.`);
   }
   if (s.integracoesConectadas) add('integracoes', `${pl(s.integracoesConectadas, 'integração conectada', 'integrações conectadas')} e verificada${s.integracoesConectadas === 1 ? '' : 's'}.`);
   if (s.apisTotal && s.apisNoAr === s.apisTotal) add('integracoes', `Todas as suas ${s.apisTotal} APIs personalizadas estão no ar.`);
@@ -58,14 +58,14 @@ function resumoDoDia(found, infraRuins, boas, configurado) {
   const r = found.resumo;
   if(found.fontes?.some(f=>!f.ok||f.naoConfigurado))return `${saudacao()}! Há fontes indisponíveis ou sem configuração. O relatório mostra os achados disponíveis; não é possível confirmar o funcionamento completo.`;
   const graves = r.critical + r.high + infraRuins.filter((x) => x.severidade === 'critical').length;
-  if (!configurado) return `${saudacao()}! Ainda não consigo olhar o Sra Luck por dentro: falta configurar o conector (SRA_LUCK_SERVICE_TOKEN). Por enquanto só vejo se ele está no ar.`;
-  if (!graves && !r.warning && !infraRuins.length) return `${saudacao()}! Dei uma volta completa: está tudo funcionando. ${boas[0]?.texto || ''}`.trim();
+  if (!configurado) return `${saudacao()}! A consulta interna ainda precisa ser configurada em Conexões. Por enquanto, só conseguimos verificar se o sistema responde.`;
+  if (!graves && !r.warning && !infraRuins.length) return `${saudacao()}! Não encontrei alertas nos testes realizados. Esse resultado se limita às verificações disponíveis. ${boas[0]?.texto || ''}`.trim();
   const partes = [];
-  if (r.critical) partes.push(`${pl(r.critical, 'problema crítico', 'problemas críticos')} (resolve primeiro!)`);
+  if (r.critical) partes.push(`${pl(r.critical, 'problema crítico', 'problemas críticos')} (prioridade de atendimento)`);
   if (r.high) partes.push(pl(r.high, 'problema importante', 'problemas importantes'));
   if (r.warning) partes.push(pl(r.warning, 'ponto de atenção', 'pontos de atenção'));
   if (infraRuins.length) partes.push(pl(infraRuins.length, 'alerta de infraestrutura', 'alertas de infraestrutura'));
-  const fixaveis = r.corrigiveis ? ` ${pl(r.corrigiveis, 'deles dá', 'deles dão')} para resolver aqui mesmo com um clique.` : '';
+  const fixaveis = r.corrigiveis ? ` ${pl(r.corrigiveis, 'permite ação', 'permitem ação')} pelos botões do painel. O resultado precisa ser conferido depois.` : '';
   return `${saudacao()}! Encontrei ${partes.join(', ')}.${fixaveis} Abaixo cada agente explica o que viu e como resolver.`;
 }
 
@@ -95,12 +95,12 @@ async function briefing(actor) {
   for (const [key, prov] of Object.entries(infra?.providers || {})) {
     if (!prov || prov.configured === false || prov.ok !== false || key === 'runtime') continue;
     const nome = NOMES[key] || key;
-    infraRuins.push({ id: `infra:provider:${key}`, titulo: `Não consegui ler ${nome}`, severidade: 'warning', dominio: 'infra', tipo: 'infra', explicacao: { oQue: `Tentei consultar ${nome} e não tive resposta${prov.message ? `: ${prov.message}` : '.'}`, porQue: 'Enquanto isso, essa parte fica sem monitoramento (ponto cego).', comoResolver: ['Confira a credencial dessa fonte na Vercel do Dev Console (veja Conexões).', 'Se a credencial está certa, o serviço pode estar fora do ar: veja o status dele.'] }, acoes: [{ id: 'link', label: 'Ver infraestrutura', tipo: 'link', href: 'infraestrutura.html' }] });
+    infraRuins.push({ id: `infra:provider:${key}`, titulo: `Não consegui ler ${nome}`, severidade: 'warning', dominio: 'infra', tipo: 'infra', explicacao: { oQue: `Tentei consultar ${nome} e não tive resposta${prov.message ? `: ${prov.message}` : '.'}`, porQue: 'Enquanto a consulta não responder, não conseguimos confirmar o estado dessa parte.', comoResolver: ['Confira a credencial dessa fonte na Vercel do Dev Console (veja Conexões).', 'Se a credencial está certa, o serviço pode estar fora do ar: veja o status dele.'] }, acoes: [{ id: 'link', label: 'Ver infraestrutura', tipo: 'link', href: 'infraestrutura.html' }] });
   }
   const boas = boasNoticias(found.sinais || {}, found.problemas);
   const memoria = infra?.signals?.find((s) => s.source === 'supabase' && s.key === 'memory_usage_percent');
-  if (memoria && memoria.state === 'healthy') boas.push({ tipo: 'boa', agente: 'infra', texto: `Memória do banco tranquila: ${Math.round(memoria.value)}% em uso.` });
-  if (infra && !infraRuins.length && infra.overall === 'healthy') boas.push({ tipo: 'boa', agente: 'infra', texto: 'Servidores e banco sem nenhum alerta de recurso.' });
+  if (memoria && memoria.state === 'healthy') boas.push({ tipo: 'boa', agente: 'infra', texto: `Memória do banco: ${Math.round(memoria.value)}% em uso.` });
+  if (infra && !infraRuins.length && infra.overall === 'healthy') boas.push({ tipo: 'boa', agente: 'infra', texto: 'Nenhum alerta de recursos nos dados consultados dos servidores e do banco.' });
 
   const correcoesPorProblema = new Map();
   for (const c of hist.correcoes) if (!correcoesPorProblema.has(c.resource_id)) correcoesPorProblema.set(c.resource_id, c);
@@ -113,8 +113,8 @@ async function briefing(actor) {
     const corrigidos = hist.correcoes.filter((c) => a.id === 'infra' ? false : agentOf({ id: c.resource_id || '', dominio: c.resource }) === a.id && c.details?.ok);
     const boasDoAgente = boas.filter((b) => b.agente === a.id);
     const fala = status === 'desconhecido' ? 'Sem cobertura completa para confirmar o funcionamento. Confira as fontes no relatório.' : status === 'ok'
-      ? (boasDoAgente[0]?.texto || 'Tudo certo por aqui.')
-      : `${pl(achados.length, 'coisa precisa', 'coisas precisam')} de atenção. ${achados[0].explicacao?.oQue || achados[0].titulo}`;
+      ? (boasDoAgente[0]?.texto || 'Nenhum alerta nos dados verificados.')
+      : `${pl(achados.length, 'ponto precisa', 'pontos precisam')} de atenção. ${achados[0].explicacao?.oQue || achados[0].titulo}`;
     return { ...a, status, fala, achados: achados.map((p) => ({ ...p, ultimaCorrecao: correcoesPorProblema.get(p.id) || null })), corrigidos: corrigidos.slice(0, 10), boas: boasDoAgente };
   });
 

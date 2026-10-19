@@ -6,7 +6,7 @@ const ids=['supabase','dev_supabase','cloudflare','dev_runtime','vercel','storag
 function report(at=now,read={},sources){return {connection_id:'existing-mcp',observed_at:new Date(at).toISOString(),data:{crm_sync_progress:{verificado_em:new Date(at).toISOString(),leitura:{funis_selecionados:13,funis_lidos:13,configuracao_alterada:false,passada_concluida:true,aguardando_revisao:0,importacoes_com_erro_ultimas_24h:0,negocios_lidos:130,ultima_execucao_em:'2026-10-15T10:00:00Z',...read},paridade:{comprovada:true}},system_monitoring_status:{fontes:sources||ids.map(fonte=>({fonte,estado:'healthy',observado_em:new Date(at).toISOString()}))}}};}
 test('healthy aggregates still never establish CRM parity or problem resolution',()=>{
  const a=assess([report()],{now});assert.equal(a.status,'observed');assert.equal(a.coverage.fresh,8);
- assert.equal(a.findings.length,1);assert.equal(a.findings[0].id,'crm:parity');assert.match(a.findings[0].title,/não comprovada/);
+ assert.equal(a.findings.length,1);assert.equal(a.findings[0].id,'crm:parity');assert.match(a.findings[0].evidence,/não mostram se cada cliente/);
  assert.ok(a.findings.every(f=>f.automatic===false));
 });
 test('missing, malformed and future data do not become healthy or zero',()=>{
@@ -49,7 +49,7 @@ test('persistent findings are prioritized but count reports rather than separate
 });
 test('alert disappearance requires fresh evidence and never reports resolved',()=>{
  const before=report(now-day,{importacoes_com_erro_ultimas_24h:2});
- const a=assess([report(),before],{now});assert.equal(a.no_longer_observed[0].status,'not_observed');assert.match(a.no_longer_observed[0].note,/não comprovada/);
+ const a=assess([report(),before],{now});assert.equal(a.no_longer_observed[0].status,'not_observed');assert.match(a.no_longer_observed[0].note,/Ainda precisamos confirmar/);
  const bad=report();bad.data.crm_sync_progress.verificado_em=null;
  assert.deepEqual(assess([bad,before],{now}).no_longer_observed,[]);
 });

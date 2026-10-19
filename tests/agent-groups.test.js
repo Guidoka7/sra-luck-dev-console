@@ -26,7 +26,7 @@ test('clickable groups switch panels and preserve existing monitoring cards and 
 });
 test('CRM cards use MCP evidence and open the corresponding specialist with escaped content',()=>{
  const f=setup();
- f.setSnapshot({agents:[{id:'won',enabled:true,status:'attention',issues:3,metrics:{perdidos_preferidos_com_venda:3},next:'Conferir <img src=x onerror=alert(1)>'}],observed_at:'2026-10-19T12:00:00Z',queried_at:'2026-10-19T12:10:00Z',limitations:['Leitura apenas.']});
+ f.setSnapshot({agents:[{id:'won',enabled:true,status:'attention',issues:3,metrics:{perdidos_preferidos_com_venda:3},next:'Conferir <img src=x onerror=alert(1)>',explanation:{oQue:'Negociação perdida com venda correspondente.',porQue:'O cadastro pode usar os dados errados.',comoResolver:['Conferir <img src=x onerror=alert(1)>']}}],observed_at:'2026-10-19T12:00:00Z',queried_at:'2026-10-19T12:10:00Z',limitations:['Leitura apenas.']});
  assert.match(f.doc.querySelector('[data-crm-agent="won"]').textContent,/3 ocorrência/);
  f.doc.querySelector('[data-crm-agent="won"]').click();
  const drawer=f.doc.getElementById('test-drawer');
@@ -36,8 +36,8 @@ test('CRM cards use MCP evidence and open the corresponding specialist with esca
 });
 test('missing or failed evidence never renders a healthy CRM status',()=>{
  const f=setup();
- assert.match(f.doc.getElementById('agCrmGrid').textContent,/Evidência insuficiente/);
- assert.doesNotMatch(f.doc.getElementById('agCrmGrid').textContent,/Sem divergência observada/);
+ assert.match(f.doc.getElementById('agCrmGrid').textContent,/Faltam dados para concluir/);
+ assert.doesNotMatch(f.doc.getElementById('agCrmGrid').textContent,/Sem divergências nos dados verificados/);
  f.window.dispatchEvent(new f.window.CustomEvent('agent-operations-unavailable'));
  assert.match(f.doc.getElementById('agCrmContext').textContent,/Não foi possível consultar/);
  f.window.AgentGroups.updateMonitoring({agentes:[{status:'desconhecido'},{status:'atencao'}]});
