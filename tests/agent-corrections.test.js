@@ -273,3 +273,24 @@ test('MCP-only mode never labels a failed optional AI connection as blocker',asy
  const generated=await setup('ai').overview({});
  assert.equal(generated.blockers.includes('AI_UNAVAILABLE'),true);
 });
+
+test('AI analysis mode requires an explicitly configured global or individual provider',async()=>{
+ const id='11111111-1111-1111-1111-111111111111';
+ const mcp={id,kind:'mcp',enabled:true,last_status:'verified',tools:[],approved_tools:{}};
+ let writes=0;
+ const ops=loadOps(async(q,init={})=>{
+  if(q.startsWith('dev_agent_settings?id='))return [];
+  if(q.startsWith('dev_ai_connections?select='))return [mcp];
+  if(q.startsWith('dev_ai_connections?id='))return [mcp];
+  if(init.method==='POST'){writes++;return [];}
+  return [];
+ });
+ await assert.rejects(()=>ops.configure({id:'actor'},{mcp_connection_id:id,analysis_route:'ai'}),/AI_UNAVAILABLE/);
+ assert.equal(writes,0);
+});
+test('UI does not silently pick a suggested AI when no global provider was selected',()=>{
+ const fs=require('node:fs');
+ const file=fs.readFileSync(require.resolve('../assets/dev-console-agent-operations.js'),'utf8');
+ assert.match(file,/option\(c,s\?\.ai_connection_id\|\|null\)/);
+ assert.doesNotMatch(file,/option\(c,s\?\.ai_connection_id\|\|state\.suggested\.ai\)/);
+});
