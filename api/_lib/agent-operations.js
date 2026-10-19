@@ -22,12 +22,14 @@ async function choose(){
  return {all, mcp:mcps.length===1?mcps[0]:null,ai:providers.length===1?providers[0]:null};
 }
 async function configure(actor,input={}){
- const choices=await choose(), mcpId=input.mcp_connection_id||choices.mcp?.id, aiId=input.ai_connection_id===null?null:input.ai_connection_id||choices.ai?.id||null;
+ const [choices,current]=await Promise.all([choose(),settings()]);
+ const mcpId=input.mcp_connection_id||current?.mcp_connection_id||choices.mcp?.id;
+ const aiId=input.ai_connection_id===undefined?current?.ai_connection_id||null:input.ai_connection_id||null;
  if(!mcpId)P.fail('CONNECTION_AMBIGUOUS');
  const c=await connection(mcpId);if(!c||c.kind!=='mcp'||!c.enabled||c.last_status!=='verified')P.fail('MCP_UNAVAILABLE');
  if(aiId){const selected=await connection(aiId);if(!selected||!['openai','anthropic'].includes(selected.kind)||!selected.enabled||selected.last_status!=='verified'||!selected.model||!selected.models?.includes(selected.model))P.fail('AI_UNAVAILABLE');}
  const knownIds=new Set(require('./agents').AGENTS.map(agent=>agent.id));
- const profiles=input.agent_profiles===undefined?(await settings())?.agent_profiles||{}:input.agent_profiles;
+ const profiles=input.agent_profiles===undefined?current?.agent_profiles||{}:input.agent_profiles;
  if(!profiles||typeof profiles!=='object'||Array.isArray(profiles)||Object.keys(profiles).some(id=>!knownIds.has(id)))P.fail('INVALID_AGENT_PROFILE');
  const clean={};
  for(const [agentId,profile] of Object.entries(profiles)){
@@ -44,7 +46,7 @@ async function configure(actor,input={}){
   if(model&&!source?.models?.includes(model))P.fail('MODEL_NOT_DISCOVERED');
   clean[agentId]={enabled,ai_connection_id:selected,model:model||null};
  }
- const row={id:'default',crm_specialists:specialists.configuration(input.crm_specialists),mcp_connection_id:mcpId,ai_connection_id:aiId,agent_profiles:clean,automatic:input.automatic!==false,configured_by:actor.id,updated_at:new Date().toISOString()};
+ const row={id:'default',crm_specialists:specialists.configuration(input.crm_specialists),mcp_connection_id:mcpId,ai_connection_id:aiId,agent_profiles:clean,automatic:input.automatic===undefined?current?.automatic===true:input.automatic===true,configured_by:actor.id,updated_at:new Date().toISOString()};
  await rest('dev_agent_settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(row)});
  return {ok:true};
 }
