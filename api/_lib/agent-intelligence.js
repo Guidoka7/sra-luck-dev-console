@@ -69,6 +69,17 @@ function assess(reports,{now=Date.now()}={}){
  }).sort((a,b)=>rank[a.severity]-rank[b.severity]||b.score-a.score||a.id.localeCompare(b.id));
  const high=findings.filter(f=>f.severity==='high').length,warning=findings.filter(f=>f.severity==='warning').length;
  const noLongerObserved=prior&&current.collectionFresh?prior.findings.filter(f=>f.severity!=='info'&&!findings.some(x=>x.id===f.id)&&(f.domain==='crm'?current.crmFresh:f.domain==='infra'?current.sources.some(s=>f.id.startsWith('source:'+s.id+':')&&s.fresh&&['healthy','ok'].includes(s.status)):false)).map(f=>({id:f.id,title:f.title,status:'not_observed',note:'Não observado nesta coleta; resolução ainda não comprovada.'})):[];
- return {version:1,mode:'rules',generated_at:new Date(now).toISOString(),observed_at:latest?.observed_at||null,status:!current.collectionFresh?'insufficient':high||warning?'attention':'observed',summary:!latest?'Sem relatório MCP válido para avaliar.':`${high} prioridade(s) alta(s) e ${warning} ponto(s) de atenção nas evidências disponíveis.`,coverage:{expected:8,fresh:current.sources.filter(s=>s.fresh&&s.status!=='unknown').length,history_samples:history.length},sources:current.sources,trends,findings,no_longer_observed:noLongerObserved,limits:['Análise por regras e comparação de até 14 coletas; não é inferência de um modelo de IA.','Prioridade orienta investigação; não autoriza escrita no CRM nem comprova resolução.','Funis com a mesma contagem podem ter seleções diferentes; tendências são indicativas.','Causa raiz e entrega real de notificações não são comprovadas por estes agregados.']};
+ const checked=new Set(current.sources.filter(x=>x.fresh&&x.status!=='unknown').map(x=>x.id));
+ const agentCoverage=[
+  {id:'saude',status:['supabase','vercel'].every(x=>checked.has(x))?'partial':'not_verified',scope:'Monitoramento de disponibilidade não prova fluxos funcionais'},
+  {id:'bugs',status:'not_verified',scope:'Não há telemetria detalhada de telas via MCP'},
+  {id:'app',status:'not_verified',scope:'Não há provas de login nativo por aparelho via MCP'},
+  {id:'notificacoes',status:'not_verified',scope:'Não há recibos de entrega Web Push e FCM via MCP'},
+  {id:'jornada',status:'not_verified',scope:'Não há conferência financeira por contrato via MCP'},
+  {id:'integracoes',status:current.crmFresh?'partial':'not_verified',scope:'Progresso do CRM agregado sem reconciliação por ID'},
+  {id:'infra',status:['supabase','dev_supabase','guardian'].every(x=>checked.has(x))?'partial':'not_verified',scope:'Estados das fontes sem teste de carga ou recuperação'},
+  {id:'seguranca',status:'not_verified',scope:'Auditoria de permissões e acessos ainda não coberta pelo MCP'}
+ ];
+ return {agent_coverage:agentCoverage,version:1,mode:'rules',generated_at:new Date(now).toISOString(),observed_at:latest?.observed_at||null,status:!current.collectionFresh?'insufficient':high||warning?'attention':'observed',summary:!latest?'Sem relatório MCP válido para avaliar.':`${high} prioridade(s) alta(s) e ${warning} ponto(s) de atenção nas evidências disponíveis.`,coverage:{expected:8,fresh:current.sources.filter(s=>s.fresh&&s.status!=='unknown').length,history_samples:history.length},sources:current.sources,trends,findings,no_longer_observed:noLongerObserved,limits:['Análise por regras e comparação de até 14 coletas; não é inferência de um modelo de IA.','Prioridade orienta investigação; não autoriza escrita no CRM nem comprova resolução.','Funis com a mesma contagem podem ter seleções diferentes; tendências são indicativas.','Causa raiz e entrega real de notificações não são comprovadas por estes agregados.']};
 }
 module.exports={assess};
