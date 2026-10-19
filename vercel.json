@@ -21,7 +21,7 @@
     },
     {
       "path": "/api/infra-scan?mode=agent-followup",
-      "schedule": "*/5 * * * *"
+      "schedule": "35 11 * * *"
     }
   ],
   "rewrites": [

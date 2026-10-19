@@ -14,10 +14,11 @@ O drawer de cada agente reúne escopo, consulta atual, alertas, ações e corre�
 
 ## Execução
 
-- Novo cron autenticado `mode=agent-followup`: a cada 5 minutos, até 3 casos por execução, priorizando os menos recentemente consultados.
+- Novo cron autenticado `mode=agent-followup`: diário às 08:35 de Brasília, até 3 casos por execução, priorizando os menos recentemente consultados.
 - O acompanhamento não chama modelo de IA nem gera/publica alterações. Usa o principal ativo com `agents.run` e a configuração automática existente.
 - Lease por revisão e intervalo mínimo de 5 minutos evitam coletas duplicadas entre cron e navegador.
-- A tela atualiza o acompanhamento a cada 30 segundos. Fechar a tela não remove os casos do banco.
+- A tela atualiza o acompanhamento a cada 30 segundos, respeitando o intervalo mínimo de 5 minutos entre verificações do mesmo caso. Fechar a tela não remove os casos do banco; o próximo acompanhamento automático depende do cron diário.
+- A tentativa de publicar cron de 5 minutos foi recusada pela Vercel (`cron_jobs_limits_reached`): a conta está no plano Hobby. Não há acompanhamento a cada 5 minutos com a tela fechada. Isso exige um agendamento mais frequente disponível; nenhum plano foi alterado.
 - Últimas 12 análises por tentativa; visão geral limitada aos 30 registros de correção mais recentes. Tentativas não resolvidas permanecem acionáveis.
 - Se outra versão substituir o deploy esperado, o caso exige revisão; não se executa um novo deploy às cegas.
 - Os detectores atuais de correção observam o Sra. Luck. Uma proposta voltada ao próprio Console não é encerrada com base nesses detectores.
