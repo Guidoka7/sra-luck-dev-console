@@ -124,6 +124,9 @@ async function analyse(actor,problemId){
  const lines=[
   'DIAGNÓSTICO OPERACIONAL — SOMENTE EVIDÊNCIAS',
   'Problema: '+String(p.titulo||problem.titulo||problemId).slice(0,180),
+  'Severidade informada: '+String(p.gravidade||'NÃO CLASSIFICADA')+'. Ocorrências reportadas: '+(Number.isSafeInteger(p.ocorrencias)?p.ocorrencias:'NÃO MEDIDAS')+'.',
+  'Descrição da fonte: '+String(p.descricao||'NÃO INFORMADA').slice(0,550),
+  'Impacto reportado: '+String(p.impacto||'NÃO INFORMADO').slice(0,350),
   'Estado das fontes: '+health+'. Coleta MCP: '+(assessment.observed_at||'NÃO VERIFICADO')+'.',
   'Idade da coleta (minutos): '+(Number.isFinite(age)&&age>=0?age:'NÃO MEDIDA')+'.',
   'Fontes recentes: '+assessment.coverage.fresh+'/'+assessment.coverage.expected+'. Alertas altos: '+high+'.',
