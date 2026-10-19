@@ -148,12 +148,23 @@ async function analisarComIA(actor, problemaId) {
 }
 
 async function existingAI() {
+  const unavailable={configurada:false,operacional:false,modo:'unknown',provedor:null,modelo:null,estado:'unknown',motivo:'Nao foi possivel verificar a configuracao.'};
   try {
-    const s=(await rest('dev_agent_settings?id=eq.default&select=ai_connection_id&limit=1'))?.[0];
-    if(!s?.ai_connection_id)return {configurada:false,provedor:'OpenAI existente'};
-    const c=(await rest('dev_ai_connections?id=eq.'+s.ai_connection_id+'&select=enabled,last_status,model&limit=1'))?.[0];
-    return {configurada:Boolean(c?.enabled&&c.last_status==='verified'&&c.model),provedor:'OpenAI existente'};
-  } catch { return {configurada:false,provedor:'OpenAI existente'}; }
+    const s=(await rest('dev_agent_settings?id=eq.default&select=ai_connection_id,mcp_connection_id,analysis_route&limit=1'))?.[0];
+    if(!s)return {...unavailable,estado:'unconfigured',motivo:'Configuracao dos agentes nao encontrada.'};
+    const [c,m]=await Promise.all([
+      s.ai_connection_id?rest('dev_ai_connections?id=eq.'+s.ai_connection_id+'&select=kind,enabled,last_status,last_check_at,last_error_code,model&limit=1'):Promise.resolve([]),
+      s.mcp_connection_id?rest('dev_ai_connections?id=eq.'+s.mcp_connection_id+'&select=kind,enabled,last_status,last_check_at,last_error_code&limit=1'):Promise.resolve([])
+    ]);
+    const ai=c?.[0],mcp=m?.[0],provider=ai?.kind==='anthropic'?'Claude':ai?.kind==='openai'?'ChatGPT':null;
+    const verified=Boolean(provider&&ai.enabled&&ai.last_status==='verified'&&ai.model&&ai.last_check_at&&Date.now()-Date.parse(ai.last_check_at)<86400000);
+    const mcpVerified=Boolean(mcp?.kind==='mcp'&&mcp.enabled&&mcp.last_status==='verified'&&mcp.last_check_at&&Date.now()-Date.parse(mcp.last_check_at)<86400000);
+    const mode=s.analysis_route==='mcp'?'mcp':'ai',operational=mode==='mcp'?mcpVerified:verified&&mcpVerified;
+    return {configurada:verified&&mcpVerified,operacional:operational,modo:mode,provedor:provider,modelo:ai?.model||null,
+      estado:operational?'verified':'incomplete',mcp_conectado:mcpVerified,
+      ia_conectada:verified,erro_ia:ai?.last_error_code||null,erro_mcp:mcp?.last_error_code||null,
+      motivo:!mcpVerified?'MCP sem verificacao recente ou desativado.':mode==='mcp'?'Diagnostico por regras do MCP; nenhuma IA generativa foi executada.':!verified?'Conexao de IA sem verificacao recente, modelo ou ativacao.':'Conexoes verificadas recentemente; execucao do agente ainda exige teste.'};
+  } catch { return unavailable; }
 }
 
 module.exports = { coverageFor, AGENTS, briefing, analisarComIA, agentOf };

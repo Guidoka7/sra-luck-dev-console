@@ -49,13 +49,13 @@ const SAFE_ERRORS=new Set(['TIMEOUT','NETWORK_ERROR','UPSTREAM_HTTP','REDIRECT_D
 function errorCode(e){return SAFE_ERRORS.has(e.code)?e.code:'REMOTE_OPERATION_FAILED';}
 async function execute(input,actor){
   const c=await get(input.id);if(input.revision!==c.revision)fail('CONNECTION_CHANGED',409);
-  const action=input.action,runId=id(input.run_id),target=action==='mcp_call'?String(input.tool||''):c.model;
+  const action=input.action,runId=id(input.run_id),selectedModel=action==='generate'?String(input.model_override||c.model||''):c.model,target=action==='mcp_call'?String(input.tool||''):selectedModel;
   if(action!=='discover'&&(!c.enabled||input.confirmed!==true))fail('CONFIRMATION_REQUIRED');
   let tool=null;
   if(action==='generate'){
-    if(c.kind==='mcp'||!c.model)fail('MODEL_REQUIRED');
+    if(c.kind==='mcp'||!selectedModel||!/^[A-Za-z0-9_.:/-]{1,160}$/.test(selectedModel))fail('MODEL_REQUIRED');
     if(typeof input.prompt!=='string'||!input.prompt.trim()||input.prompt.length>8000)fail('INVALID_PROMPT');
-    if(!c.models.includes(c.model))fail('MODEL_NOT_DISCOVERED');
+    if(!c.models.includes(selectedModel))fail('MODEL_NOT_DISCOVERED');
   }else if(action==='mcp_call'){
     tool=c.tools.find(t=>t.name===target);if(c.kind!=='mcp'||!tool||c.approved_tools[target]!==tool.digest)fail('TOOL_DENIED',403);
     if(!input.arguments||typeof input.arguments!=='object'||Array.isArray(input.arguments)||!clients.schemaValidator(tool.inputSchema)(input.arguments).valid)fail('INVALID_ARGUMENTS');
@@ -72,7 +72,7 @@ async function execute(input,actor){
       await update(c,{...discovered,approved_tools:c.kind==='mcp'?approved:{},last_status:'verified',last_check_at:new Date().toISOString(),last_error_code:null,updated_by:actor.id});
       output={verified:true,tool_count:discovered.tools?.length||0,model_count:discovered.models?.length||0};
     }else if(action==='generate'){
-      const result=await clients.generate(c,secret,input.prompt.trim());usage=result.usage;output={text:result.text,provider_status:result.provider_status};
+      const result=await clients.generate({...c,model:selectedModel},secret,input.prompt.trim());usage=result.usage;output={text:result.text,provider_status:result.provider_status};
     }else {
       output=await clients.mcp(c,secret,async(client,tools,signal)=>{
         const current=tools.find(t=>t.name===target);

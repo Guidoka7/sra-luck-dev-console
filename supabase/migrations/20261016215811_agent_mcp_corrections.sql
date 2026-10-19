@@ -46,10 +46,11 @@ revoke all on public.dev_agent_settings,public.dev_agent_reports,public.dev_agen
 grant select,insert,update on public.dev_agent_settings,public.dev_agent_reports,public.dev_agent_fixes to service_role;
 revoke all on function public.dev_agent_claim_tick() from public,anon,authenticated;
 grant execute on function public.dev_agent_claim_tick() to service_role;
--- Reuse the unique verified aggregate MCP and the existing OpenAI model connection.
--- No credential changes or extra provider. An errored OpenAI remains blocked by the runtime.
+-- Seed only a unique approved MCP, but never start scheduled actions or select
+-- an AI provider without an explicit human configuration in the console.
+-- All credentials remain in dev_ai_connections; CRM remains read-only.
 insert into public.dev_agent_settings(id,mcp_connection_id,ai_connection_id,automatic,configured_by)
-select 'default',m.id,(select a.id from public.dev_ai_connections a where a.kind='openai' and a.enabled and a.model is not null order by a.updated_at desc limit 1),true,m.updated_by
+select 'default',m.id,null,false,m.updated_by
 from public.dev_ai_connections m
 where m.enabled and m.kind='mcp' and m.last_status='verified'
  and m.approved_tools ?& array['crm_sync_progress','system_monitoring_status','crm_audit_history','mcp_capabilities']
