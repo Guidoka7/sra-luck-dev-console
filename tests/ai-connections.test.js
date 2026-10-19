@@ -24,7 +24,7 @@ function backend({role='developer',origin=true,reserveError=null,finalError=fals
   if(path.startsWith('dev_ai_runs')&&init.method==='PATCH'){if(finalError)throw Error('database offline');return[{...JSON.parse(init.body)}];}
   return[];
  };
- const mockedClients={...clients,discoverModels:async()=>{outbound.push('discover');return{models:['model-returned-by-provider'],model_list_limited:false};},generate:async()=>{outbound.push('generate');return{text:'Resposta credential-for-tests',usage:{input_tokens:8,output_tokens:3}};},mcp:async(c,key,fn)=>fn({callTool:async()=>{outbound.push('call');return{content:[{type:'text',text:'resultado'}]};}},changedTool?row.tools.map(t=>({...t,digest:'changed'})):row.tools,AbortSignal.timeout(1000))};
+ const mockedClients={...clients,discoverModels:async()=>{outbound.push('discover');return{models:['model-returned-by-provider'],model_list_limited:false};},generate:async(connection)=>{outbound.push('generate:'+connection.model);return{text:'Resposta credential-for-tests',usage:{input_tokens:8,output_tokens:3}};},mcp:async(c,key,fn)=>fn({callTool:async()=>{outbound.push('call');return{content:[{type:'text',text:'resultado'}]};}},changedTool?row.tools.map(t=>({...t,digest:'changed'})):row.tools,AbortSignal.timeout(1000))};
  vm.runInNewContext(source,{module,exports:module.exports,Date,URL,AbortSignal,Buffer,require(name){
   if(name==='node:crypto')return{randomUUID};
   if(name==='./supabase')return{rest};
@@ -104,4 +104,17 @@ test('SDK oficial faz descoberta e chamada reais por Streamable HTTP, inclusive 
   const result=await clients.mcp({endpoint:'https://mcp.example.com/mcp',timeout_ms:5000,auth_mode:'none'},'',async(client,tools,signal)=>{assert.equal(tools.length,1);assert.equal(tools[0].name,'echo');return client.callTool({name:'echo',arguments:{message:'round-trip'}},{signal,timeout:5000});},()=>async(url,init)=>handler.fetch(new Request(url,init)));
   assert.equal(result.content[0].text,'round-trip');assert.equal(executions,1);await handler.close();
  }
+});
+
+test('manual model override requires discovered model and is accounted under selected target',async()=>{
+ const b=backend();
+ b.row.models=['model-returned-by-provider','claude-custom-validated'];
+ const success=await b.execute({...runInput(),model_override:'claude-custom-validated'},{id:ID});
+ assert.equal(success.status,'succeeded');
+ assert.ok(b.outbound.includes('generate:claude-custom-validated'));
+ const reservation=b.calls.find(x=>x.path==='rpc/dev_ai_reserve_run');
+ assert.equal(JSON.parse(reservation.init.body).p_target,'claude-custom-validated');
+ const rejected=backend();
+ await assert.rejects(rejected.execute({...runInput(),model_override:'unlisted-model'},{id:ID}),/MODEL_NOT_DISCOVERED/);
+ assert.equal(rejected.outbound.length,0);
 });
