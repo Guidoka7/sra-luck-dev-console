@@ -19,7 +19,7 @@ test('clickable groups switch panels and preserve existing monitoring cards and 
  assert.equal(f.doc.getElementById('agTabCrm').getAttribute('aria-selected'),'true');
  assert.equal(f.doc.getElementById('agPanelMonitoring').hidden,true);
  assert.equal(f.doc.getElementById('agPanelCrm').hidden,false);
- assert.equal(f.doc.querySelectorAll('[data-crm-agent]').length,5);
+ assert.equal(f.doc.querySelectorAll('#agCrmGrid [data-crm-agent]').length,5);
  assert.ok(f.doc.getElementById('agGrid'));assert.ok(f.doc.getElementById('agFeed'));assert.ok(f.doc.getElementById('agFixes'));
  f.doc.getElementById('refreshBtn').click();assert.equal(f.refreshes(),1);
  f.doc.getElementById('agTabMonitoring').click();assert.equal(f.doc.getElementById('agPanelMonitoring').hidden,false);
@@ -42,4 +42,13 @@ test('missing or failed evidence never renders a healthy CRM status',()=>{
  assert.match(f.doc.getElementById('agCrmContext').textContent,/Não foi possível consultar/);
  f.window.AgentGroups.updateMonitoring({agentes:[{status:'desconhecido'},{status:'atencao'}]});
  assert.match(f.doc.getElementById('agMonitoringMeta').textContent,/2 agente.*1 com alertas.*1 sem cobertura completa/);
+});
+test('news is grouped by its own agent, escaped and opens the corresponding report',()=>{
+ const f=setup();let opened=null;f.window.openAgent=id=>{opened=id;};
+ f.window.AgentGroups.renderMonitoringNews({agentes:[{id:'bugs',nome:'Erros'},{id:'app',nome:'Aplicativo'}],novidades:[{agente:'bugs',tipo:'ruim',texto:'Erro <img src=x>'},{agente:'app',tipo:'boa',texto:'Acesso registrado'}]});
+ const groups=f.doc.querySelectorAll('#agFeed .dc-agent-news-group');assert.equal(groups.length,2);
+ assert.match(groups[0].textContent,/Erro <img/);assert.doesNotMatch(groups[0].textContent,/Acesso registrado/);assert.equal(groups[0].querySelector('img'),null);
+ assert.match(groups[1].textContent,/Acesso registrado/);
+ groups[0].querySelector('button').click();assert.equal(opened,'bugs');
+ assert.equal(f.doc.querySelectorAll('#agCrmFeed .dc-agent-news-group').length,5);
 });

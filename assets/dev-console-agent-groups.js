@@ -46,8 +46,22 @@
   document.getElementById('agCrmContext').textContent=snapshot?`${unavailable?'Atualização indisponível. Últimos dados conhecidos · ':'Dados do MCP · '}evidência: ${date(snapshot.observed_at)} · consulta: ${date(snapshot.queried_at)} (Brasília).`:unavailable?'Não foi possível consultar os especialistas. Use Atualizar para tentar novamente.':'Aguardando o relatório MCP. Os estados serão exibidos após a consulta.';
   document.getElementById('agCrmGrid').innerHTML=CATALOG.map(c=>{
    const a=agents.find(x=>x.id===c.id),[label,tone]=STATUS[a?.status]||STATUS.insufficient;
-   return `<button type="button" class="dc-agent-card dc-crm-agent-card" data-crm-agent="${c.id}" aria-label="Abrir ${esc(c.name)}"><div class="dc-agent-head"><span class="dc-agent-avatar">${icon(c.id)}</span><div><strong>${esc(c.name)}</strong><small>${esc(c.mission)}</small></div></div><div class="dc-agent-card-status">${DC.chip(label,tone)}</div><div class="dc-agent-foot"><span>${Number.isSafeInteger(a?.issues)?esc(a.issues)+' ocorrência(s)':'Contagem não confirmada'}</span><span>Ver detalhes →</span></div></button>`;
-  }).join('');window.lucide?.createIcons();
+   return `<button type="button" class="dc-agent-row dc-crm-agent-card" data-crm-agent="${c.id}" aria-label="Abrir ${esc(c.name)}"><span class="dc-agent-avatar">${icon(c.id)}</span><span class="dc-agent-row-copy"><strong>${esc(c.name)}</strong><small>${Number.isSafeInteger(a?.issues)?esc(a.issues)+' ocorrência(s)':'Contagem não confirmada'}</small></span>${DC.chip(label,tone)}<span class="dc-agent-row-arrow" aria-hidden="true">↗</span></button>`;
+  }).join('');renderCrmNews(agents);window.lucide?.createIcons();
+ }
+ function newsGroup(id,name,items,crm=false){
+  const open=crm?`data-crm-agent="${esc(id)}"`:`data-news-agent="${esc(id)}"`;
+  return `<section class="dc-agent-news-group" aria-label="${esc(name)}"><button type="button" class="dc-agent-news-heading" ${open}><span class="dc-agent-avatar">${icon(id)}</span><strong>${esc(name)}</strong><span aria-hidden="true">↗</span></button><ul>${items.length?items.map(n=>`<li class="dc-agent-news-item ${['ruim','atencao','boa'].includes(n.tipo)?n.tipo:'info'}"><span class="dc-agent-news-kind">${esc({ruim:'Prioridade',atencao:'Atenção',boa:'Confirmado',info:'Acompanhamento'}[n.tipo]||'Acompanhamento')}</span><p>${esc(n.texto)}</p></li>`).join(''):'<li class="dc-agent-news-empty">Nenhuma novidade registrada para este agente nesta consulta.</li>'}</ul></section>`;
+ }
+ function renderMonitoringNews(data){
+  const order={ruim:0,atencao:1,boa:2};
+  document.getElementById('agFeed').innerHTML=(data?.agentes||[]).map(a=>newsGroup(a.id,a.nome,(data.novidades||[]).filter(n=>n.agente===a.id).slice().sort((a,b)=>(order[a.tipo]??3)-(order[b.tipo]??3)))).join('')||'<p class="dc-agent-news-empty">Aguardando a consulta dos agentes.</p>';
+ }
+ function renderCrmNews(agents){
+  const feed=document.getElementById('agCrmFeed');if(!feed)return;
+  feed.innerHTML=CATALOG.map(c=>{const a=agents.find(x=>x.id===c.id),label=STATUS[a?.status]?.[0]||STATUS.insufficient[0];
+   return newsGroup(c.id,c.name,[{tipo:unavailable||!a||a.status==='insufficient'?'atencao':a.status==='attention'?'ruim':a.status==='observed'?'boa':'info',texto:unavailable?'A atualização falhou. Os últimos resultados precisam ser consultados com essa limitação.':a?.explanation?.oQue||label}],true);
+  }).join('');
  }
  function reportText(a){
   const e=a?.explanation;
@@ -68,6 +82,8 @@
   document.querySelectorAll('[data-agent-symbol]').forEach(el=>{el.innerHTML=icon(el.dataset.agentSymbol);});
   const tabs=[...document.querySelectorAll('[data-agent-group]')];
   tabs.forEach((b,i)=>{b.onclick=()=>select(b.dataset.agentGroup);b.onkeydown=e=>{let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;else if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();select(tabs[next].dataset.agentGroup,true);};});
+  document.getElementById('agCrmFeed').onclick=e=>{const b=e.target.closest('[data-crm-agent]');if(b)openCrm(b.dataset.crmAgent);};
+  document.getElementById('agFeed').onclick=e=>{const b=e.target.closest('[data-news-agent]');if(b)window.openAgent?.(b.dataset.newsAgent);};
   document.getElementById('agCrmGrid').onclick=e=>{const b=e.target.closest('[data-crm-agent]');if(b)openCrm(b.dataset.crmAgent);};
   // Both views use the existing refresh paths and permissions.
   document.getElementById('refreshBtn').addEventListener('click',()=>window.AgentOperations?.refresh?.());
@@ -75,5 +91,5 @@
  });
  window.addEventListener('agent-operations-updated',()=>{unavailable=false;renderCrm();if(detail&&document.querySelector('.dc-crm-agent-detail')&&!document.activeElement?.matches('input,select'))openCrm(detail);});
  window.addEventListener('agent-operations-unavailable',()=>{unavailable=true;renderCrm();});
- window.AgentGroups={icon,reportText,updateMonitoring,monitoringUnavailable:()=>{document.getElementById('agMonitoringMeta').textContent='Consulta indisponível · tente atualizar';}};
+ window.AgentGroups={icon,reportText,renderMonitoringNews,updateMonitoring,monitoringUnavailable:()=>{document.getElementById('agMonitoringMeta').textContent='Consulta indisponível · tente atualizar';}};
 })();
