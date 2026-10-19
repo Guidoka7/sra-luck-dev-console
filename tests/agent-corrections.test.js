@@ -33,14 +33,14 @@ test('READY deploy and disappearing alerts alone do not establish resolution',()
 });
 function loadOps(rest,extra={}){
  const files=['../api/_lib/supabase','../api/_lib/ai-connections','../api/_lib/rbac','../api/_lib/problems','../api/_lib/ai'];
- const mocks=[{rest,getProfileById:extra.getProfileById|| (async()=>null)},{execute:extra.execute|| (async()=>{throw Error('Unexpected external call')})},{hasPermission:()=>true},{detect:async()=>({configurado:true,problemas:[]})},{safeContext:p=>p}];
+ const mocks=[{rest,getProfileById:extra.getProfileById|| (async()=>null)},{execute:extra.execute|| (async()=>{throw Error('Unexpected external call')})},{hasPermission:()=>true},{detect:extra.detect|| (async()=>({configurado:true,problemas:[]}))},{safeContext:p=>p}];
  const old=files.map(x=>require.cache[require.resolve(x)]);
  files.forEach((x,i)=>require.cache[require.resolve(x)]={id:require.resolve(x),filename:require.resolve(x),loaded:true,exports:mocks[i]});
  const id=require.resolve('../api/_lib/agent-operations');delete require.cache[id];const ops=require(id);
  files.forEach((x,i)=>{const key=require.resolve(x);if(old[i])require.cache[key]=old[i];else delete require.cache[key]});delete require.cache[id];return ops;
 }
 test('broken existing OpenAI blocks preparation before reserving or reading code',async()=>{
- const calls=[];const ops=loadOps(async q=>{calls.push(q);return q.startsWith('dev_agent_settings')?[{ai_connection_id:'11111111-1111-1111-1111-111111111111'}]:[{enabled:true,kind:'openai',last_status:'error'}]});
+ const calls=[];const ops=loadOps(async q=>{calls.push(q);return q.startsWith('dev_agent_settings')?[{ai_connection_id:'11111111-1111-1111-1111-111111111111'}]:[{enabled:true,kind:'openai',last_status:'error'}]},{detect:async()=>({configurado:true,problemas:[{id:'bug',tipo:'codigo',dominio:'app'}]})});
  await assert.rejects(()=>ops.prepare({id:'actor'},{problem_id:'bug'}),/AI_UNAVAILABLE/);assert.equal(calls.length,2);
 });
 test('mutated patch hash blocks commit without any repository write',async()=>{
@@ -62,7 +62,7 @@ test('drawer shows MCP data and provider failure without inventing code actions'
  vm.runInNewContext(fs.readFileSync(require.resolve('../assets/dev-console-agent-operations.js'),'utf8'),ctx);
  window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
  await new Promise(setImmediate);await window.AgentOperations.show();
- assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/A OpenAI cadastrada precisa ser testada/);
+ assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/A conexão ChatGPT ou Claude precisa estar ativa/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Resumo do monitoramento/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Análise operacional/);
  assert.match(window.document.querySelector('#agentOpsDrawer').textContent,/Conferência automática dos dados recebidos pelo MCP/);
@@ -121,4 +121,29 @@ test('preparation resolves agent identity from detected problem, not caller inpu
  assert.match(segment,/input\.agent_id&&input\.agent_id!==agentId/);
  assert.match(segment,/s\.agent_profiles\?\.\[agentId\]\?\.enabled===false/);
  assert.doesNotMatch(segment,/const agentId=String\(input\.agent_id/);
+});
+
+test('overview identifies absent agents schema without faking a healthy report',async()=>{
+ const missing=Object.assign(new Error('schema absent'),{data:{code:'PGRST205'}});
+ const ops=loadOps(async query=>{
+  if(query.startsWith('dev_ai_connections'))return [];
+  if(query.startsWith('dev_agent_settings')||query.startsWith('dev_agent_fixes')||query.startsWith('dev_agent_ai_runs'))throw missing;
+  return [];
+ });
+ const out=await ops.overview({role:'owner'});
+ assert.equal(out.schemaReady,false);
+ assert.equal(out.aiRunsAvailable,false);
+ assert.deepEqual(out.blockers,['AGENT_SCHEMA_PENDING']);
+ assert.equal(out.canConfigure,false);
+ assert.deepEqual(out.fixes,[]);
+});
+test('overview does not suppress database authentication or connectivity errors',async()=>{
+ const error=Object.assign(new Error('database unauthorized'),{status:401,data:{code:'42501'}});
+ const ops=loadOps(async query=>{if(query.startsWith('dev_agent_settings'))throw error;return [];});
+ await assert.rejects(()=>ops.overview({}),/database unauthorized/);
+});
+test('unapplied migration never enables scheduled agents or assigns AI automatically',()=>{
+ const fs=require('node:fs');
+ const sql=fs.readFileSync(require.resolve('../supabase/migrations/20261016215811_agent_mcp_corrections.sql'),'utf8');
+ assert.match(sql,/select 'default',m\.id,null,false,m\.updated_by/);
 });
