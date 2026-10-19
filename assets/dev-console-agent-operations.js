@@ -11,7 +11,7 @@
   const button=document.getElementById('agentOpsButton');if(button)button.textContent='Relatório e correções'+(state.fixes.filter(x=>x.state==='draft').length?' · '+state.fixes.filter(x=>x.state==='draft').length:'');
   if(open&&document.getElementById('agentOpsDrawer')&&!detailId&&!document.activeElement?.matches('input,select'))render();
  }
- function option(c,id){return `<option value="${esc(c.id)}"${c.id===id?' selected':''}>${esc(c.name)} · ${esc(c.status)}${c.model?' · '+esc(c.model):''}</option>`;}
+ function option(c,id){return `<option value="${esc(c.id)}"${c.id===id?' selected':''}${c.enabled===false?' disabled':''}>${esc(c.name)} · ${c.enabled===false?'pausada':esc(c.status)}${c.model?' · '+esc(c.model):''}</option>`;}
  const agentNames={saude:'Saúde',bugs:'Bugs',app:'Aplicativo',notificacoes:'Notificações',jornada:'Jornada e financeiro',integracoes:'Integrações',infra:'Infraestrutura'};
  function individualSettings(){
   const s=state.settings||{},profiles=s.agent_profiles||{},choices=state.connections.filter(c=>['openai','anthropic'].includes(c.kind));
