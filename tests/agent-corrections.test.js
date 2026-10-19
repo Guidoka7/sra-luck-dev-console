@@ -33,7 +33,7 @@ test('READY deploy and disappearing alerts alone do not establish resolution',()
 });
 function loadOps(rest,extra={}){
  const files=['../api/_lib/supabase','../api/_lib/ai-connections','../api/_lib/rbac','../api/_lib/problems','../api/_lib/ai'];
- const mocks=[{rest,getProfileById:extra.getProfileById|| (async()=>null)},{execute:extra.execute|| (async()=>{throw Error('Unexpected external call')})},{hasPermission:()=>true},{detect:async()=>({configurado:true,problemas:[]})},{safeContext:p=>p}];
+ const mocks=[{rest,getProfileById:extra.getProfileById|| (async()=>null)},{execute:extra.execute|| (async()=>{throw Error('Unexpected external call')})},{hasPermission:()=>true},{detect:extra.detect|| (async()=>({configurado:true,problemas:[]}))},{safeContext:p=>p}];
  const old=files.map(x=>require.cache[require.resolve(x)]);
  files.forEach((x,i)=>require.cache[require.resolve(x)]={id:require.resolve(x),filename:require.resolve(x),loaded:true,exports:mocks[i]});
  const id=require.resolve('../api/_lib/agent-operations');delete require.cache[id];const ops=require(id);
@@ -118,11 +118,18 @@ test('manual ChatGPT/Work choice persists without selecting an OpenAI API connec
  assert.equal(writes[0].body.ai_connection_id,null);
  assert.equal(writes[0].body.automatic,true);
 });
-test('deterministic problem diagnosis does not invoke the broken OpenAI connection',async()=>{
+test('deterministic diagnosis returns grounded MCP-only result even when OpenAI is broken',async()=>{
+ let modelCalls=0;
  const ops=loadOps(async q=>{
-   if(q.startsWith('dev_agent_settings'))return [{analysis_route:'work',manual_model:'GPT-6.1 Sol',mcp_connection_id:'11111111-1111-1111-1111-111111111111'}];
-   if(q.startsWith('dev_agent_reports'))return [];
-   return [];
- },{execute:async()=>{throw Error('No IA should be called')}});
- await assert.rejects(()=>ops.analyse({id:'owner'},'missing'),/SOURCE_UNAVAILABLE/);
+  if(q.startsWith('dev_agent_settings'))return [{analysis_route:'work',manual_model:'GPT-6.1 Sol',mcp_connection_id:'11111111-1111-1111-1111-111111111111'}];
+  if(q.startsWith('dev_agent_reports'))return [];
+  return [];
+ },{detect:async()=>({configurado:true,problemas:[{id:'bug:test',titulo:'Tela não abre',tipo:'codigo',severidade:'high',descricao:'Falha reportada na abertura.'}]}),execute:async()=>{modelCalls++;throw Error('model call forbidden')}});
+ const result=await ops.analyse({id:'owner'},'bug:test');
+ assert.equal(result.ok,true);
+ assert.equal(result.modo,'deterministic');
+ assert.match(result.texto,/Execução de IA: NÃO REALIZADA/);
+ assert.match(result.texto,/GPT-6.1 Sol/);
+ assert.match(result.texto,/NÃO VERIFICADO/);
+ assert.equal(modelCalls,0);
 });
