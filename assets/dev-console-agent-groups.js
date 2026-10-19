@@ -1,5 +1,23 @@
 /* Two agent workspaces, backed by the existing monitoring and MCP snapshots. */
 (()=>{'use strict';
+ // Fixed SVG artwork: each specialty has its own silhouette and moving accent.
+ const SYMBOLS={
+  monitoring:['#79ddbc','<path d="M16 3 27 7v8c0 7-5 12-11 15C10 27 5 22 5 15V7Z"/><path class="symbol-accent" d="m9 17 4-4 4 6 3-4h5"/>'],
+  crm:['#d6a2c6','<rect x="3" y="4" width="9" height="8" rx="2"/><rect x="20" y="20" width="9" height="8" rx="2"/><path d="M12 8h8a5 5 0 0 1 5 5v7M20 24h-8a5 5 0 0 1-5-5v-7"/><path class="symbol-accent" d="m22 16 3 4 3-4M4 16l3-4 3 4"/>'],
+  scope:['#a8b9ff','<path d="M4 6h24l-9 11v9l-6 3V17Z"/><path class="symbol-accent" d="M9 11h14"/>'],
+  identity:['#80d8ea','<circle cx="12" cy="11" r="5"/><path d="M3 27v-3a9 9 0 0 1 13-8"/><circle cx="23" cy="21" r="6"/><path class="symbol-accent" d="m27 26 3 4m-10-9 2 2 4-4"/>'],
+  won:['#eac27c','<path d="M9 4h14v8a7 7 0 0 1-14 0Zm0 3H4v3a6 6 0 0 0 6 6m13-9h5v3a6 6 0 0 1-6 6M16 19v7m-7 3h14"/><path class="symbol-accent" d="m12 10 3 3 5-5"/>'],
+  required:['#a9dda1','<path d="M10 5H6v24h20V5h-4"/><rect x="10" y="2" width="12" height="6" rx="2"/><path class="symbol-accent" d="m10 18 4 4 8-9"/>'],
+  links:['#d6a2c6','<path d="m13 20-2 2a6 6 0 0 1-9-9l7-7a6 6 0 0 1 9 0m1 6 2-2a6 6 0 0 1 9 9l-7 7a6 6 0 0 1-9 0"/><path class="symbol-accent" d="m11 21 10-10"/>'],
+  saude:['#79ddbc','<path d="M16 28 5 18C-3 10 8 0 16 9c8-9 19 1 11 9Z"/><path class="symbol-accent" d="M4 16h7l3-6 4 12 3-6h7"/>'],
+  bugs:['#eea697','<rect x="9" y="9" width="14" height="19" rx="7"/><path d="m12 9-2-5m10 5 2-5M9 14H3m6 7H3m20-7h6m-6 7h6M16 10v17"/><path class="symbol-accent" d="m5 28 5-4m17 4-5-4"/>'],
+  app:['#93b7ff','<rect x="7" y="2" width="18" height="28" rx="4"/><path d="M13 6h6m-4 20h2"/><path class="symbol-accent" d="m11 16 4 4 7-8"/>'],
+  notificacoes:['#eac27c','<path d="M5 23h22l-3-5v-7a8 8 0 0 0-16 0v7Zm8 4a3 3 0 0 0 6 0"/><path class="symbol-accent" d="M3 8 1 12m28-4 2 4"/>'],
+  jornada:['#b8a3ef','<circle cx="7" cy="7" r="4"/><circle cx="25" cy="25" r="4"/><path d="M11 7h11a6 6 0 0 1 0 12H10a3 3 0 0 0 0 6h11"/><path class="symbol-accent" d="m17 3 4 4-4 4"/>'],
+  integracoes:['#80d8ea','<path d="M11 3v7m10-7v7M7 10h18v5a9 9 0 0 1-18 0Zm9 14v6"/><path class="symbol-accent" d="m14 13-2 5h6l-2 4"/>'],
+  infra:['#a8b9ff','<rect x="3" y="3" width="26" height="10" rx="3"/><rect x="3" y="19" width="26" height="10" rx="3"/><path d="M8 8h8M8 24h8"/><circle class="symbol-accent" cx="24" cy="8" r="1"/><circle class="symbol-accent" cx="24" cy="24" r="1"/>']
+ };
+ function icon(id){const [color,art]=SYMBOLS[id]||SYMBOLS.monitoring;return `<svg class="dc-agent-symbol" style="--symbol-color:${color}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${art}</svg>`;}
  const CATALOG=[
   {id:'scope',name:'Guardião dos funis',icon:'layers',mission:'Confere a seleção e protege os funis excluídos.'},
   {id:'identity',name:'Identidade e duplicidades',icon:'users',mission:'Identifica correspondências ambíguas entre os cadastros.'},
@@ -28,7 +46,7 @@
   document.getElementById('agCrmContext').textContent=snapshot?`${unavailable?'Atualização indisponível. Últimos dados conhecidos · ':'Dados do MCP · '}evidência: ${date(snapshot.observed_at)} · consulta: ${date(snapshot.queried_at)} (Brasília).`:unavailable?'Não foi possível consultar os especialistas. Use Atualizar para tentar novamente.':'Aguardando o relatório MCP. Os estados serão exibidos após a consulta.';
   document.getElementById('agCrmGrid').innerHTML=CATALOG.map(c=>{
    const a=agents.find(x=>x.id===c.id),[label,tone]=STATUS[a?.status]||STATUS.insufficient;
-   return `<button type="button" class="dc-agent-card dc-crm-agent-card" data-crm-agent="${c.id}" aria-label="Abrir ${esc(c.name)}"><div class="dc-agent-head"><span class="dc-agent-avatar"><i data-lucide="${c.icon}"></i></span><div><strong>${esc(c.name)}</strong><small>${esc(c.mission)}</small></div></div><div class="dc-agent-card-status">${DC.chip(label,tone)}</div><div class="dc-agent-foot"><span>${Number.isSafeInteger(a?.issues)?esc(a.issues)+' ocorrência(s)':'Contagem não confirmada'}</span><span>Ver detalhes →</span></div></button>`;
+   return `<button type="button" class="dc-agent-card dc-crm-agent-card" data-crm-agent="${c.id}" aria-label="Abrir ${esc(c.name)}"><div class="dc-agent-head"><span class="dc-agent-avatar">${icon(c.id)}</span><div><strong>${esc(c.name)}</strong><small>${esc(c.mission)}</small></div></div><div class="dc-agent-card-status">${DC.chip(label,tone)}</div><div class="dc-agent-foot"><span>${Number.isSafeInteger(a?.issues)?esc(a.issues)+' ocorrência(s)':'Contagem não confirmada'}</span><span>Ver detalhes →</span></div></button>`;
   }).join('');window.lucide?.createIcons();
  }
  function openCrm(id){
@@ -36,11 +54,12 @@
   const a=snapshot?.agents.find(x=>x.id===id),[label,tone]=STATUS[a?.status]||STATUS.insufficient;
   detail=id;
   const rows=Object.entries(a?.metrics||{}).map(([key,value])=>`<div class="dc-crm-metric"><span>${esc(METRICS[key]||key)}</span><strong>${Number.isSafeInteger(value)?esc(value):'Sem confirmação'}</strong></div>`).join('');
-  DC.openDrawer(c.name,`<div class="dc-crm-agent-detail"><span class="dc-agent-avatar"><i data-lucide="${c.icon}"></i></span><p>${esc(c.mission)}</p>${DC.chip(label,tone)}<div class="dc-inspect-field"><strong>Evidências</strong><p>Origem: MCP · espelho local do CRM</p><p>Observação: ${esc(date(snapshot?.observed_at))} (Brasília)</p>${rows||'<p>As métricas deste especialista ainda não estão disponíveis.</p>'}</div><div class="dc-inspect-field"><strong>Próximo passo</strong><p>${esc(a?.next||'Atualize a alimentação MCP para consultar as evidências deste especialista.')}</p></div><details><summary>Alcance e limites</summary>${(snapshot?.limitations||['Sem evidência disponível para confirmar o estado.']).map(x=>`<p>${esc(x)}</p>`).join('')}</details><div class="dc-toolbar"><button type="button" class="dc-btn" id="agCrmReport">Alimentação e relatório MCP</button><button type="button" class="dc-btn" id="agCrmBack">Voltar aos especialistas</button></div></div>`);
+  DC.openDrawer(c.name,`<div class="dc-crm-agent-detail"><span class="dc-agent-avatar">${icon(c.id)}</span><p>${esc(c.mission)}</p>${DC.chip(label,tone)}<div class="dc-inspect-field"><strong>Evidências</strong><p>Origem: MCP · espelho local do CRM</p><p>Observação: ${esc(date(snapshot?.observed_at))} (Brasília)</p>${rows||'<p>As métricas deste especialista ainda não estão disponíveis.</p>'}</div><div class="dc-inspect-field"><strong>Próximo passo</strong><p>${esc(a?.next||'Atualize a alimentação MCP para consultar as evidências deste especialista.')}</p></div><details><summary>Alcance e limites</summary>${(snapshot?.limitations||['Sem evidência disponível para confirmar o estado.']).map(x=>`<p>${esc(x)}</p>`).join('')}</details><div class="dc-toolbar"><button type="button" class="dc-btn" id="agCrmReport">Alimentação e relatório MCP</button><button type="button" class="dc-btn" id="agCrmBack">Voltar aos especialistas</button></div></div>`);
   document.getElementById('agCrmReport').onclick=()=>{detail=null;window.AgentOperations?.show();};
   document.getElementById('agCrmBack').onclick=()=>{detail=null;DC.closeDrawer();select('crm');};window.lucide?.createIcons();
  }
  document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('[data-agent-symbol]').forEach(el=>{el.innerHTML=icon(el.dataset.agentSymbol);});
   const tabs=[...document.querySelectorAll('[data-agent-group]')];
   tabs.forEach((b,i)=>{b.onclick=()=>select(b.dataset.agentGroup);b.onkeydown=e=>{let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;else if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();select(tabs[next].dataset.agentGroup,true);};});
   document.getElementById('agCrmGrid').onclick=e=>{const b=e.target.closest('[data-crm-agent]');if(b)openCrm(b.dataset.crmAgent);};
@@ -50,5 +69,5 @@
  });
  window.addEventListener('agent-operations-updated',()=>{unavailable=false;renderCrm();if(detail&&document.querySelector('.dc-crm-agent-detail')&&!document.activeElement?.matches('input,select'))openCrm(detail);});
  window.addEventListener('agent-operations-unavailable',()=>{unavailable=true;renderCrm();});
- window.AgentGroups={updateMonitoring,monitoringUnavailable:()=>{document.getElementById('agMonitoringMeta').textContent='Consulta indisponível · tente atualizar';}};
+ window.AgentGroups={icon,updateMonitoring,monitoringUnavailable:()=>{document.getElementById('agMonitoringMeta').textContent='Consulta indisponível · tente atualizar';}};
 })();
