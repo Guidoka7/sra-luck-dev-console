@@ -1,0 +1,31 @@
+.dc-agent-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.dc-agent-group{--group-accent:var(--green);display:flex;align-items:center;gap:16px;min-width:0;padding:23px;text-align:left;color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);cursor:pointer;transition:border-color .18s,background .18s}
+.dc-agent-group.crm{--group-accent:#d6a2c6}
+.dc-agent-group:hover{background:var(--panel2)}
+.dc-agent-group.is-selected{border-color:var(--group-accent);box-shadow:inset 0 2px 0 var(--group-accent)}
+.dc-agent-group-icon{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border:1px solid var(--line);border-radius:14px;color:var(--group-accent);background:var(--bg)}
+.dc-agent-group-icon svg{width:23px;height:23px}
+.dc-agent-group-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:7px}
+.dc-agent-group-copy small{color:var(--group-accent);font-size:9px;font-weight:700;letter-spacing:.12em}
+.dc-agent-group-copy strong{font-size:18px;font-weight:650;letter-spacing:-.025em}
+.dc-agent-group-copy>span{color:var(--soft);font-size:11px;line-height:1.5}
+.dc-agent-group-copy em{font-style:normal;font-size:10px;color:var(--muted);line-height:1.5}
+.dc-agent-group-arrow{width:17px;height:17px;flex-shrink:0;color:var(--muted)}
+.dc-agent-group.is-selected .dc-agent-group-arrow{color:var(--group-accent)}
+.dc-agent-page-actions{justify-content:flex-end;margin-bottom:16px}
+#agPanelMonitoring[hidden],#agPanelCrm[hidden]{display:none!important}
+.dc-agent-crm-context{font-size:11px;color:var(--soft);line-height:1.7;margin-bottom:16px}
+.dc-crm-agent-grid{grid-template-columns:repeat(auto-fit,minmax(245px,1fr))}
+.dc-crm-agent-card{min-width:0;text-align:left}
+.dc-crm-agent-card .dc-agent-avatar,.dc-crm-agent-detail>.dc-agent-avatar{color:#d6a2c6;background:var(--bg);border:1px solid var(--line)}
+.dc-crm-agent-card .dc-agent-head{align-items:flex-start}
+.dc-crm-agent-card .dc-agent-head>div{min-width:0;flex:1}
+.dc-agent-card-status{margin:16px 0}
+.dc-agent-crm-note{display:flex;align-items:flex-start;gap:8px;margin-top:18px;color:var(--muted);font-size:11px;line-height:1.6}
+.dc-agent-crm-note svg{width:15px;height:15px;flex-shrink:0}
+.dc-crm-metric{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:11px}
+.dc-crm-metric strong{font-variant-numeric:tabular-nums;text-align:right}
+.dc-agent-group:focus-visible,.dc-crm-agent-card:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+@media(max-width:850px){.dc-agent-groups{grid-template-columns:1fr}.dc-agent-group{padding:18px}.dc-agent-group-copy strong{font-size:17px}}
+@media(max-width:520px){.dc-agent-group{gap:12px;padding:16px}.dc-agent-group-icon{width:39px;height:39px}.dc-agent-group-copy strong{font-size:16px}.dc-agent-page-actions{justify-content:flex-start}.dc-crm-agent-grid{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.dc-agent-group{transition:none}}

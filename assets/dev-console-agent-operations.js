@@ -5,7 +5,7 @@
  const esc=x=>DC.esc(String(x??''));
  async function request(action,extra={}){const r=await DC.api(API,{method:'POST',body:{action,...extra},timeout:60000});if(!r.ok){DC.toast(r.data?.erro||r.error||'Operação indisponível.',true);return null}return r.data;}
  function fmt(x){return x?new Date(x).toLocaleString('pt-BR'):'Sem registro';}
- async function refresh(){const r=await DC.api(API,{timeout:15000});if(!r.ok)return;state=r.data;
+ async function refresh(){const r=await DC.api(API,{timeout:15000});if(!r.ok){window.dispatchEvent(new window.CustomEvent('agent-operations-unavailable'));return;}state=r.data;window.dispatchEvent(new window.CustomEvent('agent-operations-updated'));
   const changed=state.fixes.find(x=>['resolved','not_resolved','failed'].includes(x.state));
   if(changed&&lastNotice!==changed.id+changed.updated_at){if(lastNotice)DC.toast(changed.notice,changed.state!=='resolved');lastNotice=changed.id+changed.updated_at;}
   const button=document.getElementById('agentOpsButton');if(button)button.textContent='Relatório e correções'+(state.fixes.filter(x=>x.state==='draft').length?' · '+state.fixes.filter(x=>x.state==='draft').length:'');
@@ -54,5 +54,5 @@
   const b=box.querySelector('#agentPrepare');b.onclick=async()=>{b.disabled=true;try{const r=await request('prepare',{problem_id:problemId,repo:box.querySelector('#agentRepo').value,path:box.querySelector('#agentPath').value});if(r){await refresh();await detail(r.id)}}finally{b.disabled=false;}};
  }
  document.addEventListener('DOMContentLoaded',()=>{const toolbar=document.getElementById('refreshBtn')?.parentElement;if(!toolbar)return;const b=document.createElement('button');b.id='agentOpsButton';b.className='dc-btn';b.textContent='Relatório e correções';b.onclick=show;toolbar.prepend(b);refresh();DC.poll(async()=>{if(state?.canVerify){for(const f of (state.fixes||[]).filter(f=>f.state==='verifying').slice(0,1))await request('verifyAction',{id:f.id});}await refresh();if(detailId&&document.getElementById('agentOpsDrawer')){const f=state?.fixes.find(x=>x.id===detailId);const sig=f?.revision;if(sig&&b.dataset.revision!==sig){b.dataset.revision=sig;await detail(detailId);}}},30000);});
- window.AgentOperations={show,prepare};
+ window.AgentOperations={show,prepare,refresh,crmSnapshot:()=>state?.crm_specialists||null};
 })();
