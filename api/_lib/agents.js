@@ -27,6 +27,12 @@ function agentOf(p) {
   return 'saude';
 }
 
+const AGENT_SOURCES={saude:['ready','diagnostico','storage','visaoGeral','configuracoes','staff'],bugs:['erros'],app:['app'],notificacoes:['notificacoes','vapid'],jornada:['v46','previsoes','validacoes','financeiroResumo'],integracoes:['integracoes']};
+function coverageFor(id,found){
+ const required=AGENT_SOURCES[id]||[],sources=required.map(key=>found.fontes?.find(x=>x.id===key)||{id:key,label:key,ok:false});
+ return {expected:required.length,available:sources.filter(x=>x.ok&&!x.naoConfigurado).length,sources:sources.map(x=>({id:x.id,label:x.label,ok:x.ok&&!x.naoConfigurado,status:x.status??null}))};
+}
+
 const n = (v) => Number(v || 0);
 const pl = (v, um, varios) => `${v} ${v === 1 ? um : varios}`;
 
@@ -108,14 +114,15 @@ async function briefing(actor) {
   const agentes = AGENTS.map((a) => {
     const achados = a.id === 'infra' ? infraRuins : found.problemas.filter((p) => agentOf(p) === a.id);
     const graves = achados.filter((p) => p.severidade === 'critical' || p.severidade === 'high').length;
-    const coverage = a.id === 'infra' ? Boolean(infra?.configurationComplete && infra?.providers?.guardian?.ok && infra?.overall==='healthy') : found.configurado && found.fontes?.length && found.fontes.every(f => f.ok && !f.naoConfigurado);
+    const ownCoverage=coverageFor(a.id,found);
+    const coverage = a.id === 'infra' ? Boolean(infra?.configurationComplete && infra?.providers?.guardian?.ok && infra?.overall==='healthy') : found.configurado && ownCoverage.expected>0 && ownCoverage.available===ownCoverage.expected;
     const status = achados.some((p) => p.severidade === 'critical') ? 'critico' : graves ? 'atencao' : achados.some((p) => p.severidade === 'warning') ? 'aviso' : !coverage ? 'desconhecido' : 'ok';
     const corrigidos = hist.correcoes.filter((c) => a.id === 'infra' ? false : agentOf({ id: c.resource_id || '', dominio: c.resource }) === a.id && c.details?.ok);
     const boasDoAgente = boas.filter((b) => b.agente === a.id);
     const fala = status === 'desconhecido' ? 'Sem cobertura completa para confirmar o funcionamento. Confira as fontes no relatório.' : status === 'ok'
       ? (boasDoAgente[0]?.texto || 'Nenhum alerta nos dados verificados.')
       : `${pl(achados.length, 'ponto precisa', 'pontos precisam')} de atenção. ${achados[0].explicacao?.oQue || achados[0].titulo}`;
-    return { ...a, status, fala, achados: achados.map((p) => ({ ...p, ultimaCorrecao: correcoesPorProblema.get(p.id) || null })), corrigidos: corrigidos.slice(0, 10), boas: boasDoAgente };
+    return { ...a, checked_at:found.geradoEm||new Date().toISOString(),coverage:a.id==='infra'?{expected:Object.keys(infra?.providers||{}).length,available:Object.values(infra?.providers||{}).filter(p=>p?.ok===true).length,sources:[]}:ownCoverage,status, fala, achados: achados.map((p) => ({ ...p, ultimaCorrecao: correcoesPorProblema.get(p.id) || null })), corrigidos: corrigidos.slice(0, 10), boas: boasDoAgente };
   });
 
   const ruins = [...found.problemas, ...infraRuins].filter((p) => p.severidade !== 'info').map((p) => ({ tipo: p.severidade === 'critical' || p.severidade === 'high' ? 'ruim' : 'atencao', agente: p.dominio === 'infra' ? 'infra' : agentOf(p), texto: p.explicacao?.oQue || p.titulo, problema: p.id }));
@@ -149,4 +156,4 @@ async function existingAI() {
   } catch { return {configurada:false,provedor:'OpenAI existente'}; }
 }
 
-module.exports = { AGENTS, briefing, analisarComIA, agentOf };
+module.exports = { coverageFor, AGENTS, briefing, analisarComIA, agentOf };

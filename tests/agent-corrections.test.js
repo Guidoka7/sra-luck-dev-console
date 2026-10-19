@@ -104,3 +104,11 @@ test('scheduled collection uses the authorized configuring principal, not a synt
  },{getProfileById:async()=>({id:'owner',active:true,role:'owner'}),execute:async(input,actor)=>{actors.push(actor.id);return {status:'succeeded',output:{result:JSON.stringify({content:[{type:'text',text:'{"ok":true}'}]})}}}});
  assert.deepEqual((await ops.tick()).errors,[]);assert.deepEqual(actors,['owner','owner']);
 });
+test('a correction stays in its agent report when the current alert disappears',async()=>{
+ const {parseHTML}=require('linkedom'),vm=require('node:vm'),fs=require('node:fs');const {window}=parseHTML('<html><body></body></html>');
+ const state={fixes:[{id:'fix-a',repo:'sra',problem_id:'bug:old',title:'Correção acompanhada',state:'verifying',notice:'Observando a versão publicada.'}],blockers:[]};
+ const DC={esc:x=>String(x??''),api:async()=>({ok:true,data:state}),toast:()=>{}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../assets/dev-console-agent-operations.js'),'utf8'),{window,document:window.document,DC,Date});await window.AgentOperations.refresh();
+ assert.match(window.AgentOperations.cardsFor([],'bugs'),/Correção acompanhada/);
+ assert.doesNotMatch(window.AgentOperations.cardsFor([],'notificacoes'),/Correção acompanhada/);
+});
