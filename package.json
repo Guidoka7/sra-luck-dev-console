@@ -23,7 +23,7 @@
     "url": "https://github.com/Guidoka7/sra-luck-dev-console.git"
   },
   "devDependencies": {
-    "linkedom": "^0.18.13"
+    "linkedom": "^0.18.14"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "2.3.1",
