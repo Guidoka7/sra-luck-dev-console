@@ -199,10 +199,11 @@ async function special(def,context){
    const {getModuleOperations}=require('./module-operations');
    const p=await getModuleOperations(key);
    let state=p?.configured===false?'not_configured':p?.providerOk===true?'responsive':'unavailable';
+   if(key==='github'&&p?.providerOk===true)state=p.state==='observed'?'responsive':p.state==='ci_failed'?'error':'not_tested';
    if(key==='stores')state='partial';
    return[result(key,'Provedor '+key,state,
     key==='stores'?'Conexões consultadas individualmente; confirme cada provedor no drawer de Aplicativos.':
-      p?.providerOk?'API do provedor respondeu. Ainda exige avaliação das métricas/versão e E2E.':
+      p?.providerOk?(key==='github'?(p.ci?.reason||'CI sem evidência de aprovação no SHA atual.'):'API do provedor respondeu. Ainda exige avaliação das métricas/versão e E2E.'):
       String(p?.warning||'Sem resposta comprovada.').slice(0,160),
     'module-ops · '+key,{level:'provider'})];
   }
@@ -218,6 +219,10 @@ async function special(def,context){
   return null;
  }catch{return[result('module','Consulta do módulo','unavailable','Erro na consulta técnica; estado não comprovado.',
   'Dev Console',{level:'connectivity'})]}
+}
+function contractEvidenceVerified(checks){
+ const required=checks.filter(x=>x.state!=='historical');
+ return required.length>0&&required.every(x=>x.state==='responsive'&&x.level!=='configuration');
 }
 async function inspectNode(nodeId,actor,options={}){
  const id=String(nodeId||'');
@@ -252,7 +257,7 @@ async function inspectNode(nodeId,actor,options={}){
    requiresIndependentQA[id],'Teste E2E específico e evidência persistida',{level:'manual'}));
  const hasBad=checks.some(x=>['error','unavailable'].includes(x.state)),
   hasMissing=checks.some(x=>['not_configured','blocked','missing','stale','not_tested'].includes(x.state));
- const contractVerified=checks.every(x=>x.state==='responsive'&&x.level!=='configuration');
+ const contractVerified=contractEvidenceVerified(checks);
  const functionalVerified=qa.moduleApproved&&contractVerified;
  const state=hasBad||hasMissing?'attention':functionalVerified?'functional':contractVerified?'partial':'pending';
  return{ok:true,node:id,title:def.title,state,checkedAt,feature:def.feature,
@@ -277,5 +282,5 @@ async function inspectAll(actor,options={}){
   note:'Cada módulo usa suas fontes e contratos. Relatório somente leitura: não executa pagamentos, mensagens, mudanças de permissão, restauração ou publicação de lojas.'};
 }
 
-module.exports={REGISTRY,inspectNode,inspectAll,contractChecks};
+module.exports={REGISTRY,inspectNode,inspectAll,contractChecks,contractEvidenceVerified};
 

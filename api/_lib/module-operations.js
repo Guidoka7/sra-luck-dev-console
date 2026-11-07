@@ -53,21 +53,49 @@ async function vercel(){
   guardrail:'Amostra limitada aos últimos 8 deployments retornados. NÃO é contagem do período, quota restante ou total de builds. Sem export da Observability, RAM Vercel fica indeterminada.',
   note:'git.deploymentEnabled=false no vercel.json impede builds Git automáticos neste projeto. Publicações manuais requerem fluxo autorizado e quota disponível.'};
 }
+// CI is only approved for the actual main SHA, not because GitHub's HTTP API returned 200.
+function assessCI(runs,headSha){
+ const required=['Validate Dev Console','Repository security'];
+ const sha=typeof headSha==='string'&&/^[0-9a-f]{40}$/.test(headSha)?headSha:null;
+ if(!sha)return{state:'unverified',sha:null,checks:[],reason:'Não foi possível confirmar o SHA atual da main.'};
+ const checks=required.map(name=>{
+  const run=(Array.isArray(runs)?runs:[]).find(x=>x.name===name&&x.head_sha===sha&&x.head_branch==='main'&&x.event==='push');
+  return{name,runId:run?.id||null,conclusion:run?.conclusion||null,status:run?.status||'missing',url:run?.html_url||null};
+ });
+ if(checks.some(x=>x.status==='missing'))return{state:'unverified',sha,checks,reason:'Nem todos os workflows obrigatórios têm execução para o SHA atual.'};
+ if(checks.some(x=>x.status!=='completed'))return{state:'pending',sha,checks,reason:'Há workflow do SHA atual ainda em execução.'};
+ if(checks.some(x=>x.conclusion!=='success'))return{state:'failed',sha,checks,reason:'Um ou mais workflows do SHA atual falharam ou foram cancelados.'};
+ return{state:'passed',sha,checks,reason:'Os dois workflows obrigatórios passaram no SHA atual. Não confirma deployment nem jornada E2E.'};
+}
 async function github(){
- const endpoint='https://api.github.com/repos/Guidoka7/sra-luck-dev-console/actions/runs?per_page=12';
  const token=await getSecret('GITHUB_TOKEN');
- const ctrl=new AbortController();const timeout=setTimeout(()=>ctrl.abort(),10000);
+ const url='https://api.github.com/repos/Guidoka7/sra-luck-dev-console';
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),10000);
+ const headers={Accept:'application/vnd.github+json','User-Agent':'Sra-Luck-Dev-Console',...(token?{Authorization:'Bearer '+token}:{})};
  try{
-  const response=await fetch(endpoint,{signal:ctrl.signal,headers:{Accept:'application/vnd.github+json','User-Agent':'Sra-Luck-Dev-Console',...(token?{Authorization:'Bearer '+token}:{})}});
-  if(!response.ok)return {module:'github',observedAt:NOW(),state:'unavailable',configured:Boolean(token),providerOk:false,warning:'GitHub Actions HTTP '+response.status,workflows:[]};
-  const json=await response.json();
-  const runs=Array.isArray(json.workflow_runs)?json.workflow_runs:[];
-  return {module:'github',observedAt:NOW(),configured:Boolean(token),providerOk:true,state:'observed',
+  const get=async path=>{
+   const response=await fetch(url+path,{signal:ctrl.signal,headers,cache:'no-store'});
+   if(!response.ok)return{ok:false,status:response.status,body:null};
+   return{ok:true,status:response.status,body:await response.json()};
+  };
+  const [actions,main]=await Promise.all([get('/actions/runs?per_page=50'),get('/commits/main')]);
+  if(!actions.ok)return{module:'github',observedAt:NOW(),state:'unavailable',configured:Boolean(token),providerOk:false,warning:'GitHub Actions HTTP '+actions.status,workflows:[]};
+  const runs=Array.isArray(actions.body?.workflow_runs)?actions.body.workflow_runs:[];
+  const ci=assessCI(runs,main.ok?main.body?.sha:null);
+  const guardian=runs.find(x=>x.name==='Guardian scan (horário)'&&['schedule','workflow_dispatch'].includes(x.event));
+  const guardianAge=guardian?Date.now()-Date.parse(guardian.created_at):Infinity;
+  const guardianFresh=Number.isFinite(guardianAge)&&guardianAge>=0&&guardianAge<=130*60000&&guardian.status==='completed'&&guardian.conclusion==='success';
+  const state=ci.state==='passed'?'observed':ci.state==='failed'?'ci_failed':'ci_unverified';
+  return{module:'github',observedAt:NOW(),configured:Boolean(token),providerOk:true,state,
    provenance:'GitHub Actions API · Guidoka7/sra-luck-dev-console'+(token?' · token existente no cofre':' · endpoint público'),
+   ci,guardian:{state:guardianFresh?'run_success':'unverified',lastRunAt:guardian?.created_at||null,
+    conclusion:guardian?.conclusion||null,runUrl:guardian?.html_url||null,
+    note:'Mesmo com job aprovado, confirmar novas métricas e varreduras persistidas no Supabase.'},
+   warning:ci.state==='passed'?null:ci.reason,
    workflows:runs.map(x=>({id:x.id,name:x.name,status:x.status,conclusion:x.conclusion,branch:x.head_branch,
     sha:x.head_sha?.slice(0,12)||null,createdAt:x.created_at,url:x.html_url})),
-   returnedCount:runs.length,returnedLimit:12,
-   note:'GitHub Actions executa CI, mas não prova que Vercel implantou nem que a varredura gravou métricas. Confira conclusão e carimbo de data.'};
+   returnedCount:runs.length,returnedLimit:50,
+   note:'GitHub API responder NÃO aprova CI. CI exige Validate e Repository security concluídos com sucesso no SHA atual da main; Guardian exige registro recente e persistência no banco.'};
  }catch{return{module:'github',observedAt:NOW(),configured:Boolean(token),providerOk:false,state:'unavailable',warning:'GitHub Actions não pôde ser consultado.',workflows:[]}}
  finally{clearTimeout(timeout)}
 }
@@ -82,4 +110,4 @@ async function getModuleOperations(module){
  if(module==='stores')return stores();
  return null;
 }
-module.exports={getModuleOperations,percent};
+module.exports={getModuleOperations,percent,assessCI};

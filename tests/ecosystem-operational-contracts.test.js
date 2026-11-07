@@ -63,3 +63,13 @@ test('session boundary accepts only the expected unauthenticated rejection',asyn
  assert.equal(report.contractVerified,true);assert.equal(report.functionalVerified,false);
  assert.equal(report.checks.find(c=>c.id==='contract:authBoundary').httpStatus,401);
 });
+
+test('eventos históricos não substituem nem bloqueiam a evidência periódica de saúde',()=>{
+ const api=controller(async()=>({ok:false,status:403,data:{}}));
+ const good={id:'freshness:infra',state:'responsive',level:'telemetry'};
+ const event={id:'freshness:incidents',state:'historical',level:'telemetry'};
+ assert.equal(api.contractEvidenceVerified([good,event]),true);
+ assert.equal(api.contractEvidenceVerified([event]),false);
+ assert.equal(api.contractEvidenceVerified([{...good,state:'stale'},event]),false);
+ assert.equal(api.contractEvidenceVerified([{...good,level:'configuration'},event]),false);
+});

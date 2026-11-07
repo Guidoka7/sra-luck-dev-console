@@ -10,7 +10,7 @@ function displayDate(raw){
  if(!raw)return'Sem data';const d=new Date(raw);
  return Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'medium'}):'Data inválida';
 }
-function label(state){return ({normal:'Normal · amostra',warning:'Atenção',critical:'Crítico',unknown:'Sem medida',observed:'Consulta concluída',unavailable:'Falha na consulta',not_configured:'Não conectado',observed_partial:'Provedores consultados'})[state]||'Sem evidência'}
+function label(state){return ({normal:'Normal · amostra',warning:'Atenção',critical:'Crítico',unknown:'Sem medida',observed:'Consulta concluída',ci_failed:'CI falhou no SHA atual',ci_unverified:'CI não comprovado no SHA atual',unavailable:'Falha na consulta',not_configured:'Não conectado',observed_partial:'Provedores consultados'})[state]||'Sem evidência'}
 function link(href,text){
  const a=document.createElement('a');a.className='dc-btn';a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=text+' ↗';return a;
 }
@@ -37,7 +37,7 @@ function render(result,root,key,contextNode,embedded=false){
  root.replaceChildren();
  const state=result?.state||'unavailable';
  const top=text('div','','ops-status-line');
- top.append(tag(top,'span',label(state),'ops-status '+(result.providerOk?'observed':'warn')));
+ top.append(tag(top,'span',label(state),'ops-status '+(result.providerOk&&state!=='ci_failed'&&state!=='ci_unverified'?'observed':'warn')));
  if(result.observedAt)tag(top,'small','Consulta: '+displayDate(result.observedAt));
  root.append(top);
  if(result.provenance)tag(root,'p','Fonte: '+result.provenance,'ops-provenance');
@@ -77,6 +77,14 @@ function render(result,root,key,contextNode,embedded=false){
   if(!embedded)root.append(link('https://vercel.com/dashboard','Abrir Vercel'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/manual-release.yml','Solicitar deploy manual'),link('https://github.com/Guidoka7/sra-luck-dev-console/actions/workflows/deployment-policy.yml','Solicitar modo manual/automático'));
  }
  if(key==='github'){
+  const ci=result.ci;
+  if(ci){
+   tag(root,'p','Commit main confirmado: '+(ci.sha||'não confirmado'),'ops-subtle');
+   tag(root,'p','Validação do SHA: '+({passed:'CI aprovado',failed:'CI com falha',pending:'CI em andamento',unverified:'Sem comprovação'}[ci.state]||'Sem comprovação')+'. '+(ci.reason||''),'ops-warning');
+   for(const check of ci.checks||[])tag(root,'p',check.name+': '+(check.conclusion||check.status||'sem execução'),'ops-subtle');
+  }
+  if(result.guardian)tag(root,'p','Guardian: '+(result.guardian.conclusion||'sem execução')+
+   ' · '+displayDate(result.guardian.lastRunAt)+'. '+result.guardian.note,'ops-warning');
   tag(root,'h4','CI e rotinas recentes','ops-subhead');
   const list=text('div','','ops-list');
   (result.workflows||[]).forEach(w=>{
@@ -120,9 +128,12 @@ function open(id){
   if(!response.ok && !response.data?.module){output.textContent='Consulta falhou: '+(response.error||'HTTP '+response.status)+'. Nenhum status confirmado.';return}
   render(response.data||{},output,selected,id);
   const p=response.data||{};
-  const state=p.configured===false?'attention':p.providerOk===false&&selected!=='stores'?'attention':'partial';
+  const ciFailed=selected==='github'&&p.state==='ci_failed';
+  const ciOk=selected==='github'&&p.state==='observed';
+  const observed=selected==='github'?ciOk:p.providerOk===true;
+  const state=p.configured===false||ciFailed||p.providerOk===false&&selected!=='stores'?'attention':'partial';
   window.ecoReportNodeEvidence?.(id,{node:id,state,
-   checks:[{state:p.configured===false?'not_configured':p.providerOk===true?'responsive':selected==='stores'?'partial':'unavailable',level:'provider'}]});
+   checks:[{state:p.configured===false?'not_configured':ciFailed?'error':observed?'responsive':selected==='stores'?'partial':'not_tested',level:'provider'}]});
  }
  ov.querySelectorAll('[data-ops-source]').forEach(btn=>btn.addEventListener('click',()=>{
   selected=btn.dataset.opsSource;
